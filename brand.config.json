@@ -28,7 +28,7 @@
         "oauth_scopes": ["trade", "account_manage"],
         "oauth_redirect_uri_staging": "https://deriv.zhengkyc.com",
         "oauth_redirect_uri_production": "https://deriv.zhengkyc.com",
-        "oauth_app_id": ""
+        "oauth_app_id": "337lYj6ng9qb4b4aeWcuq"
     },
     "derivws": {
         "staging": "https://staging-api.derivws.com",
