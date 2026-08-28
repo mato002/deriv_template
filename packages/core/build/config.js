@@ -36,6 +36,11 @@ const copyConfig = base => {
             from: path.resolve(__dirname, '../../../node_modules/@deriv/reports/dist/reports/css/'),
             to: 'reports/css',
         },
+        {
+            from: path.resolve(__dirname, '../../../node_modules/@deriv/bot/dist/bot'),
+            to: 'bot',
+            noErrorOnMissing: true,
+        },
         { from: path.resolve(__dirname, '../scripts/CNAME'), to: 'CNAME', toType: 'file', noErrorOnMissing: true },
         {
             from: path.resolve(__dirname, '../src/public/.well-known/apple-app-site-association'),
@@ -216,7 +221,7 @@ const generateSWConfig = () => ({
             },
         },
         {
-            urlPattern: /(trader|reports)\//,
+            urlPattern: /(trader|reports|bot)\//,
             handler: 'CacheFirst',
             options: {
                 cacheName: 'packages-files',
@@ -249,9 +254,7 @@ const htmlOutputConfig = is_release => ({
         launch_welcome: brandConfig.launch_screen?.welcome || `Welcome to ${brandConfig.brand_name}`,
         launch_subtitle: brandConfig.launch_screen?.subtitle || brandConfig.platform.description || '',
         launch_footer: brandConfig.launch_screen?.footer || 'Preparing a seamless trading experience for you',
-        launch_status_messages: JSON.stringify(
-            brandConfig.launch_screen?.status_messages || ['Loading...']
-        ),
+        launch_status_messages: JSON.stringify(brandConfig.launch_screen?.status_messages || ['Loading...']),
         brand_primary: brandConfig.colors?.primary || '#00e5c0',
         brand_accent: brandConfig.colors?.tertiary || '#ff4757',
         canonical_url: `https://${brandConfig.brand_hostname.production}`,

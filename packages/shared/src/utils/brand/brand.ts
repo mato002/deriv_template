@@ -20,8 +20,8 @@ export const getBrandLogo = () => {
  */
 export const isProduction = (): boolean => {
     if (typeof window === 'undefined') return false;
-    const hostname = window.location.hostname;
-    const production_hostname = config_data.brand_hostname.production;
+    const hostname = window.location.hostname.replace(/^www\./, '');
+    const production_hostname = String(config_data.brand_hostname.production).replace(/^www\./, '');
     return hostname === production_hostname;
 };
 
@@ -179,27 +179,15 @@ export const getOAuthScopes = (): string => {
 };
 
 /**
- * OAuth2 redirect URI. Uses the current origin when the hostname matches
- * brand config so http/https sessionStorage (PKCE) stays on the same site.
+ * OAuth2 redirect URI — must match the Deriv app registration exactly.
+ * Deriv requires HTTPS in production; do not send the current page origin
+ * (that would be http:// when AutoSSL is off and login would be rejected).
  */
 export const getOAuthRedirectUri = (): string => {
     const auth = config_data.auth as Record<string, unknown>;
-    const configured = isProduction()
+    return isProduction()
         ? ((auth.oauth_redirect_uri_production as string) ?? '')
         : ((auth.oauth_redirect_uri_staging as string) ?? '');
-
-    if (typeof window !== 'undefined' && configured) {
-        try {
-            const configured_host = new URL(configured).hostname;
-            if (window.location.hostname === configured_host) {
-                return window.location.origin;
-            }
-        } catch {
-            // fall through to configured URI
-        }
-    }
-
-    return configured;
 };
 
 /**

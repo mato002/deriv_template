@@ -1,11 +1,4 @@
-import {
-    getAuthBaseUrl,
-    getOAuthAppId,
-    getOAuthClientId,
-    getOAuthRedirectUri,
-    getOAuthScopes,
-    getSignupUrl,
-} from '../brand';
+import { getAuthBaseUrl, getOAuthClientId, getOAuthRedirectUri, getOAuthScopes, getSignupUrl } from '../brand';
 
 // ---------------------------------------------------------------------------
 // PKCE helpers (duplicated here to avoid circular dependency with core)
@@ -48,6 +41,14 @@ const storePKCEVerifier = (verifier: string): void => {
  * in browser history (prevents back-button returning to a broken state).
  */
 export const redirectToLogin = async (_language?: string): Promise<void> => {
+    const is_local = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
+    if (!is_local && window.location.protocol !== 'https:') {
+        const https_url = `https://${window.location.host}${window.location.pathname}${window.location.search}`;
+        sessionStorage.setItem('oauth_start_login', '1');
+        window.location.replace(https_url);
+        return;
+    }
+
     const verifier = generateCodeVerifier();
     const challenge = await generateCodeChallenge(verifier);
     storePKCEVerifier(verifier);
@@ -64,8 +65,8 @@ export const redirectToLogin = async (_language?: string): Promise<void> => {
         code_challenge: challenge,
         code_challenge_method: 'S256',
     });
-    const oauth_app_id = getOAuthAppId();
-    if (oauth_app_id) params.set('app_id', oauth_app_id);
+    // app_id is a legacy numeric API id only. Sending the OAuth client id
+    // as app_id makes Deriv return invalid_request and land on home.deriv.com.
 
     const auth_url = `${getAuthBaseUrl()}/oauth2/auth?${params}`;
     window.location.replace(auth_url);

@@ -1,0 +1,48 @@
+import React from 'react';
+import * as Blockly from 'blockly';
+import { observer } from 'mobx-react-lite';
+
+import { useWS } from '@deriv/shared';
+import { useStore } from '@deriv/stores';
+import { useDevice } from '@deriv-com/ui';
+
+import BotHeader from './BotHeader';
+import BotToolbar from './BotToolbar';
+import BotWorkspace from './BotWorkspace';
+import ControlBar from './ControlBar';
+import RunPanel from './RunPanel/RunPanel';
+import { useBotStore } from '../Stores/bot-store-context';
+
+const BotBuilder = observer(() => {
+    const bot = useBotStore();
+    const { client } = useStore();
+    const WS = useWS();
+    const { isMobile } = useDevice();
+    const [workspace, setWorkspace] = React.useState<Blockly.WorkspaceSvg | null>(null);
+
+    React.useEffect(() => {
+        bot.attachSocket(WS, client.currency || 'USD');
+    }, [WS, client.currency, bot]);
+
+    React.useEffect(() => {
+        return () => {
+            if (bot.is_running) bot.stop();
+        };
+    }, [bot]);
+
+    return (
+        <div className='bot-builder' data-testid='dt_bot_builder'>
+            {!isMobile && <BotHeader />}
+            <div className='bot-builder__body'>
+                <div className='bot-builder__workspace-wrap'>
+                    <BotToolbar workspace={workspace} />
+                    <BotWorkspace onReady={setWorkspace} />
+                </div>
+                <RunPanel />
+            </div>
+            <ControlBar />
+        </div>
+    );
+});
+
+export default BotBuilder;

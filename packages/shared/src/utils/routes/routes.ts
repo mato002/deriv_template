@@ -7,6 +7,7 @@ export const routes = {
 
     // Trading routes
     menu: '/menu',
+    bot: '/bot',
     trader_positions: '/positions',
     contract: '/contract/:contract_id',
 
@@ -19,6 +20,7 @@ export const routes = {
 
 export const DISABLE_LANDSCAPE_BLOCKER_ROUTES = [
     routes.index,
+    routes.bot,
     routes.reports,
     routes.endpoint,
     /** because contract route has dynamic id */

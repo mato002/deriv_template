@@ -108,6 +108,14 @@ module.exports = {
             },
         },
         {
+            files: ['packages/bot/**/*.{js,jsx,ts,tsx}'],
+            rules: {
+                'no-await-in-loop': 'off',
+                'no-loop-func': 'off',
+                '@typescript-eslint/no-this-alias': 'off',
+            },
+        },
+        {
             files: ['scripts/**/*.js'],
             env: {
                 node: true,

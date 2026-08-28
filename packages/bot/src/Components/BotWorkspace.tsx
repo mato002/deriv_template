@@ -1,0 +1,101 @@
+import React from 'react';
+import * as Blockly from 'blockly';
+import 'blockly/blocks';
+
+import { observer, useStore } from '@deriv/stores';
+
+import { DEFAULT_WORKSPACE_XML } from '../block-config/default-workspace';
+import { registerBotBlocks } from '../block-config/register-blocks';
+import { createBotTheme } from '../block-config/theme';
+import { createBotToolbox } from '../block-config/toolbox';
+import { WORKSPACE_STORAGE_KEY } from '../Constants';
+import { useBotStore } from '../Stores/bot-store-context';
+
+type TBotWorkspaceProps = {
+    onReady: (workspace: Blockly.WorkspaceSvg) => void;
+};
+
+const BotWorkspace = observer(({ onReady }: TBotWorkspaceProps) => {
+    const container_ref = React.useRef<HTMLDivElement>(null);
+    const workspace_ref = React.useRef<Blockly.WorkspaceSvg | null>(null);
+    const { ui } = useStore();
+    const { is_dark_mode_on } = ui;
+    const bot = useBotStore();
+
+    React.useEffect(() => {
+        if (!container_ref.current) return undefined;
+        registerBotBlocks();
+
+        const workspace = Blockly.inject(container_ref.current, {
+            toolbox: createBotToolbox(),
+            theme: createBotTheme(is_dark_mode_on),
+            media: 'bot/media/',
+            renderer: 'zelos',
+            grid: {
+                spacing: 20,
+                length: 3,
+                colour: is_dark_mode_on ? '#24303a' : '#e4e9ee',
+                snap: true,
+            },
+            zoom: {
+                controls: true,
+                wheel: true,
+                startScale: 0.85,
+                maxScale: 2,
+                minScale: 0.4,
+                scaleSpeed: 1.1,
+            },
+            trashcan: true,
+            move: {
+                scrollbars: true,
+                drag: true,
+                wheel: true,
+            },
+            sounds: false,
+        });
+
+        const saved = localStorage.getItem(WORKSPACE_STORAGE_KEY) || DEFAULT_WORKSPACE_XML;
+        try {
+            const xml = Blockly.utils.xml.textToDom(saved);
+            Blockly.Xml.domToWorkspace(xml, workspace);
+        } catch (error) {
+            const xml = Blockly.utils.xml.textToDom(DEFAULT_WORKSPACE_XML);
+            Blockly.Xml.domToWorkspace(xml, workspace);
+        }
+
+        workspace.addChangeListener(() => {
+            try {
+                const xml = Blockly.Xml.workspaceToDom(workspace);
+                localStorage.setItem(WORKSPACE_STORAGE_KEY, Blockly.Xml.domToText(xml));
+            } catch (error) {
+                // ignore serialize errors while dragging
+            }
+        });
+
+        workspace_ref.current = workspace;
+        onReady(workspace);
+        bot.setWorkspace(workspace);
+
+        const resize = () => Blockly.svgResize(workspace);
+        window.addEventListener('resize', resize);
+        setTimeout(resize, 50);
+
+        return () => {
+            window.removeEventListener('resize', resize);
+            workspace.dispose();
+            workspace_ref.current = null;
+            bot.setWorkspace(null);
+        };
+        // Recreate only on mount; theme is updated below.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    React.useEffect(() => {
+        if (!workspace_ref.current) return;
+        workspace_ref.current.setTheme(createBotTheme(is_dark_mode_on));
+    }, [is_dark_mode_on]);
+
+    return <div className='bot-workspace' ref={container_ref} data-testid='dt_bot_workspace' />;
+});
+
+export default BotWorkspace;

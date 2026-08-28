@@ -1,0 +1,16 @@
+{
+    "extends": "../../tsconfig.json",
+    "compilerOptions": {
+        "paths": {
+            "Components/*": ["./src/Components/*"],
+            "Constants/*": ["./src/Constants/*"],
+            "Engine/*": ["./src/Engine/*"],
+            "Stores/*": ["./src/Stores/*"],
+            "Types": ["./src/Types"],
+            "@deriv/*": ["../*/src"]
+        },
+        "outDir": "./dist",
+        "baseUrl": "./"
+    },
+    "include": ["src"]
+}

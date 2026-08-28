@@ -46,6 +46,7 @@ const HOISTED_PACKAGES = {
     '@deriv-com/smartcharts-champion': path.resolve(__dirname, '../../../node_modules/@deriv-com/smartcharts-champion'),
     '@deriv/trader': path.resolve(__dirname, '../../../node_modules/@deriv/trader'),
     '@deriv/reports': path.resolve(__dirname, '../../../node_modules/@deriv/reports'),
+    '@deriv/bot': path.resolve(__dirname, '../../../node_modules/@deriv/bot'),
 };
 
 const ALIASES = {

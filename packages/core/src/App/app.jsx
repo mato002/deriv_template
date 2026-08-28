@@ -4,7 +4,7 @@ import PropTypes from 'prop-types';
 
 import { APIProvider, useMobileBridge } from '@deriv/api';
 import { Loading } from '@deriv/components';
-import { initFormErrorMessages, setUrlLanguage, setWebsocket } from '@deriv/shared';
+import { initFormErrorMessages, redirectToLogin, setUrlLanguage, setWebsocket } from '@deriv/shared';
 import { StoreProvider } from '@deriv/stores';
 import { BreakpointProvider } from '@deriv-com/quill-ui';
 import { getInitialLanguage, initializeI18n, TranslationProvider } from '@deriv-com/translations';
@@ -45,7 +45,16 @@ const App = ({ root_store }) => {
             window.history.replaceState({}, '', url.toString());
         };
 
-        if (!code) return; // Normal load — not an OAuth callback
+        if (!code) {
+            if (sessionStorage.getItem('oauth_start_login') === '1') {
+                sessionStorage.removeItem('oauth_start_login');
+                redirectToLogin().catch(err => {
+                    // eslint-disable-next-line no-console
+                    console.error('[OAuth] Failed to resume login after HTTPS redirect:', err);
+                });
+            }
+            return;
+        }
 
         // Validate CSRF token
         const stored_csrf = sessionStorage.getItem('oauth_csrf_token');

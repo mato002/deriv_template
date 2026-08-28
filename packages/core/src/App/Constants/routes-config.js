@@ -15,6 +15,8 @@ const Trader = React.lazy(() => import(/* webpackChunkName: "trader" */ '@deriv/
 
 const Reports = React.lazy(() => import(/* webpackChunkName: "reports" */ '@deriv/reports'));
 
+const Bot = React.lazy(() => import(/* webpackChunkName: "bot" */ '@deriv/bot'));
+
 const getModules = () => {
     const modules = [
         {
@@ -52,6 +54,12 @@ const getModules = () => {
             path: routes.menu,
             component: MenuPage,
             getTitle: () => localize('Menu'),
+            protected: false,
+        },
+        {
+            path: routes.bot,
+            component: Bot,
+            getTitle: () => localize('Bot Builder'),
             protected: false,
         },
         {

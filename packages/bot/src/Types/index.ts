@@ -1,0 +1,70 @@
+export type TPassthrough = {
+    root_store: unknown;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    WS: Record<string, any>;
+};
+
+export type TDurationUnit = 't' | 's' | 'm' | 'h' | 'd';
+
+export type TTradeOptions = {
+    market: string;
+    submarket: string;
+    symbol: string;
+    trade_category: string;
+    trade_type: string;
+    contract_type: string;
+    candle_interval: number;
+    restart_buy_on_error: boolean;
+    restart_last_trade_on_error: boolean;
+    duration: number;
+    duration_unit: TDurationUnit;
+    amount: number;
+    currency: string;
+    barrier?: string;
+    prediction?: string;
+};
+
+export type TJournalEntry = {
+    id: string;
+    time: number;
+    type: 'info' | 'success' | 'error' | 'notify';
+    message: string;
+};
+
+export type TBotTransaction = {
+    id: string;
+    contract_id?: number;
+    reference?: string;
+    trade_type: string;
+    entry_spot?: number | string;
+    exit_spot?: number | string;
+    buy_price: number;
+    payout?: number;
+    profit?: number;
+    status: 'open' | 'won' | 'lost' | 'error';
+    time: number;
+};
+
+export type TBotStats = {
+    total_stake: number;
+    total_payout: number;
+    number_of_runs: number;
+    contracts_lost: number;
+    contracts_won: number;
+    profit: number;
+};
+
+export type TRunSpeed = 'slow' | 'normal' | 'fast';
+
+export type TTick = {
+    epoch: number;
+    quote: number;
+};
+
+export type TBlockLike = {
+    type: string;
+    getFieldValue: (name: string) => string | number | boolean | null;
+    getInputTargetBlock: (name: string) => TBlockLike | null;
+    getNextBlock: () => TBlockLike | null;
+    getChildren?: (ordered: boolean) => TBlockLike[];
+};
