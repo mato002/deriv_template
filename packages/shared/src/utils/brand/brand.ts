@@ -158,27 +158,48 @@ export const getAuthBaseUrl = (): string => {
     return isProduction() ? config_data.auth.production : config_data.auth.staging;
 };
 
-export const getOAuthClientId = (): string => {
-    const client_id = process.env.OAUTH_CLIENT_ID;
-    if (!client_id)
-        throw new Error(
-            'OAUTH_CLIENT_ID is not set. Add it to your .env file for local dev or GitHub Environment secrets for CI.'
-        );
-    return client_id;
-};
-
-/**
- * Gets the OAuth2 redirect URI for the current environment
- */
 export const getOAuthAppId = (): string => {
     return ((config_data.auth as Record<string, unknown>).oauth_app_id as string) ?? '';
 };
 
+export const getOAuthClientId = (): string => {
+    const from_env = process.env.OAUTH_CLIENT_ID;
+    const from_config = getOAuthAppId();
+    const client_id = from_env || from_config;
+    if (!client_id)
+        throw new Error(
+            'OAUTH_CLIENT_ID is not set. Add auth.oauth_app_id in brand.config.json, or OAUTH_CLIENT_ID in your .env / GitHub secrets.'
+        );
+    return client_id;
+};
+
+export const getOAuthScopes = (): string => {
+    const scopes = (config_data.auth as { oauth_scopes?: string[] }).oauth_scopes;
+    return Array.isArray(scopes) && scopes.length ? scopes.join(' ') : 'trade';
+};
+
+/**
+ * OAuth2 redirect URI. Uses the current origin when the hostname matches
+ * brand config so http/https sessionStorage (PKCE) stays on the same site.
+ */
 export const getOAuthRedirectUri = (): string => {
     const auth = config_data.auth as Record<string, unknown>;
-    return isProduction()
+    const configured = isProduction()
         ? ((auth.oauth_redirect_uri_production as string) ?? '')
         : ((auth.oauth_redirect_uri_staging as string) ?? '');
+
+    if (typeof window !== 'undefined' && configured) {
+        try {
+            const configured_host = new URL(configured).hostname;
+            if (window.location.hostname === configured_host) {
+                return window.location.origin;
+            }
+        } catch {
+            // fall through to configured URI
+        }
+    }
+
+    return configured;
 };
 
 /**

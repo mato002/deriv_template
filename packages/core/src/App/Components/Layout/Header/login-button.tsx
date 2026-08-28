@@ -16,7 +16,12 @@ const LoginButton = observer(({ className }: LoginButtonV2Props) => {
     const { common } = useStore();
 
     const handleLoginClick = async () => {
-        await redirectToLogin(common.current_language);
+        try {
+            await redirectToLogin(common.current_language);
+        } catch (error) {
+            // eslint-disable-next-line no-console
+            console.error('[Login] Failed to start Deriv authorization:', error);
+        }
     };
 
     return (
