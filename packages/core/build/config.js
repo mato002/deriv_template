@@ -63,6 +63,7 @@ const copyConfig = base => {
             to: 'front-channel.html',
             toType: 'file',
         },
+        { from: path.resolve(__dirname, '../src/root_files/.htaccess'), to: '.htaccess', toType: 'file' },
         { from: path.resolve(__dirname, '../src/root_files/robots.txt'), to: 'robots.txt', toType: 'file' },
         { from: path.resolve(__dirname, '../src/root_files/sitemap.xml'), to: 'sitemap.xml', toType: 'file' },
         {
@@ -244,6 +245,15 @@ const htmlOutputConfig = is_release => ({
         brand_name: brandConfig.brand_name,
         platform_name: brandConfig.platform.name,
         platform_description: brandConfig.platform.description || '',
+        launch_tagline: brandConfig.launch_screen?.tagline || 'TRADING HUB',
+        launch_welcome: brandConfig.launch_screen?.welcome || `Welcome to ${brandConfig.brand_name}`,
+        launch_subtitle: brandConfig.launch_screen?.subtitle || brandConfig.platform.description || '',
+        launch_footer: brandConfig.launch_screen?.footer || 'Preparing a seamless trading experience for you',
+        launch_status_messages: JSON.stringify(
+            brandConfig.launch_screen?.status_messages || ['Loading...']
+        ),
+        brand_primary: brandConfig.colors?.primary || '#00e5c0',
+        brand_accent: brandConfig.colors?.tertiary || '#ff4757',
         canonical_url: `https://${brandConfig.brand_hostname.production}`,
         theme_color: brandConfig.colors?.primary || '#000000',
         api_core_url: `https://${brandConfig.api_core.production}`,

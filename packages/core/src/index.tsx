@@ -28,9 +28,16 @@ const initApp = async () => {
         const root = createRoot(wrapper);
         root.render(<App root_store={root_store} />);
     }
+
+    if (window.MatechLaunchScreen?.complete) {
+        window.MatechLaunchScreen.complete();
+    }
 };
 
 initApp().catch(error => {
     // eslint-disable-next-line no-console
     console.error('[App] Failed to initialize:', error);
+    if (window.MatechLaunchScreen?.complete) {
+        window.MatechLaunchScreen.complete();
+    }
 });

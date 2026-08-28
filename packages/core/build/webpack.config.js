@@ -20,7 +20,7 @@ module.exports = function (env) {
                 target: sub_path,
             },
             host: '0.0.0.0',
-            port: 8080,
+            port: 8443,
             allowedHosts: 'all',
             historyApiFallback: true,
             hot: false,

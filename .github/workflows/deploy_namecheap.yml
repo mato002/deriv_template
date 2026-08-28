@@ -1,0 +1,62 @@
+name: Deploy to Namecheap
+
+# Builds the production SPA and uploads packages/core/dist to Namecheap via FTPS
+# whenever code is pushed to main. You can also run it from the Actions tab.
+#
+# GitHub → Settings → Secrets and variables → Actions → New repository secret:
+#   NAMECHEAP_FTP_SERVER      e.g. ftp.yourdomain.com or server123.web-hosting.com
+#   NAMECHEAP_FTP_USERNAME    cPanel / FTP username
+#   NAMECHEAP_FTP_PASSWORD    cPanel / FTP password
+#   NAMECHEAP_FTP_SERVER_DIR  optional, default /public_html/
+#
+# Optional repository variable:
+#   NAMECHEAP_FTP_PROTOCOL    ftps (default) | ftp | ftps-legacy
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: namecheap-production
+  cancel-in-progress: true
+
+jobs:
+  build_and_deploy:
+    name: Build and deploy to Namecheap
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11
+
+      - name: Setup Node
+        uses: ./.github/actions/setup_node
+
+      - name: Install Dependencies
+        uses: ./.github/actions/npm_install_from_cache
+
+      - name: Build
+        uses: ./.github/actions/build
+        with:
+          NODE_ENV: production
+          REF_NAME: ${{ github.ref_name }}
+          TRANSLATIONS_CDN_URL: ${{ vars.TRANSLATIONS_CDN_URL }}
+          OAUTH_CLIENT_ID: ${{ secrets.OAUTH_CLIENT_ID }}
+
+      - name: Deploy to Namecheap via FTPS
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.NAMECHEAP_FTP_SERVER }}
+          username: ${{ secrets.NAMECHEAP_FTP_USERNAME }}
+          password: ${{ secrets.NAMECHEAP_FTP_PASSWORD }}
+          protocol: ${{ vars.NAMECHEAP_FTP_PROTOCOL || 'ftps' }}
+          port: 21
+          timeout: 600000
+          local-dir: packages/core/dist/
+          server-dir: ${{ secrets.NAMECHEAP_FTP_SERVER_DIR || '/public_html/' }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/*.map
