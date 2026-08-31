@@ -5,6 +5,7 @@ import moment from 'moment';
 import {
     filterUrlQuery,
     getAccountType,
+    getAppId,
     getTrustedDomainName,
     isCryptocurrency,
     LocalStore,
@@ -17,7 +18,7 @@ import { getInitialLanguage, localize } from '@deriv-com/translations';
 
 import { requestRestLogout, WS } from 'Services';
 import { fetchAccounts, fetchOTP } from '../Services/accounts-api';
-import { clearTokens, generateOAuthURL, getStoredToken } from '../Services/oauth';
+import { clearTokens, generateOAuthURL, getStoredToken, isLegacySessionToken } from '../Services/oauth';
 
 import { getClientAccountType } from './Helpers/client';
 import { buildCurrenciesList } from './Modules/Trading/Helpers/currency';
@@ -327,33 +328,47 @@ export default class ClientStore extends BaseStore {
             // Set is_logging_in to true while we wait for authorization
             this.setIsLoggingIn(true);
 
-            // Step 5 of OAuth flow: fetch accounts → pick active account → get OTP WS URL.
-            // The OTP URL embeds auth — once the socket opens and subscribes to balance,
-            // socket-general.js calls authorizeAccount() which completes the login.
-            try {
-                const accounts = await fetchAccounts();
-                const active_account =
-                    accounts.find(a => a.account_id === sessionStorage.getItem('active_loginid')) ||
-                    accounts.find(a => a.account_type === 'demo') ||
-                    accounts[0];
+            // Legacy oauth.deriv.com returns a1- session tokens (same as Epictraders).
+            if (isLegacySessionToken(getStoredToken())) {
+                try {
+                    BinarySocket.setWSUrl(`wss://ws.derivws.com/websockets/v3?app_id=${getAppId()}`);
+                    BinarySocket.closeAndOpenNewConnection();
+                    await BinarySocket.wait('authorize');
+                    await BinarySocket.wait('balance');
+                } catch (error) {
+                    // eslint-disable-next-line no-console
+                    console.error('[Auth] Legacy authorize failed:', error);
+                    clearTokens();
+                }
+            } else {
+                // Step 5 of OAuth flow: fetch accounts → pick active account → get OTP WS URL.
+                // The OTP URL embeds auth — once the socket opens and subscribes to balance,
+                // socket-general.js calls authorizeAccount() which completes the login.
+                try {
+                    const accounts = await fetchAccounts();
+                    const active_account =
+                        accounts.find(a => a.account_id === sessionStorage.getItem('active_loginid')) ||
+                        accounts.find(a => a.account_type === 'demo') ||
+                        accounts[0];
 
-                if (!active_account) throw new Error('No accounts found');
+                    if (!active_account) throw new Error('No accounts found');
 
-                sessionStorage.setItem('active_loginid', active_account.account_id);
-                localStorage.setItem('active_loginid', active_account.account_id);
-                localStorage.setItem('account_type', active_account.account_type);
+                    sessionStorage.setItem('active_loginid', active_account.account_id);
+                    localStorage.setItem('active_loginid', active_account.account_id);
+                    localStorage.setItem('account_type', active_account.account_type);
 
-                const ws_url = await fetchOTP(active_account.account_id);
-                BinarySocket.setWSUrl(ws_url);
-                BinarySocket.closeAndOpenNewConnection();
+                    const ws_url = await fetchOTP(active_account.account_id);
+                    BinarySocket.setWSUrl(ws_url);
+                    BinarySocket.closeAndOpenNewConnection();
 
-                // Wait for balance response which serves as authorization.
-                // socket-general.js processes the balance response and calls authorizeAccount().
-                await BinarySocket.wait('balance');
-            } catch (error) {
-                // eslint-disable-next-line no-console
-                console.error('[Auth] Account init failed:', error);
-                clearTokens();
+                    // Wait for balance response which serves as authorization.
+                    // socket-general.js processes the balance response and calls authorizeAccount().
+                    await BinarySocket.wait('balance');
+                } catch (error) {
+                    // eslint-disable-next-line no-console
+                    console.error('[Auth] Account init failed:', error);
+                    clearTokens();
+                }
             }
         }
 

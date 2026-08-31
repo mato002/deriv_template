@@ -50,6 +50,12 @@
             }
         }
     }
+
+    &__bot-link {
+        flex-shrink: 0;
+        margin-right: 1.2rem;
+        z-index: 2;
+    }
     &__logout {
         .trade__header:after {
             right: 10rem;

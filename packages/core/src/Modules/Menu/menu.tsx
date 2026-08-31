@@ -7,6 +7,7 @@ import { Text, ToggleSwitch } from '@deriv/components';
 import {
     StandaloneChevronLeftRegularIcon,
     StandaloneChevronRightRegularIcon,
+    StandaloneChartAreaRegularIcon,
     StandaloneClockThreeRegularIcon,
     StandaloneFileChartColumnRegularIcon,
     StandaloneFileLinesRegularIcon,
@@ -63,6 +64,20 @@ const MenuPage = observer(() => {
                 })}
             >
                 <div className='header__menu-mobile-body-wrapper'>
+                    <div className='header__menu-section'>
+                        <div className='header__menu-section-header'>
+                            <Text className='header__menu-section-title' size='xsm' weight='bold'>
+                                {localize('Platforms')}
+                            </Text>
+                        </div>
+                        <div className='menu-page__item' onClick={() => history.push(routes.bot)}>
+                            <MenuLink
+                                icon={<StandaloneChartAreaRegularIcon iconSize='sm' />}
+                                text={localize('Bot Builder')}
+                                suffix_icon={<StandaloneChevronRightRegularIcon iconSize='sm' />}
+                            />
+                        </div>
+                    </div>
                     {/* [AI] Reports Section — only for logged-in users */}
                     {is_logged_in && (
                         <div className='header__menu-section'>

@@ -1,14 +1,16 @@
 import { lazy } from 'react';
 
-import { routes } from '@deriv/shared';
+import { moduleLoader, routes } from '@deriv/shared';
 
 import { TRouteConfig } from 'Types';
 
 import ContractDetailsSwitch from './ContractDetailsSwitch';
 
 // Lazy load route components for better code splitting
-const Trade = lazy(() => import(/* webpackChunkName: "trader-trade" */ 'AppV2/Containers/Trade'));
-const Positions = lazy(() => import(/* webpackChunkName: "trader-positions" */ 'AppV2/Containers/Positions'));
+const Trade = lazy(() => moduleLoader(() => import(/* webpackChunkName: "trader-trade" */ 'AppV2/Containers/Trade')));
+const Positions = lazy(() =>
+    moduleLoader(() => import(/* webpackChunkName: "trader-positions" */ 'AppV2/Containers/Positions'))
+);
 
 type TRouteConfigExtended = Omit<TRouteConfig, 'routes'> & {
     path: string;

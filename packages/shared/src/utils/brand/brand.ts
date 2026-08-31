@@ -77,6 +77,15 @@ export const getAppId = (): number => {
     if (!app_id) return 16929;
     return isProduction() ? app_id.production : app_id.staging;
 };
+
+/**
+ * Legacy Deriv OAuth used by third-party platforms (Epictraders, etc.).
+ * After login, Deriv redirects to the Website URL registered on this app_id
+ * with ?acct1=&token1=&cur1=
+ */
+export const getLegacyOAuthAuthorizeUrl = (): string => {
+    return `https://oauth.deriv.com/oauth2/authorize?app_id=${getAppId()}`;
+};
 // [/AI]
 
 export const getDomainName = () => {

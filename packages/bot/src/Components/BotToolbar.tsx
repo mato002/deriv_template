@@ -64,6 +64,9 @@ const BotToolbar = ({ workspace }: TBotToolbarProps) => {
                 className='bot-toolbar__file'
                 onChange={onFile}
             />
+            <Button primary small type='button' onClick={resetWorkspace}>
+                {localize('Quick strategy')}
+            </Button>
             <Button tertiary small type='button' onClick={() => file_input_ref.current?.click()}>
                 {localize('Import')}
             </Button>

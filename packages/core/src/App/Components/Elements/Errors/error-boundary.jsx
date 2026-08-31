@@ -14,7 +14,12 @@ class ErrorBoundary extends React.Component {
             info,
         });
     };
-    render = () => (this.state.hasError ? <ErrorComponent should_show_refresh={true} /> : this.props.children);
+    render = () =>
+        this.state.hasError ? (
+            <ErrorComponent message={this.state.error?.message} should_show_refresh={true} />
+        ) : (
+            this.props.children
+        );
 }
 
 ErrorBoundary.propTypes = {

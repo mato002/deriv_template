@@ -53,6 +53,12 @@ const BinarySocketGeneral = (() => {
         handleError(response);
 
         switch (response.msg_type) {
+            case 'authorize':
+                if (!response.error && response.authorize) {
+                    authorizeAccount(response);
+                    subscribeBalance();
+                }
+                break;
             case 'balance':
                 if (response.balance && response.balance.loginid) {
                     if (!client_store.is_authorize) {

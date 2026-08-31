@@ -1,10 +1,11 @@
 import React from 'react';
+import { useHistory } from 'react-router-dom';
 import clsx from 'clsx';
 import { observer } from 'mobx-react-lite';
 
 import { useLocalStorageData } from '@deriv/api';
-import { Loading } from '@deriv/components';
-import { getSymbolDisplayName } from '@deriv/shared';
+import { Button, Loading } from '@deriv/components';
+import { getSymbolDisplayName, routes } from '@deriv/shared';
 import { useStore } from '@deriv/stores';
 import { Loader } from '@deriv-com/ui';
 
@@ -27,12 +28,14 @@ import useDefaultSymbol from 'AppV2/Hooks/useDefaultSymbol';
 import useTabletLandscape from 'AppV2/Hooks/useTabletLandscape';
 import { getDisplayedContractTypes } from 'AppV2/Utils/trade-types-utils';
 import { useTraderStore } from 'Stores/useTraderStores';
+import { Localize } from '@deriv-com/translations';
 
 import { TradeChart } from '../Chart';
 
 import TradeTypes from './trade-types';
 
 const TradeDesktop = observer(() => {
+    const history = useHistory();
     const chart_ref = React.useRef<HTMLDivElement>(null);
     const {
         client,
@@ -132,6 +135,15 @@ const TradeDesktop = observer(() => {
                             trade_types={trade_types}
                             is_dark_mode_on={is_dark_mode_on}
                         />
+                        <Button
+                            className='trade__bot-link'
+                            tertiary
+                            small
+                            type='button'
+                            onClick={() => history.push(routes.bot)}
+                        >
+                            <Localize i18n_default_text='Bot Builder' />
+                        </Button>
                         <AccountHeader />
                     </div>
                     {/* Commented out to use chart's native market selector instead */}

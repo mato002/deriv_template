@@ -63,16 +63,23 @@ const getModules = () => {
             protected: false,
         },
         {
-            path: routes.index,
+            path: routes.trader_positions,
             component: Trader,
-            getTitle: () => localize('Trader'),
-            protected: false,
+            getTitle: () => localize('Positions'),
+            protected: true,
         },
         {
             path: routes.contract,
             component: Trader,
             getTitle: () => localize('Contract Details'),
             protected: true,
+        },
+        {
+            path: routes.index,
+            component: Trader,
+            getTitle: () => localize('Trader'),
+            protected: false,
+            exact: true,
         },
     ];
 

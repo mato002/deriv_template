@@ -136,6 +136,7 @@ const BinarySocketBase = (() => {
             // v4: auth is embedded in the OTP WS URL — no separate authorize message.
             // Balance subscription serves as auth confirmation (handled in socket-general.js).
             const is_authenticated = configured_ws_url && configured_ws_url !== getPublicWSUrl();
+            const is_legacy_v3 = typeof configured_ws_url === 'string' && configured_ws_url.includes('/websockets/v3');
 
             if (is_authenticated) {
                 // Only reset authorization state on initial connection, not on reconnection
@@ -145,8 +146,20 @@ const BinarySocketBase = (() => {
                     client_store.setIsAuthorize(false);
                 }
 
-                // Subscribe to balance immediately - this also confirms authorization
-                subscribeBalance();
+                if (is_legacy_v3) {
+                    let access_token = null;
+                    try {
+                        access_token = JSON.parse(sessionStorage.getItem('auth_info') || 'null')?.access_token || null;
+                    } catch {
+                        access_token = null;
+                    }
+                    if (access_token) {
+                        deriv_api.send({ authorize: access_token });
+                    }
+                } else {
+                    // Subscribe to balance immediately - this also confirms authorization
+                    subscribeBalance();
+                }
 
                 // Call all reconnection handlers on reconnection (same timing as old system)
                 // Subscriptions will be queued by deriv-api until authorization completes

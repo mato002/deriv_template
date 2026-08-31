@@ -1,4 +1,10 @@
-import { getAuthBaseUrl, getOAuthClientId, getOAuthRedirectUri, getOAuthScopes } from '@deriv/shared';
+import {
+    getAuthBaseUrl,
+    getLegacyOAuthAuthorizeUrl,
+    getOAuthClientId,
+    getOAuthRedirectUri,
+    getOAuthScopes,
+} from '@deriv/shared';
 
 // ---------------------------------------------------------------------------
 // PKCE helpers
@@ -52,7 +58,47 @@ export const clearPKCEVerifier = (): void => {
 // OAuth URL generation
 // ---------------------------------------------------------------------------
 
+export const isLegacySessionToken = (token: string | null): boolean => !!token && /^a1-/i.test(token);
+
+export const captureLegacyOAuthCallback = (): boolean => {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.get('token1') || !params.get('acct1')) return false;
+
+    const accounts: Record<string, Record<string, unknown>> = {};
+    let index = 1;
+    while (params.get(`acct${index}`) && params.get(`token${index}`)) {
+        const loginid = params.get(`acct${index}`) as string;
+        accounts[loginid] = {
+            token: params.get(`token${index}`),
+            currency: params.get(`cur${index}`) || '',
+            loginid,
+            accepted_bch: 0,
+            landing_company_shortcode: '',
+            residence: '',
+            session_start: Math.floor(Date.now() / 1000),
+        };
+        index += 1;
+    }
+
+    const first_loginid = params.get('acct1') as string;
+    const first_token = params.get('token1') as string;
+    localStorage.setItem('client.accounts', JSON.stringify(accounts));
+    localStorage.setItem('active_loginid', first_loginid);
+    sessionStorage.setItem('active_loginid', first_loginid);
+    storeTokens(first_token);
+
+    const url = new URL(window.location.href);
+    Array.from(url.searchParams.keys()).forEach(key => {
+        if (/^(acct|token|cur)\d+$/i.test(key)) url.searchParams.delete(key);
+    });
+    window.history.replaceState({}, '', url.toString());
+    return true;
+};
+
 export const generateOAuthURL = async (): Promise<string> => {
+    const is_local = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
+    if (!is_local) return getLegacyOAuthAuthorizeUrl();
+
     const verifier = generateCodeVerifier();
     const challenge = await generateCodeChallenge(verifier);
     storePKCEVerifier(verifier);

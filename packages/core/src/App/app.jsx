@@ -9,7 +9,7 @@ import { StoreProvider } from '@deriv/stores';
 import { BreakpointProvider } from '@deriv-com/quill-ui';
 import { getInitialLanguage, initializeI18n, TranslationProvider } from '@deriv-com/translations';
 
-import { clearTokens, exchangeCodeForToken } from 'Services/oauth';
+import { captureLegacyOAuthCallback, clearTokens, exchangeCodeForToken } from 'Services/oauth';
 import WS from 'Services/ws-methods';
 
 import { FORM_ERROR_MESSAGES } from '../Constants/form-error-messages';
@@ -34,6 +34,11 @@ const App = ({ root_store }) => {
     // Handle OAuth2 callback — the auth server redirects back to / with ?code=...&state=...
     // No separate /callback route needed; we handle it inline here on every mount.
     React.useEffect(() => {
+        if (captureLegacyOAuthCallback()) {
+            window.location.replace('/');
+            return;
+        }
+
         const params = new URLSearchParams(window.location.search);
         const code = params.get('code');
         const state = params.get('state');

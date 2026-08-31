@@ -21,6 +21,7 @@ export const routes = {
 export const DISABLE_LANDSCAPE_BLOCKER_ROUTES = [
     routes.index,
     routes.bot,
+    routes.trader_positions,
     routes.reports,
     routes.endpoint,
     /** because contract route has dynamic id */

@@ -30,9 +30,8 @@ const Positions = observer(() => {
         ui: { is_dark_mode_on },
     } = useStore();
     const { isBridgeAvailable } = useMobileBridge();
-    const {
-        positions: { onUnmount },
-    } = useModulesStore();
+    const { positions } = useModulesStore();
+    const onUnmount = positions?.onUnmount ?? (() => undefined);
 
     const tabs = [
         {

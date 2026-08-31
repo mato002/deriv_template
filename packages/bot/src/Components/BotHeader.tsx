@@ -27,7 +27,7 @@ const BotHeader = observer(() => {
             </div>
             <nav className='bot-header__nav'>
                 <Button className='bot-header__nav-item' type='button' onClick={() => history.push(routes.index)}>
-                    <Localize i18n_default_text='Trade' />
+                    <Localize i18n_default_text='D-Trader' />
                 </Button>
                 <Button className='bot-header__nav-item bot-header__nav-item--active' type='button'>
                     <Localize i18n_default_text='Bot Builder' />
