@@ -1,5 +1,6 @@
 export * from './services';
 export * from './utils/array';
+export * from './utils/bot-strategies';
 export * from './utils/brand';
 export * from './utils/browser';
 export * from './utils/config';

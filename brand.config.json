@@ -1,7 +1,7 @@
 {
     "brand_name": "Matech traders",
-    "brand_logo": "brand/platform-logo.svg",
-    "brand_logo_dark": "brand/platform-logo.svg",
+    "brand_logo": "brand/brand-logo.svg",
+    "brand_logo_dark": "brand/brand-logo-dark.svg",
     "brand_domain": "zhengkyc.com",
     "brand_hostname": {
         "staging": "deriv.zhengkyc.com",
@@ -11,7 +11,7 @@
         "name": "Matech traders",
         "description": "Empowering your financial journey.",
         "logo": "brand/platform-logo.svg",
-        "home_url": "https://home.deriv.com/dashboard",
+        "home_url": "/dashboard",
         "help_centre_url": "https://trade.deriv.com/help-centre"
     },
     "signup_url": {
@@ -23,7 +23,7 @@
         "production": "https://deriv.zhengkyc.com/transfer"
     },
     "auth": {
-        "staging": "https://staging-auth.deriv.com",
+        "staging": "https://auth.deriv.com",
         "production": "https://auth.deriv.com",
         "oauth_scopes": ["trade"],
         "oauth_redirect_uri_staging": "https://deriv.zhengkyc.com/",
@@ -31,15 +31,15 @@
         "oauth_app_id": "337lYj6ng9qb4b4aeWcuq"
     },
     "derivws": {
-        "staging": "https://staging-api.derivws.com",
+        "staging": "https://api.derivws.com",
         "production": "https://api.derivws.com"
     },
     "api_core": {
-        "staging": "staging-api-core.deriv.com",
+        "staging": "api-core.deriv.com",
         "production": "api-core.deriv.com"
     },
     "api": {
-        "staging": "staging-api.deriv.com",
+        "staging": "api.deriv.com",
         "production": "api.deriv.com"
     },
     "app_id": {

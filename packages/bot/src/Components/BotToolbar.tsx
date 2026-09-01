@@ -2,6 +2,7 @@ import React from 'react';
 import * as Blockly from 'blockly';
 
 import { Button } from '@deriv/components';
+import { saveStrategy } from '@deriv/shared';
 import { localize } from '@deriv-com/translations';
 
 import { DEFAULT_WORKSPACE_XML } from '../block-config/default-workspace';
@@ -29,6 +30,7 @@ const BotToolbar = ({ workspace }: TBotToolbarProps) => {
         const xml = Blockly.Xml.workspaceToDom(workspace);
         const text = Blockly.Xml.domToText(xml);
         localStorage.setItem(WORKSPACE_STORAGE_KEY, text);
+        saveStrategy('Exported strategy', text);
         downloadText('bot-strategy.xml', text);
     };
 
@@ -49,7 +51,10 @@ const BotToolbar = ({ workspace }: TBotToolbarProps) => {
         if (!file) return;
         const reader = new FileReader();
         reader.onload = () => {
-            if (typeof reader.result === 'string') loadWorkspace(reader.result);
+            if (typeof reader.result === 'string') {
+                loadWorkspace(reader.result);
+                saveStrategy(file.name.replace(/\.xml$/i, '') || 'Imported strategy', reader.result);
+            }
         };
         reader.readAsText(file);
         event.target.value = '';

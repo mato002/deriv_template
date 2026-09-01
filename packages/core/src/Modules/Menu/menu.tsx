@@ -12,6 +12,7 @@ import {
     StandaloneFileChartColumnRegularIcon,
     StandaloneFileLinesRegularIcon,
     StandaloneGlobeRegularIcon,
+    StandaloneHouseBlankRegularIcon,
     StandaloneLifeRingRegularIcon,
     StandaloneMoonRegularIcon,
     StandaloneRightFromBracketRegularIcon,
@@ -70,10 +71,24 @@ const MenuPage = observer(() => {
                                 {localize('Platforms')}
                             </Text>
                         </div>
+                        <div className='menu-page__item' onClick={() => history.push(routes.dashboard)}>
+                            <MenuLink
+                                icon={<StandaloneHouseBlankRegularIcon iconSize='sm' />}
+                                text={localize('Dashboard')}
+                                suffix_icon={<StandaloneChevronRightRegularIcon iconSize='sm' />}
+                            />
+                        </div>
                         <div className='menu-page__item' onClick={() => history.push(routes.bot)}>
                             <MenuLink
                                 icon={<StandaloneChartAreaRegularIcon iconSize='sm' />}
                                 text={localize('Bot Builder')}
+                                suffix_icon={<StandaloneChevronRightRegularIcon iconSize='sm' />}
+                            />
+                        </div>
+                        <div className='menu-page__item' onClick={() => history.push(routes.analyser)}>
+                            <MenuLink
+                                icon={<StandaloneFileChartColumnRegularIcon iconSize='sm' />}
+                                text={localize('Analyser')}
                                 suffix_icon={<StandaloneChevronRightRegularIcon iconSize='sm' />}
                             />
                         </div>

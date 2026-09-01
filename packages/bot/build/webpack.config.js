@@ -22,19 +22,7 @@ module.exports = function (env) {
             moduleIds: 'named',
             minimize: IS_RELEASE,
             minimizer: MINIMIZERS,
-            splitChunks: {
-                chunks: 'all',
-                minSize: 75000,
-                maxSize: 2500000,
-                cacheGroups: {
-                    defaultVendors: {
-                        idHint: 'vendors',
-                        test: /[\\/]node_modules[\\/]/,
-                        priority: -10,
-                        reuseExistingChunk: true,
-                    },
-                },
-            },
+            splitChunks: false,
         },
         output: {
             filename: 'bot/js/[name].js',

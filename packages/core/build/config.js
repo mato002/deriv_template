@@ -37,8 +37,13 @@ const copyConfig = base => {
             to: 'reports/css',
         },
         {
-            from: path.resolve(__dirname, '../../../node_modules/@deriv/bot/dist/bot'),
+            from: path.resolve(__dirname, '../../../packages/bot/dist/bot'),
             to: 'bot',
+            noErrorOnMissing: true,
+        },
+        {
+            from: path.resolve(__dirname, '../../../node_modules/blockly/media'),
+            to: 'bot/media',
             noErrorOnMissing: true,
         },
         { from: path.resolve(__dirname, '../scripts/CNAME'), to: 'CNAME', toType: 'file', noErrorOnMissing: true },

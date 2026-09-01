@@ -28,6 +28,7 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 1.2rem;
         height: 6.5rem;
         padding-right: 1.6rem;
         background-color: var(--semantic-color-slate-solid-surface-frame-low);
@@ -53,8 +54,8 @@
 
     &__bot-link {
         flex-shrink: 0;
-        margin-right: 1.2rem;
         z-index: 2;
+        white-space: nowrap;
     }
     &__logout {
         .trade__header:after {
@@ -62,7 +63,9 @@
         }
 
         .trade__trade-types {
-            width: calc(100vw - 7.2rem - 10rem);
+            width: auto;
+            flex: 1;
+            min-width: 0;
         }
     }
     &__grid {
@@ -74,7 +77,9 @@
 
     &__trade-types {
         position: relative;
-        width: calc(100vw - 7.2rem - 28rem);
+        flex: 1;
+        min-width: 0;
+        width: auto;
         padding-right: 5.6rem;
         background-color: var(--semantic-color-slate-solid-surface-frame-low);
         display: flex;

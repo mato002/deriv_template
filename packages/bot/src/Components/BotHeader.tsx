@@ -14,7 +14,7 @@ const BotHeader = observer(() => {
 
     return (
         <header className='bot-header'>
-            <div className='bot-header__brand' onClick={() => history.push(routes.index)}>
+            <div className='bot-header__brand' onClick={() => history.push(routes.dashboard)}>
                 <img
                     src={`/${is_dark_mode_on ? getBrandLogoDark() : getBrandLogo()}`}
                     alt={getBrandName()}
@@ -26,11 +26,17 @@ const BotHeader = observer(() => {
                 </Text>
             </div>
             <nav className='bot-header__nav'>
-                <Button className='bot-header__nav-item' type='button' onClick={() => history.push(routes.index)}>
-                    <Localize i18n_default_text='D-Trader' />
+                <Button className='bot-header__nav-item' type='button' onClick={() => history.push(routes.dashboard)}>
+                    <Localize i18n_default_text='Dashboard' />
                 </Button>
                 <Button className='bot-header__nav-item bot-header__nav-item--active' type='button'>
                     <Localize i18n_default_text='Bot Builder' />
+                </Button>
+                <Button className='bot-header__nav-item' type='button' onClick={() => history.push(routes.analyser)}>
+                    <Localize i18n_default_text='Analyser' />
+                </Button>
+                <Button className='bot-header__nav-item' type='button' onClick={() => history.push(routes.index)}>
+                    <Localize i18n_default_text='Manual trade' />
                 </Button>
                 {is_logged_in && (
                     <Button className='bot-header__nav-item' type='button' onClick={() => history.push(routes.reports)}>

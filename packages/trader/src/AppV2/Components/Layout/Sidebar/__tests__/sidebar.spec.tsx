@@ -11,7 +11,6 @@ jest.mock('@deriv/shared', () => ({
     useWS: () => ({
         send: jest.fn(),
     }),
-    getHomeUrl: jest.fn(() => 'https://home.deriv.com/dashboard'),
     getHelpCentreUrl: jest.fn(() => 'https://trade.deriv.com/help-centre'),
     isFeatureEnabled: jest.fn(() => true),
 }));
@@ -49,6 +48,8 @@ jest.mock('@deriv/quill-icons', () => ({
     StandaloneGlobeRegularIcon: () => 'StandaloneGlobeRegularIcon',
     StandaloneGlobeFillIcon: () => 'StandaloneGlobeFillIcon',
     StandaloneMoonRegularIcon: () => 'StandaloneMoonRegularIcon',
+    StandalonePuzzleFillIcon: () => 'StandalonePuzzleFillIcon',
+    StandalonePuzzleRegularIcon: () => 'StandalonePuzzleRegularIcon',
     StandaloneSunBrightRegularIcon: () => 'StandaloneSunBrightRegularIcon',
 }));
 
@@ -96,7 +97,7 @@ describe('<Sidebar />', () => {
     beforeEach(() => {
         jest.clearAllMocks();
         delete (window as any).location;
-        (window as any).location = { href: '' };
+        (window as any).location = { href: '', pathname: '/' };
     });
 
     it('should render the sidebar with logo', () => {
@@ -120,7 +121,40 @@ describe('<Sidebar />', () => {
         expect(screen.getByTestId('dt_sidebar_home')).toBeInTheDocument();
     });
 
-    it('should navigate to home when Home button is clicked', () => {
+    it('should render Bot button for all users', () => {
+        renderSidebar();
+        expect(screen.getByTestId('dt_sidebar_bot')).toBeInTheDocument();
+    });
+
+    it('should render Bot button even when user is not logged in', () => {
+        const store = mockStore({
+            ...defaultStoreConfig,
+            client: {
+                is_logged_in: false,
+            },
+        });
+        renderSidebar(store);
+        expect(screen.getByTestId('dt_sidebar_bot')).toBeInTheDocument();
+    });
+
+    it('should navigate to bot builder when Bot button is clicked', () => {
+        renderSidebar();
+        fireEvent.click(screen.getByTestId('dt_sidebar_bot'));
+        expect(history.location.pathname).toBe('/bot');
+    });
+
+    it('should render Analyser button for all users', () => {
+        renderSidebar();
+        expect(screen.getByTestId('dt_sidebar_analyser')).toBeInTheDocument();
+    });
+
+    it('should navigate to analyser when Analyser button is clicked', () => {
+        renderSidebar();
+        fireEvent.click(screen.getByTestId('dt_sidebar_analyser'));
+        expect(history.location.pathname).toBe('/analyser');
+    });
+
+    it('should navigate to dashboard when Home button is clicked', () => {
         const store = mockStore({
             ...defaultStoreConfig,
             client: {
@@ -131,13 +165,14 @@ describe('<Sidebar />', () => {
         renderSidebar(store);
         const homeButton = screen.getByTestId('dt_sidebar_home');
         fireEvent.click(homeButton);
-        expect(window.location.href).toBe('https://home.deriv.com/dashboard');
+        expect(history.location.pathname).toBe('/dashboard');
         expect(store.ui.closeSidebarFlyout).toHaveBeenCalled();
     });
 
     it('should render navigation items when user is logged in', () => {
         renderSidebar();
         expect(screen.getByTestId('dt_sidebar_home')).toBeInTheDocument();
+        expect(screen.getByTestId('dt_sidebar_bot')).toBeInTheDocument();
         expect(screen.getByTestId('dt_sidebar_positions')).toBeInTheDocument();
         expect(screen.getByTestId('dt_sidebar_reports')).toBeInTheDocument();
         expect(screen.getByTestId('dt_sidebar_help')).toBeInTheDocument();
@@ -399,7 +434,7 @@ describe('<Sidebar />', () => {
         expect(reportsButton).toHaveClass('sidebar__item--active');
     });
 
-    it('should hide sidebar when not on index route', () => {
+    it('should hide sidebar when not on index or bot route', () => {
         renderSidebar(defaultStore, '/contract/123');
         const sidebar = screen.getByTestId('dt_sidebar');
         expect(sidebar).toHaveClass('sidebar__hidden');
@@ -409,6 +444,27 @@ describe('<Sidebar />', () => {
         renderSidebar(defaultStore, '/');
         const sidebar = screen.getByTestId('dt_sidebar');
         expect(sidebar).not.toHaveClass('sidebar__hidden');
+    });
+
+    it('should show sidebar when on dashboard route', () => {
+        renderSidebar(defaultStore, '/dashboard');
+        const sidebar = screen.getByTestId('dt_sidebar');
+        expect(sidebar).not.toHaveClass('sidebar__hidden');
+        expect(screen.getByTestId('dt_sidebar_home')).toHaveClass('sidebar__item--active');
+    });
+
+    it('should show sidebar when on analyser route', () => {
+        renderSidebar(defaultStore, '/analyser');
+        const sidebar = screen.getByTestId('dt_sidebar');
+        expect(sidebar).not.toHaveClass('sidebar__hidden');
+        expect(screen.getByTestId('dt_sidebar_analyser')).toHaveClass('sidebar__item--active');
+    });
+
+    it('should show sidebar when on bot route', () => {
+        renderSidebar(defaultStore, '/bot');
+        const sidebar = screen.getByTestId('dt_sidebar');
+        expect(sidebar).not.toHaveClass('sidebar__hidden');
+        expect(screen.getByTestId('dt_sidebar_bot')).toHaveClass('sidebar__item--active');
     });
 
     it('should call closeSidebarFlyout when flyout close button is clicked', () => {

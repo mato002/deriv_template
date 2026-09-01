@@ -12,9 +12,12 @@ import {
     StandaloneClockThreeFillIcon,
     StandaloneClockThreeRegularIcon,
     StandaloneFileRegularIcon,
+    StandaloneFileChartColumnRegularIcon,
     StandaloneGlobeFillIcon,
     StandaloneGlobeRegularIcon,
     StandaloneMoonRegularIcon,
+    StandalonePuzzleFillIcon,
+    StandalonePuzzleRegularIcon,
     StandaloneSunBrightRegularIcon,
 } from '@deriv/quill-icons';
 // [AI]
@@ -22,7 +25,6 @@ import {
     getBrandLogo,
     getBrandLogoDark,
     getBrandName,
-    getHomeUrl,
     getHelpCentreUrl,
     isFeatureEnabled,
     routes,
@@ -63,10 +65,12 @@ const Sidebar = observer(() => {
     }, [onMount, onUnmount]);
 
     const isActiveRoute = (path: string) => {
+        const pathname = location.pathname || '';
+        if (!path) return false;
         if (path === routes.index) {
-            return location.pathname === routes.index;
+            return pathname === routes.index;
         }
-        return location.pathname.startsWith(path);
+        return pathname.startsWith(path);
     };
 
     const handleThemeToggle = () => {
@@ -98,8 +102,18 @@ const Sidebar = observer(() => {
     const handleHomeClick = () => {
         closeSidebarFlyout();
         sendBridgeEvent('trading:home', () => {
-            window.location.href = getHomeUrl();
+            history.push(routes.dashboard);
         });
+    };
+
+    const handleBotClick = () => {
+        closeSidebarFlyout();
+        history.push(routes.bot);
+    };
+
+    const handleAnalyserClick = () => {
+        closeSidebarFlyout();
+        history.push(routes.analyser);
     };
 
     const closeFlyout = () => {
@@ -109,6 +123,9 @@ const Sidebar = observer(() => {
     // Main navigation items
     const isPositionsActive = active_sidebar_flyout === 'positions';
     const isReportsActive = isActiveRoute(routes.reports);
+    const isBotActive = isActiveRoute(routes.bot);
+    const isAnalyserActive = isActiveRoute(routes.analyser);
+    const isHomeActive = isActiveRoute(routes.dashboard);
 
     const navigationItems: TSidebarItem[] = [
         {
@@ -116,8 +133,33 @@ const Sidebar = observer(() => {
             icon: <LegacyHomeNewIcon iconSize='xs' fill='var(--color-text-primary)' />,
             label: localize('Home'),
             onClick: handleHomeClick,
-            isActive: false,
+            isActive: isHomeActive,
             dataTestId: 'dt_sidebar_home',
+        },
+        {
+            id: 'bot',
+            icon: isBotActive ? (
+                <StandalonePuzzleFillIcon fill='var(--color-nav-item-active)' iconSize='sm' />
+            ) : (
+                <StandalonePuzzleRegularIcon fill='var(--color-text-primary)' iconSize='sm' />
+            ),
+            label: localize('Bot'),
+            onClick: handleBotClick,
+            isActive: isBotActive,
+            dataTestId: 'dt_sidebar_bot',
+        },
+        {
+            id: 'analyser',
+            icon: (
+                <StandaloneFileChartColumnRegularIcon
+                    fill={isAnalyserActive ? 'var(--color-nav-item-active)' : 'var(--color-text-primary)'}
+                    iconSize='sm'
+                />
+            ),
+            label: localize('Analyser'),
+            onClick: handleAnalyserClick,
+            isActive: isAnalyserActive,
+            dataTestId: 'dt_sidebar_analyser',
         },
         {
             id: 'positions',
@@ -233,7 +275,11 @@ const Sidebar = observer(() => {
             <aside
                 ref={sidebar_ref}
                 className={classNames('sidebar', {
-                    sidebar__hidden: !isActiveRoute(routes.index),
+                    sidebar__hidden:
+                        !isActiveRoute(routes.index) &&
+                        !isActiveRoute(routes.bot) &&
+                        !isActiveRoute(routes.analyser) &&
+                        !isActiveRoute(routes.dashboard),
                 })}
                 data-testid='dt_sidebar'
             >
@@ -254,7 +300,8 @@ const Sidebar = observer(() => {
                 <nav className='sidebar__nav'>
                     <div className='sidebar__nav-main'>
                         {navigationItems.map(item => {
-                            const shouldShow = item.id === 'home' || is_logged_in;
+                            const shouldShow =
+                                item.id === 'home' || item.id === 'bot' || item.id === 'analyser' || is_logged_in;
 
                             if (!shouldShow) return null;
 

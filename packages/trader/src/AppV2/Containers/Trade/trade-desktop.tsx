@@ -137,12 +137,21 @@ const TradeDesktop = observer(() => {
                         />
                         <Button
                             className='trade__bot-link'
-                            tertiary
+                            secondary
                             small
                             type='button'
                             onClick={() => history.push(routes.bot)}
                         >
                             <Localize i18n_default_text='Bot Builder' />
+                        </Button>
+                        <Button
+                            className='trade__bot-link'
+                            secondary
+                            small
+                            type='button'
+                            onClick={() => history.push(routes.analyser)}
+                        >
+                            <Localize i18n_default_text='Analyser' />
                         </Button>
                         <AccountHeader />
                     </div>

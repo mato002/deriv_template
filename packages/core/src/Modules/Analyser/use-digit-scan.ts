@@ -1,0 +1,98 @@
+import React from 'react';
+
+import { useWS } from '@deriv/shared';
+
+import { analyseDigits, TDigitScan } from './digit-scan';
+
+type TTickHistoryResponse = {
+    history?: { prices?: Array<string | number> };
+    error?: { message?: string };
+};
+
+type TTickStreamResponse = {
+    tick?: { quote?: string | number };
+};
+
+const emptyScan = (): TDigitScan => ({
+    sample_size: 0,
+    latest: 0,
+    counts: Array.from({ length: 10 }, () => 0),
+    even: 0,
+    odd: 0,
+    over: 0,
+    under: 0,
+    matches: 0,
+    hottest: 0,
+    coldest: 0,
+    even_streak: 0,
+    odd_streak: 0,
+});
+
+const useDigitScan = (symbol: string, barrier: number, match_digit: number) => {
+    const WS = useWS();
+    const [quotes, setQuotes] = React.useState<number[]>([]);
+    const [is_loading, setIsLoading] = React.useState(true);
+    const [error, setError] = React.useState('');
+
+    React.useEffect(() => {
+        let is_mounted = true;
+        let unsubscribe: (() => void) | undefined;
+
+        const load = async () => {
+            if ((!WS?.send && !WS?.getTicksHistory) || !symbol) {
+                setIsLoading(false);
+                return;
+            }
+            setIsLoading(true);
+            setError('');
+            setQuotes([]);
+
+            try {
+                const requestHistory = WS.send || WS.getTicksHistory;
+                const history = (await requestHistory?.({
+                    ticks_history: symbol,
+                    adjust_start_time: 1,
+                    count: 1000,
+                    end: 'latest',
+                    style: 'ticks',
+                })) as TTickHistoryResponse;
+
+                if (!is_mounted) return;
+                if (history?.error?.message) {
+                    setError(history.error.message);
+                } else {
+                    const prices = (history?.history?.prices || []).map(price => Number(price));
+                    setQuotes(prices);
+                }
+            } catch (err) {
+                if (is_mounted) setError(err instanceof Error ? err.message : 'Could not load ticks');
+            } finally {
+                if (is_mounted) setIsLoading(false);
+            }
+
+            if (!WS.subscribeTicks) return;
+            const subscription = WS.subscribeTicks(symbol, (response: TTickStreamResponse) => {
+                if (!is_mounted || response?.tick?.quote == null) return;
+                const quote = Number(response.tick.quote);
+                setQuotes(previous => [...previous.slice(-999), quote]);
+            });
+            unsubscribe = () => subscription?.unsubscribe?.();
+        };
+
+        load();
+
+        return () => {
+            is_mounted = false;
+            unsubscribe?.();
+        };
+    }, [WS, symbol]);
+
+    const scan = React.useMemo(
+        () => (quotes.length ? analyseDigits(quotes, barrier, match_digit) : emptyScan()),
+        [quotes, barrier, match_digit]
+    );
+
+    return { scan, is_loading, error };
+};
+
+export default useDigitScan;

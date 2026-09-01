@@ -11,11 +11,19 @@ const Page404 = React.lazy(() => import(/* webpackChunkName: "404" */ 'Modules/P
 
 const MenuPage = React.lazy(() => import(/* webpackChunkName: "menu" */ 'Modules/Menu'));
 
+const Dashboard = React.lazy(() => import(/* webpackChunkName: "dashboard" */ 'Modules/Dashboard'));
+
+const Analyser = React.lazy(() => import(/* webpackChunkName: "analyser" */ 'Modules/Analyser'));
+
 const Trader = React.lazy(() => import(/* webpackChunkName: "trader" */ '@deriv/trader'));
 
 const Reports = React.lazy(() => import(/* webpackChunkName: "reports" */ '@deriv/reports'));
 
-const Bot = React.lazy(() => import(/* webpackChunkName: "bot" */ '@deriv/bot'));
+const Bot = React.lazy(() =>
+    import(/* webpackChunkName: "bot" */ '@deriv/bot').then(module => ({
+        default: module.default || module,
+    }))
+);
 
 const getModules = () => {
     const modules = [
@@ -57,9 +65,21 @@ const getModules = () => {
             protected: false,
         },
         {
+            path: routes.dashboard,
+            component: Dashboard,
+            getTitle: () => localize('Dashboard'),
+            protected: false,
+        },
+        {
             path: routes.bot,
             component: Bot,
             getTitle: () => localize('Bot Builder'),
+            protected: false,
+        },
+        {
+            path: routes.analyser,
+            component: Analyser,
+            getTitle: () => localize('Analyser'),
             protected: false,
         },
         {

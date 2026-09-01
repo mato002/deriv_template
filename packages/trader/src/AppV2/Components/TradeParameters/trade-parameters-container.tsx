@@ -5,6 +5,7 @@ import { observer } from 'mobx-react-lite';
 import { LegacyHandleLessIcon } from '@deriv/quill-icons';
 
 import PurchaseButton from 'AppV2/Components/PurchaseButton';
+import { isDigitTradeType } from 'AppV2/Utils/digits';
 import { isSameTradeTypeCategory } from 'AppV2/Utils/trade-types-utils';
 import { useTraderStore } from 'Stores/useTraderStores';
 
@@ -18,7 +19,7 @@ const SWIPE_THRESHOLD_PX = 50; // Minimum distance (px) to recognize as swipe vs
 
 const TradeParametersContainer = ({ is_market_closed }: TTradeParametersContainer) => {
     const { contract_type } = useTraderStore();
-    const [is_sheet_expanded, setIsSheetExpanded] = React.useState(false);
+    const [is_sheet_expanded, setIsSheetExpanded] = React.useState(() => isDigitTradeType(contract_type));
     const handle_touch_start_y = React.useRef<number>(0);
     const prev_contract_type_ref = React.useRef(contract_type);
     const is_swipe_ref = React.useRef(false);
@@ -33,16 +34,20 @@ const TradeParametersContainer = ({ is_market_closed }: TTradeParametersContaine
     }, []);
 
     const handlePurchaseSuccess = React.useCallback(() => {
-        setIsSheetExpanded(false);
-    }, []);
+        // Digit trades need the last-digit grid visible while the contract is running.
+        if (!isDigitTradeType(contract_type)) {
+            setIsSheetExpanded(false);
+        }
+    }, [contract_type]);
 
-    // Collapse the sheet when switching to a different trade type category
+    // Collapse the sheet when switching to a different trade type category,
+    // except digit contracts which keep the last-digit selector expanded.
     React.useEffect(() => {
         const prev_contract_type = prev_contract_type_ref.current;
         const is_same_category = isSameTradeTypeCategory(prev_contract_type, contract_type);
 
         if (!is_same_category) {
-            setIsSheetExpanded(false);
+            setIsSheetExpanded(isDigitTradeType(contract_type));
         }
 
         prev_contract_type_ref.current = contract_type;

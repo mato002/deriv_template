@@ -3,7 +3,6 @@ import { matchPath, useHistory, useLocation } from 'react-router';
 import classNames from 'classnames';
 import { observer } from 'mobx-react-lite';
 
-import { useMobileBridge } from '@deriv/api';
 import {
     StandaloneBarsRegularIcon,
     StandaloneChartAreaFillIcon,
@@ -13,7 +12,7 @@ import {
     StandaloneHouseBlankFillIcon,
     StandaloneHouseBlankRegularIcon,
 } from '@deriv/quill-icons';
-import { getBrandUrl, routes } from '@deriv/shared';
+import { routes } from '@deriv/shared';
 import { useStore } from '@deriv/stores';
 import { Badge, Navigation } from '@deriv-com/quill-ui';
 import { Localize } from '@deriv-com/translations';
@@ -25,11 +24,9 @@ type BottomNavProps = {
 const BottomNav = observer(({ className }: BottomNavProps) => {
     const history = useHistory();
     const location = useLocation();
-    const { client, portfolio, common } = useStore();
+    const { client, portfolio } = useStore();
     const { active_positions_count } = portfolio;
-    const { currency, is_logged_in } = client;
-    const { current_language } = common;
-    const { sendBridgeEvent } = useMobileBridge();
+    const { is_logged_in } = client;
 
     const bottomNavItems = React.useMemo(
         () => [
@@ -37,8 +34,7 @@ const BottomNav = observer(({ className }: BottomNavProps) => {
                 icon: <StandaloneHouseBlankRegularIcon iconSize='sm' fill='var(--color-text-primary)' />,
                 activeIcon: <StandaloneHouseBlankFillIcon iconSize='sm' />,
                 label: <Localize i18n_default_text='Home' />,
-                path: null,
-                action: 'home' as const,
+                path: routes.dashboard,
             },
             {
                 icon: <StandaloneChartAreaRegularIcon iconSize='sm' fill='var(--color-text-primary)' />,
@@ -119,23 +115,15 @@ const BottomNav = observer(({ className }: BottomNavProps) => {
         if (matchPath(location.pathname, { path: routes.contract, exact: true })) {
             return -1; // No icon highlighted for contract details page
         }
+        if (location.pathname === routes.analyser) {
+            return -1;
+        }
         const idx = bottomNavItems.findIndex(item => item.path === location.pathname);
         return idx > -1 ? idx : 1; // Default to Trade
     }, [bottomNavItems, location.pathname]);
 
     const handleSelect = (index: number) => {
         const item = bottomNavItems[index];
-
-        if (item.action === 'home') {
-            sendBridgeEvent('trading:home', () => {
-                const brandUrl = getBrandUrl();
-                const lang_param = current_language ? `&lang=${encodeURIComponent(current_language)}` : '';
-                const curr = encodeURIComponent(currency || '');
-                window.location.href = `${brandUrl}/home?source=options&acc=options&curr=${curr}${lang_param}`;
-            });
-            return;
-        }
-
         if (item.path) {
             history.push(item.path);
         }

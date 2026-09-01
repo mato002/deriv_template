@@ -1,4 +1,4 @@
-export const moduleLoader = (lazyComponent: () => Promise<unknown>, attempts = 2, interval = 1500) => {
+export const moduleLoader = <T>(lazyComponent: () => Promise<T>, attempts = 2, interval = 1500): Promise<T> => {
     return new Promise((resolve, reject) => {
         lazyComponent()
             .then(resolve)

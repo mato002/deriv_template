@@ -24,6 +24,9 @@ jest.mock('Stores/useTraderStores', () => ({
     useTraderStore: () => mockUseTraderStore(),
 }));
 
+jest.mock('AppV2/Utils/digits', () => ({
+    isDigitTradeType: jest.fn((trade_type: string) => ['even_odd', 'match_diff', 'over_under'].includes(trade_type)),
+}));
 jest.mock('AppV2/Utils/trade-types-utils', () => ({
     isSameTradeTypeCategory: jest.fn((type1: string, type2: string) => {
         // Mock implementation: same if exact match OR both contain 'vanilla' OR both contain 'turbos'
@@ -354,6 +357,22 @@ describe('TradeParametersContainer', () => {
             // Sheet should collapse automatically
             expect(containerElement).toHaveClass('trade-params__container--collapsed');
             expect(screen.getByText('TradeParameters-minimized')).toBeInTheDocument();
+        });
+
+        it('should keep last digit prediction expanded after purchase for digit trades', () => {
+            mockUseTraderStore.mockReturnValue({ contract_type: 'over_under' });
+            render(<TradeParametersContainer />);
+
+            const containerElement = screen.getByTestId('trade-params-container');
+            const purchaseButton = screen.getByTestId('mock-purchase-button');
+
+            expect(containerElement).toHaveClass('trade-params__container--expanded');
+            expect(screen.getByText('TradeParameters-expanded')).toBeInTheDocument();
+
+            fireEvent.click(purchaseButton);
+
+            expect(containerElement).toHaveClass('trade-params__container--expanded');
+            expect(screen.getByText('TradeParameters-expanded')).toBeInTheDocument();
         });
     });
 });

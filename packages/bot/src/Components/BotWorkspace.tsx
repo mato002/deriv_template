@@ -3,6 +3,7 @@ import * as Blockly from 'blockly';
 import 'blockly/blocks';
 
 import { observer, useStore } from '@deriv/stores';
+import { consumePendingWorkspace } from '@deriv/shared';
 
 import { DEFAULT_WORKSPACE_XML } from '../block-config/default-workspace';
 import { registerBotBlocks } from '../block-config/register-blocks';
@@ -54,10 +55,15 @@ const BotWorkspace = observer(({ onReady }: TBotWorkspaceProps) => {
             sounds: false,
         });
 
-        const saved = localStorage.getItem(WORKSPACE_STORAGE_KEY) || DEFAULT_WORKSPACE_XML;
+        const pending = consumePendingWorkspace();
+        const saved =
+            pending.action === 'quick'
+                ? DEFAULT_WORKSPACE_XML
+                : pending.xml || localStorage.getItem(WORKSPACE_STORAGE_KEY) || DEFAULT_WORKSPACE_XML;
         try {
             const xml = Blockly.utils.xml.textToDom(saved);
             Blockly.Xml.domToWorkspace(xml, workspace);
+            localStorage.setItem(WORKSPACE_STORAGE_KEY, saved);
         } catch (error) {
             const xml = Blockly.utils.xml.textToDom(DEFAULT_WORKSPACE_XML);
             Blockly.Xml.domToWorkspace(xml, workspace);

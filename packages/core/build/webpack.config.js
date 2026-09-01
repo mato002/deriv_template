@@ -111,6 +111,7 @@ module.exports = function (env) {
             filename: 'js/core.[name].[contenthash].js',
             publicPath: base,
             path: path.resolve(__dirname, '../dist'),
+            chunkLoadTimeout: 300000,
         },
         plugins: plugins({
             base,
