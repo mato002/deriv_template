@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 
 import App from 'App/app.jsx';
 import initStore from 'App/initStore';
+import { captureLegacyOAuthCallback } from 'Services/oauth';
 // eslint-disable-next-line
 import registerServiceWorker from 'Utils/PWA';
 
@@ -34,10 +35,14 @@ const initApp = async () => {
     }
 };
 
-initApp().catch(error => {
-    // eslint-disable-next-line no-console
-    console.error('[App] Failed to initialize:', error);
-    if (window.MatechLaunchScreen?.complete) {
-        window.MatechLaunchScreen.complete();
-    }
-});
+if (captureLegacyOAuthCallback()) {
+    window.location.replace('/');
+} else {
+    initApp().catch(error => {
+        // eslint-disable-next-line no-console
+        console.error('[App] Failed to initialize:', error);
+        if (window.MatechLaunchScreen?.complete) {
+            window.MatechLaunchScreen.complete();
+        }
+    });
+}

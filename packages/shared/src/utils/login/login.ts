@@ -1,11 +1,4 @@
-import {
-    getAuthBaseUrl,
-    getLegacyOAuthAuthorizeUrl,
-    getOAuthClientId,
-    getOAuthRedirectUri,
-    getOAuthScopes,
-    getSignupUrl,
-} from '../brand';
+import { getAuthBaseUrl, getOAuthClientId, getOAuthRedirectUri, getOAuthScopes, getSignupUrl } from '../brand';
 
 // ---------------------------------------------------------------------------
 // PKCE helpers (duplicated here to avoid circular dependency with core)
@@ -53,13 +46,6 @@ export const redirectToLogin = async (_language?: string): Promise<void> => {
         const https_url = `https://${window.location.host}${window.location.pathname}${window.location.search}`;
         sessionStorage.setItem('oauth_start_login', '1');
         window.location.replace(https_url);
-        return;
-    }
-
-    // Live sites use the same oauth.deriv.com flow as other Deriv third parties.
-    // The new auth.deriv.com consent page (home.deriv.com/dashboard/oauth2/consent) stays blank.
-    if (!is_local) {
-        window.location.replace(getLegacyOAuthAuthorizeUrl());
         return;
     }
 
