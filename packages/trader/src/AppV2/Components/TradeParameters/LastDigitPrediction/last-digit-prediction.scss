@@ -33,7 +33,7 @@
             flex-direction: column;
             align-items: center;
             flex: 1;
-            gap: var(--core-spacing-400);
+            gap: var(--core-spacing-200);
             position: relative;
 
             &--latest {
@@ -50,44 +50,62 @@
                 gap: 0.4rem; // 4px
             }
 
-            button {
-                display: flex;
-                height: var(--core-size-2400);
-                width: 100%;
-                justify-content: center;
-                align-items: center;
-                border-radius: var(--core-borderRadius-400);
-                border: var(--core-borderWidth-75) solid var(--semantic-color-monochrome-border-normal-mid);
-                background-color: var(--semantic-color-slate-solid-surface-normal-lowest);
+            &__circle {
                 position: relative;
-                z-index: 1;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: var(--core-size-2800);
+                height: var(--core-size-2800);
+                min-width: var(--core-size-2800);
+                min-height: var(--core-size-2800);
+                padding: 0;
+                border: none;
+                border-radius: 50%;
+                aspect-ratio: 1;
+                overflow: hidden;
+                background: var(--semantic-color-slate-solid-surface-normal-lowest);
+                cursor: pointer;
+                flex-shrink: 0;
+                box-sizing: border-box;
 
                 @include desktop-screen {
-                    height: 3.2rem; // 32px
-                    font-size: 1.6rem; // 16px
+                    width: 3.6rem;
+                    height: 3.6rem;
+                    min-width: 3.6rem;
+                    min-height: 3.6rem;
                 }
 
                 &:disabled {
                     cursor: not-allowed;
+                    opacity: 0.55;
+                }
 
-                    p {
-                        color: var(--component-textIcon-normal-disabled);
+                &--active {
+                    box-shadow: 0 0 0 2px var(--semantic-color-green-solid-border-normal-mid, var(--color-text-success));
+
+                    .digit__value {
+                        color: var(--semantic-color-green-solid-textIcon-normal-mid, var(--color-text-success));
+                        font-weight: 700;
+                    }
+
+                    &:disabled {
+                        box-shadow: 0 0 0 2px var(--component-chip-bg-selectedDisabled);
                     }
                 }
-            }
-            button.active {
-                background-color: var(--semantic-color-slate-solid-surface-inverse-lowest);
 
-                p {
-                    color: var(--component-textIcon-inverse-prominent);
-                }
-                &:disabled {
-                    background-color: var(--component-chip-bg-selectedDisabled);
+                &--latest:not(&--active) {
+                    box-shadow: 0 0 0 2px var(--semantic-color-blue-solid-border-normal-mid, var(--brand-info));
                 }
             }
-            button.latest:not(.active) {
-                border-color: var(--semantic-color-blue-solid-border-normal-mid, var(--brand-info));
+
+            &__value {
+                position: relative;
+                z-index: 1;
+                line-height: 1;
+                pointer-events: none;
             }
+
             .percentage {
                 color: var(--component-textIcon-normal-subtle);
                 position: relative;
@@ -108,36 +126,10 @@
 
     &__pie-container {
         position: absolute;
-        top: 0;
-        left: 50%;
-        transform: translateX(-50%);
-        width: calc(var(--core-size-2400) + 0.8rem);
-        height: calc(var(--core-size-2400) + 0.8rem);
+        inset: -2px;
+        width: calc(100% + 4px);
+        height: calc(100% + 4px);
         pointer-events: none;
-
-        @include desktop-screen {
-            width: calc(3.2rem + 0.8rem);
-            height: calc(3.2rem + 0.8rem);
-        }
-
-        &:before {
-            position: absolute;
-            width: calc(100% - 0.4rem);
-            height: calc(100% - 0.4rem);
-            border-radius: 50%;
-            top: 0.2rem;
-            left: 0.2rem;
-            content: '';
-        }
-
-        &--selected:before {
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            border: 2px solid var(--semantic-color-green-solid-border-normal-mid, var(--color-text-success));
-            border-radius: 50%;
-        }
     }
 
     &__pie-progress {

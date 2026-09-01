@@ -46,7 +46,7 @@ describe('Digit', () => {
     it('renders a digit button with correct classname if is_active={true}', () => {
         render(<Digit {...mock_props} is_active />);
 
-        expect(screen.getByRole('button', { name: '5' })).toHaveClass('active');
+        expect(screen.getByRole('button', { name: '5' })).toHaveClass('digit__circle--active');
     });
     it('renders percentage with correct classname if is_min={true}', () => {
         render(<Digit {...mock_props} is_min />);

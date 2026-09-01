@@ -19,10 +19,7 @@ type TDigitsProps = {
 };
 
 const Digit = React.forwardRef<HTMLDivElement, TDigitsProps>(
-    (
-        { digit, digit_stats = [], is_active, is_disabled, is_latest, is_max, is_min, is_selected, onClick },
-        ref
-    ) => {
+    ({ digit, digit_stats = [], is_active, is_disabled, is_latest, is_max, is_min, is_selected, onClick }, ref) => {
         const { isDesktop } = useDevice();
         const stats = digit_stats.length ? digit_stats[digit] : null;
         const percentage = stats ? (stats * 100) / 1000 : null;
@@ -31,25 +28,31 @@ const Digit = React.forwardRef<HTMLDivElement, TDigitsProps>(
         if (digit === undefined || digit === null || isNaN(digit)) return null;
 
         return (
-            <div
-                ref={ref}
-                className={clsx('digit', is_latest && 'digit--latest')}
-                data-testid={`dt_digit_${digit}`}
-            >
-                <LastDigitStat
-                    is_max={is_max}
-                    is_min={is_min}
-                    is_selected={is_selected}
-                    percentage={display_percentage}
-                />
+            <div ref={ref} className={clsx('digit', is_latest && 'digit--latest')} data-testid={`dt_digit_${digit}`}>
                 <button
-                    className={clsx(is_active && 'active', is_latest && 'latest')}
+                    className={clsx(
+                        'digit__circle',
+                        is_active && 'digit__circle--active',
+                        is_latest && 'digit__circle--latest',
+                        is_disabled && 'digit__circle--disabled'
+                    )}
                     disabled={is_disabled}
                     onClick={() => onClick?.(digit)}
                     name='last_digit'
                     type='button'
+                    aria-label={digit.toString()}
                 >
-                    <Text size={isDesktop ? 'md' : 'xl'} color={is_disabled ? 'quill-typography__color--disabled' : ''}>
+                    <LastDigitStat
+                        is_max={is_max}
+                        is_min={is_min}
+                        is_selected={is_selected}
+                        percentage={display_percentage}
+                    />
+                    <Text
+                        size={isDesktop ? 'md' : 'lg'}
+                        className='digit__value'
+                        color={is_disabled ? 'quill-typography__color--disabled' : ''}
+                    >
                         {digit}
                     </Text>
                 </button>
