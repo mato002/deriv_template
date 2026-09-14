@@ -4,6 +4,8 @@
 
 .app-shell {
     display: flex;
+    height: 100%;
+    min-height: 0;
 
     @include desktop-screen {
         flex-direction: row;
@@ -22,6 +24,7 @@
         flex: 1;
         min-width: 0;
         min-height: 0;
+        height: 100%;
 
         @include mobile-screen {
             margin-left: 0;

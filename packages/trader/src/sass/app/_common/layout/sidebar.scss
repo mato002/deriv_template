@@ -1,15 +1,16 @@
 /** @define sidebar */
 .sidebar {
-    height: 100vh;
+    height: 100%;
     width: 7.2rem;
     min-width: 7.2rem;
-    z-index: 100;
+    z-index: 2;
     display: flex;
     flex-direction: column;
     background-color: var(--color-nav-bg);
     border-right: 1px solid var(--color-nav-border);
     transition: opacity 0.3s;
     backface-visibility: hidden;
+    overflow: hidden;
 
     @include mobile-screen {
         display: none; // Hide sidebar on mobile
@@ -24,8 +25,17 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        height: 6.4rem;
-        padding: 1.6rem;
+        height: 5.6rem;
+        min-height: 5.6rem;
+        padding: 1.2rem;
+        flex-shrink: 0;
+
+        img {
+            width: 2.8rem;
+            height: 2.8rem;
+            object-fit: contain;
+            display: block;
+        }
     }
 
     &__nav {

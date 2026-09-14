@@ -21,14 +21,7 @@ import {
     StandaloneSunBrightRegularIcon,
 } from '@deriv/quill-icons';
 // [AI]
-import {
-    getBrandLogo,
-    getBrandLogoDark,
-    getBrandName,
-    getHelpCentreUrl,
-    isFeatureEnabled,
-    routes,
-} from '@deriv/shared';
+import { getBrandName, getHelpCentreUrl, getPlatformLogo, isFeatureEnabled, routes } from '@deriv/shared';
 // [/AI]
 import { observer, useStore } from '@deriv/stores';
 import { Localize, localize, useTranslations } from '@deriv-com/translations';
@@ -283,17 +276,14 @@ const Sidebar = observer(() => {
                 })}
                 data-testid='dt_sidebar'
             >
-                {/* Logo Section */}
                 <div className='sidebar__header'>
-                    {/* [AI] */}
                     <img
-                        src={`/${is_dark_mode_on ? getBrandLogoDark() : getBrandLogo()}`}
+                        src={`/${getPlatformLogo()}`}
                         alt={getBrandName()}
                         width={32}
                         height={32}
                         data-testid='dt_sidebar_brand_logo'
                     />
-                    {/* [/AI] */}
                 </div>
                 <div className='sidebar__separator' />
                 {/* Main Navigation */}
