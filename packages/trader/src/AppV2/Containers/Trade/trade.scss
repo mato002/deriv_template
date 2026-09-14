@@ -89,6 +89,8 @@
         grid-template-columns: 1fr minmax(0, 28rem);
         position: relative;
         height: calc(100vh - 5.6rem);
+        flex: 1;
+        min-height: 0;
     }
 
     &__trade-types {

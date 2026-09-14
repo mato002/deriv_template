@@ -4,19 +4,8 @@ import classNames from 'classnames';
 
 import { Button, Text } from '@deriv/components';
 import { StandaloneFileChartColumnRegularIcon } from '@deriv/quill-icons';
-import {
-    deleteStrategy,
-    formatMoney,
-    getBrandLogo,
-    getBrandLogoDark,
-    getBrandName,
-    getSavedStrategies,
-    queueWorkspaceXml,
-    redirectToLogin,
-    routes,
-    TSavedStrategy,
-} from '@deriv/shared';
-import { observer, useStore } from '@deriv/stores';
+import { deleteStrategy, getSavedStrategies, queueWorkspaceXml, routes, TSavedStrategy } from '@deriv/shared';
+import { observer } from '@deriv/stores';
 import { Localize, localize } from '@deriv-com/translations';
 
 import LoadStrategyModal from '../Dashboard/load-strategy-modal';
@@ -40,9 +29,6 @@ type TTradeFocus = 'even_odd' | 'over_under' | 'match_diff';
 
 const Analyser = observer(() => {
     const history = useHistory();
-    const { client, ui, common } = useStore();
-    const { is_logged_in, balance, currency } = client;
-    const { is_dark_mode_on } = ui;
     const [symbol, setSymbol] = React.useState('1HZ100V');
     const [focus, setFocus] = React.useState<TTradeFocus>('even_odd');
     const [barrier, setBarrier] = React.useState(4);
@@ -89,66 +75,6 @@ const Analyser = observer(() => {
 
     return (
         <div className='platform-dashboard dt-analyser' data-testid='dt_analyser'>
-            <header className='platform-dashboard__header'>
-                <div className='platform-dashboard__brand'>
-                    <img
-                        src={`/${is_dark_mode_on ? getBrandLogoDark() : getBrandLogo()}`}
-                        alt={getBrandName()}
-                        width={28}
-                        height={28}
-                    />
-                    <Text size='xs' weight='bold'>
-                        {getBrandName()}
-                    </Text>
-                </div>
-                <nav className='platform-dashboard__nav'>
-                    <Button
-                        className='platform-dashboard__nav-item'
-                        type='button'
-                        onClick={() => history.push(routes.dashboard)}
-                    >
-                        <Localize i18n_default_text='Dashboard' />
-                    </Button>
-                    <Button
-                        className='platform-dashboard__nav-item'
-                        type='button'
-                        onClick={() => history.push(routes.bot)}
-                    >
-                        <Localize i18n_default_text='Bot Builder' />
-                    </Button>
-                    <Button className='platform-dashboard__nav-item platform-dashboard__nav-item--active' type='button'>
-                        <Localize i18n_default_text='Analyser' />
-                    </Button>
-                    <Button
-                        className='platform-dashboard__nav-item'
-                        type='button'
-                        onClick={() => history.push(routes.index)}
-                    >
-                        <Localize i18n_default_text='Manual trade' />
-                    </Button>
-                    {is_logged_in && (
-                        <Button
-                            className='platform-dashboard__nav-item'
-                            type='button'
-                            onClick={() => history.push(routes.reports)}
-                        >
-                            <Localize i18n_default_text='Reports' />
-                        </Button>
-                    )}
-                </nav>
-                <div className='platform-dashboard__account'>
-                    {is_logged_in ? (
-                        <Text size='xs' weight='bold'>
-                            {formatMoney(currency, balance, true)} {currency}
-                        </Text>
-                    ) : (
-                        <Button primary small onClick={() => redirectToLogin(common.current_language)}>
-                            {localize('Log in')}
-                        </Button>
-                    )}
-                </div>
-            </header>
-
             <main className='platform-dashboard__main dt-analyser__content'>
                 <div className='dt-analyser__intro'>
                     <span className='platform-dashboard__card-icon'>

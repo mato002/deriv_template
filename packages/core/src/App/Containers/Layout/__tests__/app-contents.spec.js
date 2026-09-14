@@ -24,6 +24,10 @@ jest.mock('@deriv/shared', () => ({
     },
 }));
 
+jest.mock('../../Components/Layout/platform-nav-header', () => () => (
+    <div data-testid='platform-nav-header'>PlatformNavHeader</div>
+));
+
 jest.mock('@deriv/components', () => ({
     ...jest.requireActual('@deriv/components'),
     ThemedScrollbars: props => <MockComp {...props}>{props.children}</MockComp>,

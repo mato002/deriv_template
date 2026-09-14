@@ -30,8 +30,9 @@ const InputPopover = React.memo(
                 top: `${position.top}px`,
                 left: `${position.left}px`,
                 width: `${popoverWidth}px`,
+                ...(position.maxHeight ? { maxHeight: `${position.maxHeight}px` } : {}),
             }),
-            [position.top, position.left, popoverWidth]
+            [position.top, position.left, position.maxHeight, popoverWidth]
         );
 
         if (!isOpen) return null;

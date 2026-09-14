@@ -1,0 +1,117 @@
+.platform-nav-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.6rem;
+    height: 5.6rem;
+    padding: 0 2.4rem 0 calc(7.2rem + 1.6rem);
+    background: var(--color-surface-primary, #151e27);
+    border-bottom: 1px solid var(--color-surface-border, #24303a);
+    flex-shrink: 0;
+    z-index: 8;
+    position: relative;
+    overflow: visible;
+
+    &__brand {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        cursor: pointer;
+        flex-shrink: 0;
+        min-width: max-content;
+        z-index: 1;
+
+        img {
+            width: 2.8rem;
+            height: 2.8rem;
+            object-fit: contain;
+            display: block;
+            flex-shrink: 0;
+        }
+
+        p,
+        .dc-text {
+            white-space: nowrap;
+            overflow: visible;
+        }
+    }
+
+    &__nav {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+        flex: 1;
+        overflow-x: auto;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
+    }
+
+    .dc-btn.platform-nav-header__nav-item {
+        background: transparent;
+        border: none;
+        height: 3.6rem;
+        min-height: 3.6rem;
+        padding: 0 1.2rem;
+        border-radius: 0.8rem;
+        color: var(--color-text-primary);
+        font-weight: 600;
+        white-space: nowrap;
+
+        .dc-btn__text {
+            color: inherit;
+        }
+
+        &:hover:not([disabled]) {
+            background: var(--color-surface-section, #0f141c);
+        }
+    }
+
+    .dc-btn.platform-nav-header__nav-item--active {
+        background: var(--color-interactive-primary, #00e5c0);
+        color: #0e1720;
+
+        .dc-btn__text {
+            color: inherit;
+        }
+
+        &:hover:not([disabled]) {
+            background: var(--color-interactive-primary, #00e5c0);
+        }
+    }
+
+    &__account {
+        margin-left: auto;
+        flex-shrink: 0;
+    }
+
+    &__logged-out {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .dc-btn.platform-nav-header__signup {
+        min-height: 3.6rem;
+        padding: 0 1.6rem;
+        border-radius: 2.4rem;
+        background: transparent;
+    }
+
+    .dc-btn.platform-nav-header__login {
+        min-height: 3.6rem;
+        padding: 0 1.6rem;
+        border-radius: 2.4rem;
+    }
+
+    .account-header {
+        gap: 1.6rem;
+    }
+
+    .account-header__logged-out {
+        margin-left: 0;
+    }
+}

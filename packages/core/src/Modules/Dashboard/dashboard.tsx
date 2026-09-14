@@ -1,7 +1,7 @@
 import React from 'react';
 import { useHistory } from 'react-router-dom';
 
-import { Button, Text } from '@deriv/components';
+import { Text } from '@deriv/components';
 import {
     StandaloneChartAreaRegularIcon,
     StandaloneFileChartColumnRegularIcon,
@@ -9,25 +9,14 @@ import {
     StandalonePlayRegularIcon,
     StandalonePuzzleRegularIcon,
 } from '@deriv/quill-icons';
-import {
-    formatMoney,
-    getBrandLogo,
-    getBrandLogoDark,
-    getBrandName,
-    queueQuickStrategy,
-    redirectToLogin,
-    routes,
-} from '@deriv/shared';
-import { observer, useStore } from '@deriv/stores';
+import { queueQuickStrategy, routes } from '@deriv/shared';
+import { observer } from '@deriv/stores';
 import { Localize, localize } from '@deriv-com/translations';
 
 import LoadStrategyModal from './load-strategy-modal';
 
 const Dashboard = observer(() => {
     const history = useHistory();
-    const { client, ui, common } = useStore();
-    const { is_logged_in, balance, currency } = client;
-    const { is_dark_mode_on } = ui;
     const [is_load_open, setIsLoadOpen] = React.useState(false);
 
     const goToBot = () => history.push(routes.bot);
@@ -82,53 +71,6 @@ const Dashboard = observer(() => {
 
     return (
         <div className='platform-dashboard' data-testid='dt_platform_dashboard'>
-            <header className='platform-dashboard__header'>
-                <div className='platform-dashboard__brand'>
-                    <img
-                        src={`/${is_dark_mode_on ? getBrandLogoDark() : getBrandLogo()}`}
-                        alt={getBrandName()}
-                        width={28}
-                        height={28}
-                    />
-                    <Text size='xs' weight='bold'>
-                        {getBrandName()}
-                    </Text>
-                </div>
-                <nav className='platform-dashboard__nav'>
-                    <Button className='platform-dashboard__nav-item platform-dashboard__nav-item--active' type='button'>
-                        <Localize i18n_default_text='Dashboard' />
-                    </Button>
-                    <Button className='platform-dashboard__nav-item' type='button' onClick={goToBot}>
-                        <Localize i18n_default_text='Bot Builder' />
-                    </Button>
-                    <Button className='platform-dashboard__nav-item' type='button' onClick={goToAnalyser}>
-                        <Localize i18n_default_text='Analyser' />
-                    </Button>
-                    <Button className='platform-dashboard__nav-item' type='button' onClick={goToTrade}>
-                        <Localize i18n_default_text='Manual trade' />
-                    </Button>
-                    {is_logged_in && (
-                        <Button
-                            className='platform-dashboard__nav-item'
-                            type='button'
-                            onClick={() => history.push(routes.reports)}
-                        >
-                            <Localize i18n_default_text='Reports' />
-                        </Button>
-                    )}
-                </nav>
-                <div className='platform-dashboard__account'>
-                    {is_logged_in ? (
-                        <Text size='xs' weight='bold'>
-                            {formatMoney(currency, balance, true)} {currency}
-                        </Text>
-                    ) : (
-                        <Button primary small onClick={() => redirectToLogin(common.current_language)}>
-                            {localize('Log in')}
-                        </Button>
-                    )}
-                </div>
-            </header>
             <main className='platform-dashboard__main'>
                 <Text as='h1' size='l' weight='bold' className='platform-dashboard__title'>
                     <Localize i18n_default_text='Your trading hub' />

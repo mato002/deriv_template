@@ -31,4 +31,5 @@ export interface UsePopoverPositionProps {
 export interface PopoverPosition {
     top: number;
     left: number;
+    maxHeight?: number;
 }

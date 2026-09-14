@@ -1,16 +1,13 @@
 import React from 'react';
-import { useHistory } from 'react-router-dom';
 import clsx from 'clsx';
 import { observer } from 'mobx-react-lite';
 
 import { useLocalStorageData } from '@deriv/api';
-import { Button, Loading } from '@deriv/components';
-import { getSymbolDisplayName, routes } from '@deriv/shared';
+import { Loading } from '@deriv/components';
+import { getSymbolDisplayName } from '@deriv/shared';
 import { useStore } from '@deriv/stores';
 import { Loader } from '@deriv-com/ui';
-import { Localize } from '@deriv-com/translations';
 
-import AccountHeader from 'AppV2/Components/AccountHeader';
 import AccumulatorStats from 'AppV2/Components/AccumulatorStats';
 import ClosedMarketMessage from 'AppV2/Components/ClosedMarketMessage';
 import Guide from 'AppV2/Components/Guide';
@@ -31,7 +28,6 @@ import { useTraderStore } from 'Stores/useTraderStores';
 import { TradeChart } from '../Chart';
 
 const TradeDesktop = observer(() => {
-    const history = useHistory();
     const chart_ref = React.useRef<HTMLDivElement>(null);
     const {
         client,
@@ -101,29 +97,6 @@ const TradeDesktop = observer(() => {
                         'trade--flyout-open': active_sidebar_flyout !== null,
                     })}
                 >
-                    <div className='trade__header trade__header--nav-only'>
-                        <div className='trade__header-nav'>
-                            <Button
-                                className='trade__bot-link'
-                                secondary
-                                small
-                                type='button'
-                                onClick={() => history.push(routes.bot)}
-                            >
-                                <Localize i18n_default_text='Bot Builder' />
-                            </Button>
-                            <Button
-                                className='trade__bot-link'
-                                secondary
-                                small
-                                type='button'
-                                onClick={() => history.push(routes.analyser)}
-                            >
-                                <Localize i18n_default_text='Analyser' />
-                            </Button>
-                        </div>
-                        <AccountHeader />
-                    </div>
                     <div className='trade__grid'>
                         <div className='trade__chart-tooltip'>
                             <section

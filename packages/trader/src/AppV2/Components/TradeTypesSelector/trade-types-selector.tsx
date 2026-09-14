@@ -117,7 +117,12 @@ const TradeTypesSelector = ({
                 popoverWidth={320}
                 placement='bottom'
             >
-                <div className='trade-types-selector__modal' role='dialog' aria-label='Trade types selection'>
+                <div
+                    className='trade-types-selector__modal'
+                    role='dialog'
+                    aria-label='Trade types selection'
+                    onWheel={event => event.stopPropagation()}
+                >
                     <div className='trade-types-selector__header'>
                         <Text size='lg' bold>
                             <Localize i18n_default_text='Trade types' />

@@ -9,6 +9,7 @@ import { observer, useStore } from '@deriv/stores';
 import { useDevice } from '@deriv-com/ui';
 
 import CookieBanner from '../../Components/Elements/CookieBanner/cookie-banner.jsx';
+import PlatformNavHeader from '../../Components/Layout/platform-nav-header';
 
 const AppContents = observer(({ children }) => {
     const [show_cookie_banner, setShowCookieBanner] = React.useState(false);
@@ -16,6 +17,7 @@ const AppContents = observer(({ children }) => {
     const { isDesktop, isMobile } = useDevice();
     const location = useLocation();
     const has_access_denied_error = location.search.includes('access_denied');
+    const show_platform_header = !isMobile && !location.pathname.startsWith('/endpoint');
 
     const { is_logged_in, is_logging_in, should_redirect_user_to_login, setShouldRedirectToLogin } = client;
     const {
@@ -91,13 +93,18 @@ const AppContents = observer(({ children }) => {
                 'app-contents--is-route-modal': is_route_modal_on,
                 'app-contents--is-hidden': has_access_denied_error,
                 'app-contents--is-dtrader-v2': isMobile,
+                'app-contents--with-platform-header': show_platform_header,
             })}
             ref={scroll_ref}
         >
+            {show_platform_header && <PlatformNavHeader />}
             {isMobile && children}
             {!isMobile && (
-                /* Calculate height of user screen and offset height of header and footer */
-                <ThemedScrollbars height={isDesktop ? '100vh' : undefined} has_horizontal refSetter={child_ref}>
+                <ThemedScrollbars
+                    height={isDesktop ? (show_platform_header ? 'calc(100vh - 5.6rem)' : '100vh') : undefined}
+                    has_horizontal
+                    refSetter={child_ref}
+                >
                     {children}
                 </ThemedScrollbars>
             )}

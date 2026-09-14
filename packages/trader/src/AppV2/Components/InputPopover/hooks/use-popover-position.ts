@@ -21,17 +21,19 @@ const usePopoverPosition = ({
             const viewportWidth = window.innerWidth;
 
             if (placement === 'bottom') {
-                // Position below the trigger element
                 let left = rect.left;
 
-                // If popover would overflow right edge, adjust position
                 if (left + popoverWidth > viewportWidth - spacing) {
                     left = Math.max(spacing, viewportWidth - popoverWidth - spacing);
                 }
 
+                const top = rect.bottom + spacing;
+                const maxHeight = Math.max(160, window.innerHeight - top - spacing);
+
                 setPosition({
-                    top: rect.bottom + spacing,
+                    top,
                     left,
+                    maxHeight,
                 });
             } else {
                 // Default 'left' placement - position to the left of the trigger
