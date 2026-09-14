@@ -1,7 +1,7 @@
 import React from 'react';
 import { Redirect, Route } from 'react-router-dom';
 
-import { getBrandName, isEmptyObject, removeBranchName, routes } from '@deriv/shared';
+import { applyDocumentSeo, isEmptyObject, removeBranchName, routes } from '@deriv/shared';
 import { observer, useStore } from '@deriv/stores';
 
 import Page404 from 'Modules/Page404';
@@ -58,7 +58,12 @@ const RouteWithSubRoutes = observer(route => {
         }
 
         const title = route.getTitle?.() || '';
-        document.title = `${title} | ${getBrandName()}`;
+        applyDocumentSeo({
+            title,
+            description: route.getDescription?.(),
+            indexable: route.indexable !== false && !route.protected,
+            pathname: typeof window !== 'undefined' ? window.location.pathname : route.path,
+        });
 
         return result;
     };

@@ -17,6 +17,46 @@ $trade-types-modal-height: 67rem;
         display: none;
     }
 
+    &--dropdown {
+        margin: 0;
+        padding: 0;
+        border-right: none;
+        position: relative;
+        left: auto;
+        background: transparent;
+        z-index: 5;
+
+        @media (max-width: 768px) {
+            display: inline-flex;
+        }
+    }
+
+    &__trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        min-height: 4rem;
+        max-width: 22rem;
+        padding: 0.6rem 1.2rem;
+        border: 1px solid var(--semantic-color-monochrome-border-normal-mid);
+        border-radius: 0.8rem;
+        background-color: var(--semantic-color-slate-solid-surface-frame-low);
+        color: var(--component-textIcon-normal-default);
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+
+        &:hover,
+        &--active {
+            background-color: var(--semantic-color-monochrome-surface-normal-midLow);
+        }
+    }
+
+    &__trigger-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
     &__button {
         display: flex;
         align-items: center;

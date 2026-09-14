@@ -6,6 +6,8 @@ type TRoute = {
     default?: boolean;
     exact?: boolean;
     getTitle?: () => string;
+    getDescription?: () => string;
+    indexable?: boolean;
     path?: string;
     to?: string;
 };

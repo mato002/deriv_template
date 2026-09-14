@@ -1,6 +1,6 @@
 const cssConfig = () => ({
-    filename: 'bot/css/bot.main.[contenthash].css',
-    chunkFilename: 'bot/css/bot.[name].[contenthash].css',
+    filename: 'bot/css/bot.css',
+    chunkFilename: 'bot/css/bot.[name].css',
 });
 
 module.exports = {

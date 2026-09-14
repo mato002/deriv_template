@@ -9,6 +9,8 @@ export type TRoute = Partial<{
     default: boolean;
     exact: boolean;
     getTitle: () => string;
+    getDescription: () => string;
+    indexable: boolean;
     icon_component: string;
     id: string;
     is_authenticated: boolean;

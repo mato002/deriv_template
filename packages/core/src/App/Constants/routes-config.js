@@ -20,7 +20,10 @@ const Trader = React.lazy(() => import(/* webpackChunkName: "trader" */ '@deriv/
 const Reports = React.lazy(() => import(/* webpackChunkName: "reports" */ '@deriv/reports'));
 
 const Bot = React.lazy(() =>
-    import(/* webpackChunkName: "bot" */ '@deriv/bot').then(module => ({
+    Promise.all([
+        import(/* webpackChunkName: "bot-styles" */ '@deriv/bot/dist/bot/css/bot.css'),
+        import(/* webpackChunkName: "bot" */ '@deriv/bot'),
+    ]).then(([, module]) => ({
         default: module.default || module,
     }))
 );
@@ -31,8 +34,11 @@ const getModules = () => {
             path: routes.reports,
             component: Reports,
             getTitle: () => localize('Reports'),
+            getDescription: () =>
+                localize('Review open positions, trade history, and account statements on Matech traders.'),
             icon_component: <LegacyReportsIcon />,
             protected: true,
+            indexable: false,
             routes: [
                 {
                     path: routes.positions,
@@ -62,24 +68,34 @@ const getModules = () => {
             path: routes.menu,
             component: MenuPage,
             getTitle: () => localize('Menu'),
+            getDescription: () =>
+                localize('Navigate Matech traders tools, including trading, bot builder, analyser, and reports.'),
             protected: false,
         },
         {
             path: routes.dashboard,
             component: Dashboard,
-            getTitle: () => localize('Dashboard'),
+            getTitle: () => localize('Trading Hub'),
+            getDescription: () =>
+                localize(
+                    'Open your Matech traders hub to load bots, build strategies, scan last digits, or trade manually.'
+                ),
             protected: false,
         },
         {
             path: routes.bot,
             component: Bot,
             getTitle: () => localize('Bot Builder'),
+            getDescription: () =>
+                localize('Build and run automated trading strategies on the Matech traders visual bot workspace.'),
             protected: false,
         },
         {
             path: routes.analyser,
             component: Analyser,
-            getTitle: () => localize('Analyser'),
+            getTitle: () => localize('Digit Analyser'),
+            getDescription: () =>
+                localize('Scan last digits on Volatility markets and add matching strategies on Matech traders.'),
             protected: false,
         },
         {
@@ -87,17 +103,21 @@ const getModules = () => {
             component: Trader,
             getTitle: () => localize('Positions'),
             protected: true,
+            indexable: false,
         },
         {
             path: routes.contract,
             component: Trader,
             getTitle: () => localize('Contract Details'),
             protected: true,
+            indexable: false,
         },
         {
             path: routes.index,
             component: Trader,
-            getTitle: () => localize('Trader'),
+            getTitle: () => localize('Online Trading'),
+            getDescription: () =>
+                localize('Trade forex, synthetic indices, and digital options from live charts on Matech traders.'),
             protected: false,
             exact: true,
         },
@@ -109,14 +129,14 @@ const getModules = () => {
 // Order matters
 // TODO: search tag: test-route-parent-info -> Enable test for getting route parent info when there are nested routes
 const initRoutesConfig = () => [
-    { path: routes.endpoint, component: Endpoint, getTitle: () => 'Endpoint' }, // doesn't need localization as it's for internal use
+    { path: routes.endpoint, component: Endpoint, getTitle: () => 'Endpoint', indexable: false }, // internal use only
     ...getModules(),
 ];
 
 let routesConfig;
 
 // For default page route if page/path is not found, must be kept at the end of routes_config array
-const route_default = { component: Page404, getTitle: () => localize('Error 404') };
+const route_default = { component: Page404, getTitle: () => localize('Error 404'), indexable: false };
 
 const getRoutesConfig = () => {
     if (!routesConfig) {

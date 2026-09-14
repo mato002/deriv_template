@@ -1,7 +1,9 @@
 User-agent: *
-Disallow: */appstore/*
-Disallow: */cashier/*
-Disallow: */p2p/*
-Disallow: */reports/*
-Disallow: */account/*
-Disallow: */endpoint*
+Allow: /
+Disallow: /reports
+Disallow: /positions
+Disallow: /contract
+Disallow: /endpoint
+Disallow: /callback
+
+Sitemap: https://deriv.zhengkyc.com/sitemap.xml

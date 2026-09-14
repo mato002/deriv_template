@@ -34,6 +34,9 @@ jest.mock('@deriv/shared', () => ({
     routes: { index: '/index', is_logged_in: '/login' },
     removeBranchName: jest.fn(pathname => pathname.replace('/index', '')),
     getBrandName: jest.fn(() => 'Default Title'),
+    applyDocumentSeo: jest.fn(({ title }: { title?: string }) => {
+        document.title = `${title || ''} | Default Title`;
+    }),
 }));
 
 beforeEach(() => jest.clearAllMocks());

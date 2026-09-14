@@ -1,6 +1,49 @@
 <!doctype html>
-<html lang="en" dir="auto">
+<html lang="en" dir="ltr">
     <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0" />
+        <title><%= page_title %></title>
+        <meta name="description" content="<%= seo_description %>" />
+        <meta name="keywords" content="<%= seo_keywords %>" />
+        <meta name="author" content="<%= brand_name %>" />
+        <meta name="robots" content="<%= seo_robots %>" />
+        <meta name="googlebot" content="<%= seo_robots %>" />
+        <meta name="theme-color" content="<%= theme_color %>" />
+        <meta name="application-name" content="<%= brand_name %>" />
+        <meta name="apple-mobile-web-app-title" content="<%= brand_name %>" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="format-detection" content="telephone=no" />
+        <meta name="dcterms.rightsHolder" content="<%= brand_name %>" />
+        <meta name="dcterms.rights" content="<%= brand_name %>" />
+        <meta name="referrer" content="origin" />
+        <meta property="og:site_name" content="<%= brand_name %>" />
+        <meta property="og:title" content="<%= page_title %>" />
+        <meta property="og:description" content="<%= seo_description %>" />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content="<%= canonical_url %>" />
+        <meta property="og:locale" content="<%= seo_locale %>" />
+        <meta property="og:image" content="<%= seo_og_image %>" />
+        <meta property="og:image:alt" content="<%= seo_og_image_alt %>" />
+        <meta property="og:image:width" content="<%= seo_og_image_width %>" />
+        <meta property="og:image:height" content="<%= seo_og_image_height %>" />
+        <meta name="twitter:card" content="<%= seo_twitter_card %>" />
+        <meta name="twitter:title" content="<%= page_title %>" />
+        <meta name="twitter:description" content="<%= seo_description %>" />
+        <meta name="twitter:image" content="<%= seo_og_image %>" />
+        <meta name="twitter:image:alt" content="<%= seo_og_image_alt %>" />
+        <% if (seo_twitter_site) { %>
+        <meta name="twitter:site" content="<%= seo_twitter_site %>" />
+        <% } %>
+        <link rel="canonical" href="<%= canonical_url %>" />
+        <link rel="alternate" hreflang="en" href="<%= canonical_url %>" />
+        <link rel="alternate" hreflang="x-default" href="<%= canonical_url %>" />
+        <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml" />
+        <script type="application/ld+json">
+            <%= structured_data %>
+        </script>
         <!-- Set skeleton theme color properties -->
         <style>
             :root {
@@ -51,9 +94,16 @@
                 align-items: center;
                 justify-content: center;
                 background: var(--matech-bg);
-                font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+                font-family:
+                    'IBM Plex Sans',
+                    -apple-system,
+                    BlinkMacSystemFont,
+                    'Segoe UI',
+                    sans-serif;
                 overflow: hidden;
-                transition: opacity 0.5s ease, visibility 0.5s ease;
+                transition:
+                    opacity 0.5s ease,
+                    visibility 0.5s ease;
             }
 
             .matech-launch-screen--hidden {
@@ -99,8 +149,15 @@
             }
 
             @keyframes matech-candle-pulse {
-                0%, 100% { opacity: 0.6; transform: scaleY(1); }
-                50% { opacity: 1; transform: scaleY(1.05); }
+                0%,
+                100% {
+                    opacity: 0.6;
+                    transform: scaleY(1);
+                }
+                50% {
+                    opacity: 1;
+                    transform: scaleY(1.05);
+                }
             }
 
             .matech-launch-screen__card {
@@ -111,7 +168,9 @@
                 border-radius: 20px;
                 background: linear-gradient(145deg, rgba(18, 24, 32, 0.95), rgba(10, 14, 20, 0.98));
                 border: 1px solid var(--matech-border);
-                box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(0, 229, 192, 0.05);
+                box-shadow:
+                    0 24px 80px rgba(0, 0, 0, 0.6),
+                    0 0 0 1px rgba(0, 229, 192, 0.05);
                 text-align: center;
             }
 
@@ -172,8 +231,13 @@
             }
 
             @keyframes matech-live-blink {
-                0%, 100% { opacity: 1; }
-                50% { opacity: 0.3; }
+                0%,
+                100% {
+                    opacity: 1;
+                }
+                50% {
+                    opacity: 0.3;
+                }
             }
 
             .matech-launch-screen__welcome {
@@ -242,7 +306,9 @@
             }
 
             @keyframes matech-spin {
-                to { transform: rotate(360deg); }
+                to {
+                    transform: rotate(360deg);
+                }
             }
 
             .matech-launch-screen__steps {
@@ -327,8 +393,12 @@
             }
 
             @keyframes matech-ticker {
-                0% { transform: translateX(0); }
-                100% { transform: translateX(-50%); }
+                0% {
+                    transform: translateX(0);
+                }
+                100% {
+                    transform: translateX(-50%);
+                }
             }
 
             .matech-launch-screen__ticker-item {
@@ -410,7 +480,10 @@
         </script>
         <!-- End Anti-Clickjack -->
 
-        <noscript>Your browser does not support JavaScript!</noscript>
+        <noscript>
+            <p>Your browser does not support JavaScript.</p>
+            <p><%= seo_description %></p>
+        </noscript>
 
         <!-- Start URL Handler -->
         <script type="text/javascript">
@@ -452,25 +525,7 @@
         </script>
         <!-- End URL Handler -->
 
-        <meta name="description" content="<%= platform_description %>" />
-        <meta
-            name="keywords"
-            content=" digital options, forex, forex trading, online trading, financial trading, binary trading, index trading, trading indices, forex trades, trading commodities, digital options strategy, binary broker, binary bet, digital options trading platform, binary strategy, finance, stocks, investment, trading"
-        />
-        <meta name="author" content="<%= brand_name %>" />
-        <!-- TODO: iOS zoom bug for input elements means we'll get a lower user accessibility score since we're not allowing dtrader.deriv.com to be scalable on mobile -->
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0" />
-        <meta name="theme-color" content="<%= theme_color %>" />
-        <meta name="dcterms.rightsHolder" content="<%= brand_name %>" />
-        <meta name="dcterms.rights" content="<%= brand_name %>" />
-        <meta
-            property="og:description"
-            content="<%= platform_description %>"
-        />
-        <meta property="og:title" content="<%= platform_name %>" />
-        <meta property="og:type" content="website" />
-        <meta name="google" content="notranslate" />
-        <meta name="referrer" content="origin" />
+        <!-- TODO: iOS zoom bug for input elements means we'll get a lower user accessibility score since we're not allowing the trading app to be scalable on mobile -->
 
         <!-- Preconnect for critical resources (establishes early connections) -->
         <link rel="preconnect" href="<%= api_core_url %>" />
@@ -497,12 +552,6 @@
                 href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@700&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,700;1,300;1,400;1,500;1,700&family=IBM+Plex+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap"
             />
         </noscript>
-
-        <link rel="alternate" hreflang="en" href="<%= canonical_url %>" />
-        <link rel="canonical" href="<%= canonical_url %>" />
-
-        <title><%= platform_name %> | <%= brand_name %></title>
-        <meta charset="UTF-8" />
     </head>
 
     <body class="body theme">
@@ -512,11 +561,14 @@
             </div>
             <div class="matech-launch-screen__card">
                 <h1 class="matech-launch-screen__logo">
-                    <span class="matech-launch-screen__logo-matech">MATECH</span><span class="matech-launch-screen__logo-traders">TRADERS</span>
+                    <span class="matech-launch-screen__logo-matech">MATECH</span
+                    ><span class="matech-launch-screen__logo-traders">TRADERS</span>
                 </h1>
                 <div class="matech-launch-screen__tagline-row">
                     <span class="matech-launch-screen__tagline"><%= launch_tagline %></span>
-                    <span class="matech-launch-screen__live"><span class="matech-launch-screen__live-dot"></span>+ LIVE</span>
+                    <span class="matech-launch-screen__live"
+                        ><span class="matech-launch-screen__live-dot"></span>+ LIVE</span
+                    >
                 </div>
                 <p class="matech-launch-screen__welcome"><%= launch_welcome %></p>
                 <p class="matech-launch-screen__subtitle"><%= launch_subtitle %></p>
@@ -534,19 +586,55 @@
                 <div class="matech-launch-screen__features">
                     <div class="matech-launch-screen__feature">
                         <div class="matech-launch-screen__feature-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16l4-8 4 4 6-10"/></svg>
+                            <svg
+                                width="20"
+                                height="20"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                            >
+                                <path d="M3 3v18h18" />
+                                <path d="M7 16l4-8 4 4 6-10" />
+                            </svg>
                         </div>
                         <span class="matech-launch-screen__feature-label">Advanced Charts</span>
                     </div>
                     <div class="matech-launch-screen__feature">
                         <div class="matech-launch-screen__feature-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><circle cx="9" cy="14" r="1" fill="currentColor"/><circle cx="15" cy="14" r="1" fill="currentColor"/></svg>
+                            <svg
+                                width="20"
+                                height="20"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                            >
+                                <rect x="4" y="8" width="16" height="12" rx="2" />
+                                <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+                                <circle cx="9" cy="14" r="1" fill="currentColor" />
+                                <circle cx="15" cy="14" r="1" fill="currentColor" />
+                            </svg>
                         </div>
                         <span class="matech-launch-screen__feature-label">Trading Bots</span>
                     </div>
                     <div class="matech-launch-screen__feature">
                         <div class="matech-launch-screen__feature-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M21 16v5h-5"/><path d="M3 16v5h5"/><path d="M8 8l8 8"/><path d="M16 8l-8 8"/></svg>
+                            <svg
+                                width="20"
+                                height="20"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                            >
+                                <path d="M16 3h5v5" />
+                                <path d="M8 3H3v5" />
+                                <path d="M21 16v5h-5" />
+                                <path d="M3 16v5h5" />
+                                <path d="M8 8l8 8" />
+                                <path d="M16 8l-8 8" />
+                            </svg>
                         </div>
                         <span class="matech-launch-screen__feature-label">Copy Trading</span>
                     </div>
@@ -672,6 +760,18 @@
                 };
             })();
         </script>
+        <noscript>
+            <section>
+                <h1><%= brand_name %></h1>
+                <p><%= seo_description %></p>
+                <nav>
+                    <a href="/">Online trading</a>
+                    <a href="/dashboard">Trading hub</a>
+                    <a href="/bot">Bot builder</a>
+                    <a href="/analyser">Digit analyser</a>
+                </nav>
+            </section>
+        </noscript>
         <div id="derivatives_trader" class="derivatives-trader">
             <div class="sidebar"></div>
             <div class="header"></div>

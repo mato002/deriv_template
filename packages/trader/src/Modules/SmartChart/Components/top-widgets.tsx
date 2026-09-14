@@ -1,10 +1,13 @@
 import React from 'react';
 import ReactDOM from 'react-dom';
 
+import ChartTradeTypeSelector from 'AppV2/Components/ChartTradeTypeSelector';
 import { ChartTitle } from 'Modules/SmartChart';
 import { useTraderStore } from 'Stores/useTraderStores';
 
 import RecentTradeInfo from './recent-trade-info';
+
+import 'AppV2/Components/ChartTradeTypeSelector/chart-trade-type-selector.scss';
 
 type TTopWidgets = {
     InfoBox?: React.ReactNode;
@@ -43,6 +46,13 @@ const TopWidgets = ({
         />
     );
 
+    const chart_controls = (
+        <div className='chart-trade-controls'>
+            {ChartTitleLocal}
+            {!is_mobile && <ChartTradeTypeSelector />}
+        </div>
+    );
+
     const portal = ReactDOM.createPortal(
         <div className={`smartcharts-${theme}`}>
             <div className='top-widgets-portal'>
@@ -58,7 +68,7 @@ const TopWidgets = ({
             {/* Hidden as we disable longcode temporarily */}
             {/* TODO: enable or delete when decision is made */}
             {/* {InfoBox} */}
-            {is_mobile ? portal : ChartTitleLocal}
+            {is_mobile ? portal : chart_controls}
         </React.Fragment>
     );
 };

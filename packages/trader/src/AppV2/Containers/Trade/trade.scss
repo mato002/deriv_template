@@ -35,6 +35,16 @@
         border-bottom: 1px solid var(--semantic-color-monochrome-border-normal-mid);
         position: relative;
 
+        &--nav-only {
+            height: 5.6rem;
+            padding-left: 1.6rem;
+            justify-content: flex-end;
+
+            &:after {
+                display: none;
+            }
+        }
+
         &:after {
             content: '';
             position: absolute;
@@ -42,7 +52,6 @@
             right: 28rem;
             width: 5.6rem;
             height: 100%;
-            // background: linear-gradient(to right, transparent, var(--semantic-color-slate-solid-surface-frame-low));
             pointer-events: none;
             z-index: 1;
 
@@ -50,6 +59,13 @@
                 display: none;
             }
         }
+    }
+
+    &__header-nav {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        margin-right: auto;
     }
 
     &__bot-link {
@@ -72,7 +88,7 @@
         display: grid;
         grid-template-columns: 1fr minmax(0, 28rem);
         position: relative;
-        height: calc(100vh - 6.4rem);
+        height: calc(100vh - 5.6rem);
     }
 
     &__trade-types {

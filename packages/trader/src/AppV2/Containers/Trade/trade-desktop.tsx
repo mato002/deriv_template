@@ -8,6 +8,7 @@ import { Button, Loading } from '@deriv/components';
 import { getSymbolDisplayName, routes } from '@deriv/shared';
 import { useStore } from '@deriv/stores';
 import { Loader } from '@deriv-com/ui';
+import { Localize } from '@deriv-com/translations';
 
 import AccountHeader from 'AppV2/Components/AccountHeader';
 import AccumulatorStats from 'AppV2/Components/AccumulatorStats';
@@ -21,18 +22,13 @@ import PurchaseButton from 'AppV2/Components/PurchaseButton';
 import TradeErrorSnackbar from 'AppV2/Components/TradeErrorSnackbar';
 import { TradeParameters } from 'AppV2/Components/TradeParameters';
 import TradeParamsFooter from 'AppV2/Components/TradeParamsFooter';
-// Commented out to use chart's native market selector instead
-// import MarketSelector from 'AppV2/Components/MarketSelector';
 import useContractsFor from 'AppV2/Hooks/useContractsFor';
 import useDefaultSymbol from 'AppV2/Hooks/useDefaultSymbol';
 import useTabletLandscape from 'AppV2/Hooks/useTabletLandscape';
 import { getDisplayedContractTypes } from 'AppV2/Utils/trade-types-utils';
 import { useTraderStore } from 'Stores/useTraderStores';
-import { Localize } from '@deriv-com/translations';
 
 import { TradeChart } from '../Chart';
-
-import TradeTypes from './trade-types';
 
 const TradeDesktop = observer(() => {
     const history = useHistory();
@@ -40,7 +36,7 @@ const TradeDesktop = observer(() => {
     const {
         client,
         common: { current_language, network_status },
-        ui: { is_dark_mode_on, active_sidebar_flyout },
+        ui: { active_sidebar_flyout },
     } = useStore();
     const { is_logged_in } = client;
     const {
@@ -50,7 +46,6 @@ const TradeDesktop = observer(() => {
         is_multiplier,
         is_chart_loading,
         is_market_closed,
-        onChange,
         onMount,
         onUnmount,
         proposal_info,
@@ -59,7 +54,7 @@ const TradeDesktop = observer(() => {
         trade_type_tab,
     } = useTraderStore();
     const { trade_types } = useContractsFor();
-    useDefaultSymbol(); // This will initialize and set the default symbol
+    useDefaultSymbol();
     const { should_show_portrait_loader } = useTabletLandscape({
         is_chart_loading,
         should_show_active_symbols_loading,
@@ -70,13 +65,11 @@ const TradeDesktop = observer(() => {
         positions_page: false,
     });
 
-    // For handling edge cases of snackbar:
     const contract_types = getDisplayedContractTypes(trade_types_store, contract_type, trade_type_tab);
     const is_all_types_with_errors = contract_types.every(item => proposal_info?.[item]?.has_error);
     const is_any_type_with_errors = contract_types.some(item => proposal_info?.[item]?.has_error);
     const is_high_low = /^high_low$/.test(contract_type.toLowerCase());
 
-    // Showing snackbar for all cases, except when it is Rise/Fall or Digits and only one subtype has error
     const should_show_snackbar =
         contract_types.length === 1 ||
         is_multiplier ||
@@ -90,26 +83,6 @@ const TradeDesktop = observer(() => {
                 value: underlying || '',
             })),
         [active_symbols]
-    );
-
-    const onTradeTypeSelect = React.useCallback(
-        (
-            e: React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>,
-            source?: string,
-            _trade_type_count?: number,
-            tab?: 'all' | 'most_traded'
-        ) => {
-            const selected_trade_type = trade_types.find(
-                ({ text }) => text === (e.target as HTMLButtonElement).textContent
-            );
-            onChange({
-                target: {
-                    name: 'contract_type',
-                    value: selected_trade_type?.value,
-                },
-            });
-        },
-        [trade_types, onChange]
     );
 
     React.useEffect(() => {
@@ -128,35 +101,29 @@ const TradeDesktop = observer(() => {
                         'trade--flyout-open': active_sidebar_flyout !== null,
                     })}
                 >
-                    <div className='trade__header'>
-                        <TradeTypes
-                            contract_type={contract_type}
-                            onTradeTypeSelect={onTradeTypeSelect}
-                            trade_types={trade_types}
-                            is_dark_mode_on={is_dark_mode_on}
-                        />
-                        <Button
-                            className='trade__bot-link'
-                            secondary
-                            small
-                            type='button'
-                            onClick={() => history.push(routes.bot)}
-                        >
-                            <Localize i18n_default_text='Bot Builder' />
-                        </Button>
-                        <Button
-                            className='trade__bot-link'
-                            secondary
-                            small
-                            type='button'
-                            onClick={() => history.push(routes.analyser)}
-                        >
-                            <Localize i18n_default_text='Analyser' />
-                        </Button>
+                    <div className='trade__header trade__header--nav-only'>
+                        <div className='trade__header-nav'>
+                            <Button
+                                className='trade__bot-link'
+                                secondary
+                                small
+                                type='button'
+                                onClick={() => history.push(routes.bot)}
+                            >
+                                <Localize i18n_default_text='Bot Builder' />
+                            </Button>
+                            <Button
+                                className='trade__bot-link'
+                                secondary
+                                small
+                                type='button'
+                                onClick={() => history.push(routes.analyser)}
+                            >
+                                <Localize i18n_default_text='Analyser' />
+                            </Button>
+                        </div>
                         <AccountHeader />
                     </div>
-                    {/* Commented out to use chart's native market selector instead */}
-                    {/* <MarketSelector /> */}
                     <div className='trade__grid'>
                         <div className='trade__chart-tooltip'>
                             <section
@@ -180,13 +147,9 @@ const TradeDesktop = observer(() => {
                             <TradeParamsFooter />
                         </div>
                     </div>
-                    {/* Mobile onboarding */}
                     {!guide_dtrader_v2?.trade_page && is_logged_in && <OnboardingGuide type='trade_page' />}
-                    {/* Desktop onboarding - new users */}
                     {is_logged_in && <OnboardingGuideDesktop type='trade_page' />}
-                    {/* [AI] Desktop onboarding - returning mobile users */}
                     {is_logged_in && <OnboardingGuideDesktopReturning type='trade_page' />}
-                    {/* [/AI] */}
                 </div>
             ) : (
                 <Loading.DTraderV2 />

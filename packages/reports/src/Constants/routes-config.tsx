@@ -28,6 +28,7 @@ const initRoutesConfig = (): TRouteConfig[] => {
             is_authenticated: true,
             getTitle: () => localize('Reports'),
             icon_component: <LegacyReportsIcon iconSize='xs' />,
+            indexable: false,
             routes: [
                 {
                     path: routes.positions,
@@ -56,7 +57,11 @@ const initRoutesConfig = (): TRouteConfig[] => {
 let routesConfig: TRouteConfig[];
 
 // For default page route if page/path is not found, must be kept at the end of routes_config array
-const route_default: TRoute = { component: Page404, getTitle: () => localize('Error 404') };
+const route_default: TRoute = {
+    component: Page404,
+    getTitle: () => localize('Error 404'),
+    indexable: false,
+};
 
 const getRoutesConfig = (): TRouteConfig[] => {
     if (!routesConfig) {

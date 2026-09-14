@@ -1,0 +1,64 @@
+import React from 'react';
+import { observer } from 'mobx-react-lite';
+
+import Guide from 'AppV2/Components/Guide';
+import TradeTypesSelector from 'AppV2/Components/TradeTypesSelector';
+import useContractsFor from 'AppV2/Hooks/useContractsFor';
+import { AVAILABLE_CONTRACTS } from 'AppV2/Utils/trade-types-utils';
+import { useTraderStore } from 'Stores/useTraderStores';
+
+import './chart-trade-type-selector.scss';
+
+const ChartTradeTypeSelector = observer(() => {
+    const { contract_type, onChange } = useTraderStore();
+    const { trade_types } = useContractsFor();
+    const [is_guide_open, setIsGuideOpen] = React.useState(false);
+    const [guide_key, setGuideKey] = React.useState(0);
+
+    const available_contracts = React.useMemo(
+        () => AVAILABLE_CONTRACTS.filter(contract => trade_types.some(tt => contract.for.includes(tt.value))),
+        [trade_types]
+    );
+
+    const selected_label = React.useMemo(() => {
+        const from_contracts = available_contracts.find(contract => contract.for.includes(contract_type));
+        if (from_contracts?.tradeType) return from_contracts.tradeType;
+        return trade_types.find(tt => tt.value === contract_type)?.text || contract_type;
+    }, [available_contracts, contract_type, trade_types]);
+
+    if (!trade_types.length) return null;
+
+    return (
+        <div className='chart-trade-type-selector'>
+            <TradeTypesSelector
+                variant='dropdown'
+                selected_label={selected_label}
+                available_contracts={available_contracts}
+                selected_trade_type={contract_type}
+                onTradeTypeSelect={(type: string) => {
+                    onChange({
+                        target: {
+                            name: 'contract_type',
+                            value: type,
+                        },
+                    });
+                }}
+                onGuideClick={() => {
+                    setIsGuideOpen(true);
+                    setGuideKey(prev => prev + 1);
+                }}
+            />
+            {is_guide_open && (
+                <Guide
+                    key={guide_key}
+                    show_trigger_button={false}
+                    is_open_by_default
+                    show_description_in_a_modal
+                    show_all_trade_types_in_guide
+                />
+            )}
+        </div>
+    );
+});
+
+export default ChartTradeTypeSelector;

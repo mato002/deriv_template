@@ -27,6 +27,8 @@ export type TRoute = {
     component: React.ComponentType | typeof Redirect;
     is_authenticated?: boolean;
     getTitle: () => string;
+    getDescription?: () => string;
+    indexable?: boolean;
     icon_component?: React.ReactElement;
     routes?: TRoute[];
     default?: boolean;

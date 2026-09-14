@@ -1,6 +1,8 @@
 import { useCallback, useRef, useState } from 'react';
+import clsx from 'clsx';
 
 import TooltipPortal from '@deriv/components/src/components/tooltip-portal/tooltip-portal';
+import { LabelPairedChevronDownMdRegularIcon } from '@deriv/quill-icons';
 import { Text } from '@deriv-com/quill-ui';
 import { Localize } from '@deriv-com/translations';
 
@@ -18,6 +20,8 @@ type TTradeTypesSelectorProps = {
     selected_trade_type: string;
     onTradeTypeSelect: (type: string, tab: 'all' | 'most_traded') => void;
     onGuideClick: () => void;
+    variant?: 'icon' | 'dropdown';
+    selected_label?: string;
 };
 
 /**
@@ -34,10 +38,13 @@ const TradeTypesSelector = ({
     selected_trade_type,
     onTradeTypeSelect,
     onGuideClick,
+    variant = 'icon',
+    selected_label,
 }: TTradeTypesSelectorProps) => {
     const [is_open, setIsOpen] = useState(false);
     const [active_tab, setActiveTab] = useState<'all' | 'most_traded'>('all');
     const button_ref = useRef<HTMLButtonElement>(null);
+    const is_dropdown = variant === 'dropdown';
 
     const handleOpen = useCallback(() => {
         setIsOpen(true);
@@ -61,32 +68,46 @@ const TradeTypesSelector = ({
         onGuideClick();
     }, [handleClose, onGuideClick]);
 
+    const renderTrigger = () => (
+        <button
+            ref={button_ref}
+            type='button'
+            className={clsx({
+                'trade-types-selector__button': !is_dropdown,
+                'trade-types-selector__button--active': !is_dropdown && is_open,
+                'trade-types-selector__trigger': is_dropdown,
+                'trade-types-selector__trigger--active': is_dropdown && is_open,
+            })}
+            onClick={handleOpen}
+            aria-label={is_dropdown ? selected_label || 'Trade type' : 'View all trade types'}
+            aria-expanded={is_open}
+            aria-haspopup='dialog'
+        >
+            {is_dropdown ? (
+                <>
+                    <Text size='sm' bold className='trade-types-selector__trigger-label'>
+                        {selected_label || <Localize i18n_default_text='Trade type' />}
+                    </Text>
+                    <LabelPairedChevronDownMdRegularIcon fill='var(--component-textIcon-normal-default)' />
+                </>
+            ) : (
+                <GridIcon />
+            )}
+        </button>
+    );
+
     return (
-        <div className='trade-types-selector'>
-            {!is_open ? (
+        <div
+            className={clsx('trade-types-selector', {
+                'trade-types-selector--dropdown': is_dropdown,
+            })}
+        >
+            {!is_open && !is_dropdown ? (
                 <TooltipPortal message={<Localize i18n_default_text='Explore trade types' />} position='bottom'>
-                    <button
-                        ref={button_ref}
-                        className={`trade-types-selector__button ${is_open ? 'trade-types-selector__button--active' : ''}`}
-                        onClick={handleOpen}
-                        aria-label='View all trade types'
-                        aria-expanded={is_open}
-                        aria-haspopup='dialog'
-                    >
-                        <GridIcon />
-                    </button>
+                    {renderTrigger()}
                 </TooltipPortal>
             ) : (
-                <button
-                    ref={button_ref}
-                    className={`trade-types-selector__button ${is_open ? 'trade-types-selector__button--active' : ''}`}
-                    onClick={handleOpen}
-                    aria-label='View all trade types'
-                    aria-expanded={is_open}
-                    aria-haspopup='dialog'
-                >
-                    <GridIcon />
-                </button>
+                renderTrigger()
             )}
             <InputPopover
                 isOpen={is_open}
@@ -101,7 +122,7 @@ const TradeTypesSelector = ({
                         <Text size='lg' bold>
                             <Localize i18n_default_text='Trade types' />
                         </Text>
-                        <button className='trade-types-selector__guide-button' onClick={handleGuideClick}>
+                        <button type='button' className='trade-types-selector__guide-button' onClick={handleGuideClick}>
                             <Text size='sm' bold>
                                 <Localize i18n_default_text='Guide' />
                             </Text>
@@ -109,6 +130,7 @@ const TradeTypesSelector = ({
                     </div>
                     <div className='trade-types-selector__tabs' role='tablist'>
                         <button
+                            type='button'
                             className={`trade-types-selector__tab ${active_tab === 'all' ? 'trade-types-selector__tab--active' : ''}`}
                             onClick={() => {
                                 setActiveTab('all');
@@ -122,6 +144,7 @@ const TradeTypesSelector = ({
                             </Text>
                         </button>
                         <button
+                            type='button'
                             className={`trade-types-selector__tab ${active_tab === 'most_traded' ? 'trade-types-selector__tab--active' : ''}`}
                             onClick={() => {
                                 setActiveTab('most_traded');

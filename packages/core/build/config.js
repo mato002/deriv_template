@@ -4,6 +4,112 @@ const { transformContentUrlBase } = require('./helpers');
 const { GitRevisionPlugin } = require('git-revision-webpack-plugin');
 // [AI]
 const brandConfig = require('../../../brand.config.json');
+
+const getCanonicalHost = () => `https://${brandConfig.brand_hostname.production}`;
+
+const getSeoTemplateParams = () => {
+    const seo = brandConfig.seo || {};
+    const brand = brandConfig.brand_name;
+    const description = seo.description || brandConfig.platform?.description || '';
+    const default_title = seo.default_title || brandConfig.platform?.name || brand;
+    const title_template = seo.title_template || `%s | ${brand}`;
+    const page_title = title_template.includes('%s')
+        ? title_template.replace('%s', default_title)
+        : `${default_title} | ${brand}`;
+    const canonical = getCanonicalHost();
+    const og_image_path = seo.og_image || brandConfig.platform?.logo || brandConfig.brand_logo || '';
+    const og_image = /^https?:\/\//i.test(og_image_path)
+        ? og_image_path
+        : `${canonical}/${String(og_image_path).replace(/^\//, '')}`;
+    const logo_url = `${canonical}/${String(brandConfig.brand_logo || '').replace(/^\//, '')}`;
+
+    const structured_data = {
+        '@context': 'https://schema.org',
+        '@graph': [
+            {
+                '@type': 'Organization',
+                '@id': `${canonical}/#organization`,
+                name: brand,
+                url: canonical,
+                logo: logo_url,
+                description,
+            },
+            {
+                '@type': 'WebSite',
+                '@id': `${canonical}/#website`,
+                name: brand,
+                url: canonical,
+                description,
+                publisher: { '@id': `${canonical}/#organization` },
+                inLanguage: String(seo.locale || 'en_US').replace('_', '-'),
+            },
+            {
+                '@type': 'WebApplication',
+                '@id': `${canonical}/#app`,
+                name: brand,
+                url: canonical,
+                description,
+                applicationCategory: 'FinanceApplication',
+                operatingSystem: 'Web',
+                offers: {
+                    '@type': 'Offer',
+                    price: '0',
+                    priceCurrency: 'USD',
+                },
+                publisher: { '@id': `${canonical}/#organization` },
+            },
+        ],
+    };
+
+    return {
+        page_title,
+        seo_description: description,
+        seo_keywords: seo.keywords || '',
+        seo_robots: seo.robots || 'index, follow',
+        seo_locale: seo.locale || 'en_US',
+        seo_og_image: og_image,
+        seo_og_image_alt: seo.og_image_alt || brand,
+        seo_og_image_width: seo.og_image_width || '1200',
+        seo_og_image_height: seo.og_image_height || '630',
+        seo_twitter_card: seo.twitter_card || 'summary_large_image',
+        seo_twitter_site: seo.twitter_site || '',
+        structured_data: JSON.stringify(structured_data),
+    };
+};
+
+const buildRobotsTxt = () => `User-agent: *
+Allow: /
+Disallow: /reports
+Disallow: /positions
+Disallow: /contract
+Disallow: /endpoint
+Disallow: /callback
+
+Sitemap: ${getCanonicalHost()}/sitemap.xml
+`;
+
+const buildSitemapXml = () => {
+    const canonical = getCanonicalHost();
+    const lastmod = new Date().toISOString().slice(0, 10);
+    const paths = brandConfig.seo?.sitemap || [{ path: '/', changefreq: 'weekly', priority: 1.0 }];
+    const urls = paths
+        .map(item => {
+            const loc = `${canonical}${item.path === '/' ? '/' : item.path}`;
+            return `    <url>
+        <loc>${loc}</loc>
+        <lastmod>${lastmod}</lastmod>
+        <changefreq>${item.changefreq || 'weekly'}</changefreq>
+        <priority>${Number(item.priority).toFixed(1)}</priority>
+    </url>`;
+        })
+        .join('\n');
+
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls}
+</urlset>
+`;
+};
 // [/AI]
 
 const gitRevisionPlugin = new GitRevisionPlugin();
@@ -74,8 +180,22 @@ const copyConfig = base => {
             toType: 'file',
         },
         { from: path.resolve(__dirname, '../src/root_files/.htaccess'), to: '.htaccess', toType: 'file' },
-        { from: path.resolve(__dirname, '../src/root_files/robots.txt'), to: 'robots.txt', toType: 'file' },
-        { from: path.resolve(__dirname, '../src/root_files/sitemap.xml'), to: 'sitemap.xml', toType: 'file' },
+        {
+            from: path.resolve(__dirname, '../src/root_files/robots.txt'),
+            to: 'robots.txt',
+            toType: 'file',
+            transform() {
+                return buildRobotsTxt();
+            },
+        },
+        {
+            from: path.resolve(__dirname, '../src/root_files/sitemap.xml'),
+            to: 'sitemap.xml',
+            toType: 'file',
+            transform() {
+                return buildSitemapXml();
+            },
+        },
         {
             from: path.resolve(__dirname, '../src/public/images/favicons/favicon.ico'),
             to: 'favicon.ico',
@@ -110,7 +230,7 @@ const copyConfig = base => {
                 const manifest = JSON.parse(transformContentUrlBase(content, transform_path, base).toString());
                 manifest.name = brandConfig.brand_name;
                 manifest.short_name = brandConfig.brand_name;
-                manifest.description = brandConfig.platform.description || '';
+                manifest.description = brandConfig.seo?.description || brandConfig.platform.description || '';
                 if (brandConfig.colors?.primary) {
                     manifest.theme_color = brandConfig.colors.primary;
                     manifest.background_color = brandConfig.colors.primary;
@@ -254,7 +374,8 @@ const htmlOutputConfig = is_release => ({
         },
         brand_name: brandConfig.brand_name,
         platform_name: brandConfig.platform.name,
-        platform_description: brandConfig.platform.description || '',
+        platform_description: brandConfig.seo?.description || brandConfig.platform.description || '',
+        ...getSeoTemplateParams(),
         launch_tagline: brandConfig.launch_screen?.tagline || 'TRADING HUB',
         launch_welcome: brandConfig.launch_screen?.welcome || `Welcome to ${brandConfig.brand_name}`,
         launch_subtitle: brandConfig.launch_screen?.subtitle || brandConfig.platform.description || '',

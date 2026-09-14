@@ -1,7 +1,7 @@
 import React from 'react';
 import { Redirect, RedirectProps, Route, RouteComponentProps, RouteProps } from 'react-router-dom';
 
-import { getBrandName, redirectToLogin, removeBranchName, routes as shared_routes } from '@deriv/shared';
+import { applyDocumentSeo, redirectToLogin, removeBranchName, routes as shared_routes } from '@deriv/shared';
 
 type TRoute = RouteProps & { default: boolean };
 
@@ -9,6 +9,8 @@ type TRoutesWithSubRoutesProps = {
     component: React.ElementType | typeof Redirect;
     exact?: boolean;
     getTitle?: () => string;
+    getDescription?: () => string;
+    indexable?: boolean;
     is_authenticated?: boolean;
     is_logged_in?: boolean;
     is_logging_in?: boolean;
@@ -24,6 +26,8 @@ const RouteWithSubRoutes = ({
     component: Component,
     exact,
     getTitle,
+    getDescription,
+    indexable,
     is_authenticated,
     is_logged_in = false,
     is_logging_in = false,
@@ -86,7 +90,12 @@ const RouteWithSubRoutes = ({
         }
 
         const title = getTitle?.() || '';
-        document.title = `${title} | ${getBrandName()}`;
+        applyDocumentSeo({
+            title,
+            description: getDescription?.(),
+            indexable: indexable !== false && !is_authenticated,
+            pathname: typeof window !== 'undefined' ? window.location.pathname : path,
+        });
 
         return result;
     };

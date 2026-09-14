@@ -2,11 +2,13 @@
     display: flex;
     flex-direction: column;
     width: 100%;
+    min-height: 100vh;
     height: 100vh;
     background: var(--color-surface-section, #f5f7fa);
     overflow: hidden;
 
     @include mobile-screen {
+        min-height: calc(100dvh - 11.2rem);
         height: calc(100dvh - 11.2rem);
     }
 
@@ -55,20 +57,37 @@
         flex: 1;
     }
 
-    &__nav-item {
+    .dc-btn.bot-header__nav-item {
         background: transparent;
         border: none;
         height: 3.6rem;
+        min-height: 3.6rem;
         padding: 0 1.2rem;
         border-radius: 0.8rem;
         color: var(--color-text-primary);
         font-weight: 600;
+
+        .dc-btn__text {
+            color: inherit;
+        }
+
+        &:hover:not([disabled]) {
+            background: var(--color-surface-section, #f5f7fa);
+        }
     }
 
-    &__nav-item--active {
+    .dc-btn.bot-header__nav-item--active {
         background: #00e5c0;
         background: var(--color-interactive-primary, #00e5c0);
         color: #0e1720;
+
+        .dc-btn__text {
+            color: inherit;
+        }
+
+        &:hover:not([disabled]) {
+            background: var(--color-interactive-primary, #00e5c0);
+        }
     }
 
     &__account {
@@ -94,6 +113,13 @@
 
     &__file {
         display: none;
+    }
+
+    .dc-btn--tertiary {
+        min-height: 3.2rem;
+        padding: 0 1rem;
+        border-radius: 0.6rem;
+        font-weight: 600;
     }
 }
 
@@ -218,9 +244,20 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
+        gap: 1.2rem;
         padding: 0.8rem 0;
         border-bottom: 1px solid #e6e9eb;
         border-bottom: 1px solid var(--color-surface-border, #e6e9eb);
+
+        > :first-child {
+            flex: 1;
+            min-width: 0;
+        }
+
+        > :last-child {
+            flex-shrink: 0;
+            text-align: right;
+        }
     }
 
     &__stat--profit {
@@ -356,6 +393,7 @@
 
     &__login-hint {
         color: var(--color-text-secondary);
+        margin-right: auto;
     }
 
     &__speed {

@@ -47,6 +47,7 @@ const HOISTED_PACKAGES = {
     '@deriv/trader': path.resolve(__dirname, '../../../node_modules/@deriv/trader'),
     '@deriv/reports': path.resolve(__dirname, '../../../node_modules/@deriv/reports'),
     '@deriv/bot': path.resolve(__dirname, '../../../node_modules/@deriv/bot'),
+    '@deriv/stores': path.resolve(__dirname, '../../../node_modules/@deriv/stores'),
 };
 
 const ALIASES = {

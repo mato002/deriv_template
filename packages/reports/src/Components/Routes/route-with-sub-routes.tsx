@@ -1,7 +1,7 @@
 import React from 'react';
 import { Redirect, Route } from 'react-router-dom';
 import { RouteComponentProps } from 'react-router';
-import { isEmptyObject, routes, removeBranchName, getBrandName } from '@deriv/shared';
+import { applyDocumentSeo, isEmptyObject, routes, removeBranchName } from '@deriv/shared';
 import type { TBinaryRoutes, TRoute } from 'Types';
 
 type TRouteWithSubRoutes = TRoute & TBinaryRoutes;
@@ -34,7 +34,12 @@ const RouteWithSubRoutes = (route: TRouteWithSubRoutes) => {
         }
 
         const title = route.getTitle?.() || '';
-        document.title = `${title} | ${getBrandName()}`;
+        applyDocumentSeo({
+            title,
+            description: route.getDescription?.(),
+            indexable: route.indexable !== false && !route.is_authenticated,
+            pathname: typeof window !== 'undefined' ? window.location.pathname : route.path,
+        });
         return result;
     };
 

@@ -70,6 +70,49 @@ export const getPlatformDescription = (): string => {
     return ((config_data.platform as Record<string, unknown>).description as string) ?? '';
 };
 
+export type TBrandSeoSitemapEntry = {
+    path: string;
+    changefreq: string;
+    priority: number;
+};
+
+export type TBrandSeoConfig = {
+    default_title: string;
+    title_template: string;
+    description: string;
+    keywords: string;
+    og_image: string;
+    og_image_alt: string;
+    og_image_width: string;
+    og_image_height: string;
+    twitter_card: string;
+    twitter_site: string;
+    locale: string;
+    robots: string;
+    sitemap: TBrandSeoSitemapEntry[];
+};
+
+export const getSeoConfig = (): TBrandSeoConfig => {
+    const seo = ((config_data as Record<string, unknown>).seo as Partial<TBrandSeoConfig> | undefined) ?? {};
+    const description = seo.description || getPlatformDescription();
+
+    return {
+        default_title: seo.default_title || getPlatformName(),
+        title_template: seo.title_template || `%s | ${getBrandName()}`,
+        description,
+        keywords: seo.keywords || '',
+        og_image: seo.og_image || getPlatformLogo(),
+        og_image_alt: seo.og_image_alt || `${getBrandName()} — ${description}`,
+        og_image_width: seo.og_image_width || '1200',
+        og_image_height: seo.og_image_height || '630',
+        twitter_card: seo.twitter_card || 'summary_large_image',
+        twitter_site: seo.twitter_site || '',
+        locale: seo.locale || 'en_US',
+        robots: seo.robots || 'index, follow',
+        sitemap: Array.isArray(seo.sitemap) ? seo.sitemap : [],
+    };
+};
+
 export const getAppId = (): number => {
     const app_id = (config_data as Record<string, unknown> & typeof config_data).app_id as
         | { staging: number; production: number }

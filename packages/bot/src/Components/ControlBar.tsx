@@ -2,7 +2,7 @@ import React from 'react';
 import classNames from 'classnames';
 import { observer } from 'mobx-react-lite';
 
-import { Button, Text } from '@deriv/components';
+import { Text } from '@deriv/components';
 import { isFeatureEnabled } from '@deriv/shared';
 import { useStore } from '@deriv/stores';
 import { localize } from '@deriv-com/translations';
@@ -32,21 +32,11 @@ const ControlBar = observer(() => {
 
     return (
         <footer className='bot-control-bar'>
-            <div className='bot-control-bar__run'>
-                <Button
-                    primary={!bot.is_running}
-                    secondary={bot.is_running}
-                    onClick={() => (bot.is_running ? bot.stop() : bot.start())}
-                    is_disabled={!is_logged_in}
-                >
-                    {bot.is_running ? localize('Stop') : localize('Run')}
-                </Button>
-                {!is_logged_in && (
-                    <Text size='xxs' className='bot-control-bar__login-hint'>
-                        {localize('Log in to run the bot')}
-                    </Text>
-                )}
-            </div>
+            {!is_logged_in && (
+                <Text size='xxs' className='bot-control-bar__login-hint'>
+                    {localize('Log in to run the bot')}
+                </Text>
+            )}
             <div className='bot-control-bar__speed'>
                 {speeds.map(speed => (
                     <button

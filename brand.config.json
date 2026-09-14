@@ -9,10 +9,31 @@
     },
     "platform": {
         "name": "Matech traders",
-        "description": "Empowering your financial journey.",
+        "description": "Trade forex, synthetic indices, and digital options on Matech traders. Build visual bots, scan last digits, and trade from advanced charts in one hub.",
         "logo": "brand/platform-logo.svg",
         "home_url": "/dashboard",
         "help_centre_url": "https://trade.deriv.com/help-centre"
+    },
+    "seo": {
+        "default_title": "Online Trading Platform",
+        "title_template": "%s | Matech traders",
+        "description": "Trade forex, synthetic indices, and digital options on Matech traders. Build visual bots, scan last digits, and trade from advanced charts in one hub.",
+        "keywords": "Matech traders, forex trading, synthetic indices, digital options, trading bots, volatility index, last digit analyser, online trading platform, copy trading",
+        "og_image": "brand/og-image.png",
+        "og_image_alt": "Matech traders — online trading platform for forex, synthetics, and digital options",
+        "og_image_width": "1200",
+        "og_image_height": "630",
+        "twitter_card": "summary_large_image",
+        "twitter_site": "",
+        "locale": "en_US",
+        "robots": "index, follow",
+        "sitemap": [
+            { "path": "/", "changefreq": "weekly", "priority": 1.0 },
+            { "path": "/dashboard", "changefreq": "weekly", "priority": 0.9 },
+            { "path": "/bot", "changefreq": "weekly", "priority": 0.8 },
+            { "path": "/analyser", "changefreq": "weekly", "priority": 0.8 },
+            { "path": "/menu", "changefreq": "monthly", "priority": 0.5 }
+        ]
     },
     "signup_url": {
         "production": "https://home.deriv.com/dashboard/signup",
@@ -49,7 +70,7 @@
     "launch_screen": {
         "tagline": "TRADING HUB",
         "welcome": "Welcome to Matech traders",
-        "subtitle": "Empowering your financial journey.",
+        "subtitle": "Trade forex, synthetics, and digital options.",
         "footer": "Preparing a seamless trading experience for you",
         "status_messages": [
             "Connecting to Volatility Markets...",

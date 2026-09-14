@@ -130,7 +130,7 @@ npm run serve core
 | `brand_hostname.staging`             | string     | ✅       | Staging platform hostname — also used as the OAuth redirect URI for staging.                                                                                                                                                                            |
 | `brand_hostname.production`          | string     | ✅       | Production platform hostname — used as canonical URL and OAuth redirect URI.                                                                                                                                                                            |
 | `platform.name`                      | string     | ✅       | Platform display name (e.g. `"Derivatives Trader"`).                                                                                                                                                                                                    |
-| `platform.description`               | string     | ✅       | Short description used in `<meta name="description">` and OG tags.                                                                                                                                                                                      |
+| `platform.description`               | string     | ✅       | Short description used in `<meta name="description">` and OG tags. Prefer 120–160 characters.                                                                                                                                                           |
 | `platform.logo`                      | string     | ✅       | Path to platform icon SVG (square, used in platform config).                                                                                                                                                                                            |
 | `platform.home_url`                  | string     | ✅       | URL the Home button in the sidebar navigates to.                                                                                                                                                                                                        |
 | `platform.help_centre_url`           | string     | ✅       | URL for your help/support page.                                                                                                                                                                                                                         |
@@ -167,6 +167,33 @@ npm run serve core
 | `color_variants.darken_percentage`   | number     | —        | How much to darken generated variants. Default: `10`.                                                                                                                                                                                                   |
 | `features.dark_mode`                 | boolean    | —        | Show/hide the dark mode toggle in the sidebar and mobile menu. Default: `false`.                                                                                                                                                                        |
 | `features.language_switcher`         | boolean    | —        | Show/hide the language switcher in the sidebar and mobile menu. Default: `false`.                                                                                                                                                                       |
+| `seo.default_title`                  | string     | —        | Default document title (combined with the brand via `title_template`).                                                                                                                                                                                  |
+| `seo.title_template`                 | string     | —        | Title pattern. Use `%s` for the page title, e.g. `"%s \| Your Brand"`.                                                                                                                                                                                  |
+| `seo.description`                    | string     | —        | Primary meta / Open Graph description. Overrides `platform.description` when set.                                                                                                                                                                       |
+| `seo.keywords`                       | string     | —        | Comma-separated keywords for `<meta name="keywords">`.                                                                                                                                                                                                  |
+| `seo.og_image`                       | string     | —        | Path to the social share image (place the file in `assets/brand/`). 1200×630 recommended.                                                                                                                                                               |
+| `seo.og_image_alt`                   | string     | —        | Alt text for the Open Graph image.                                                                                                                                                                                                                      |
+| `seo.twitter_card`                   | string     | —        | Twitter card type. Default: `summary_large_image`.                                                                                                                                                                                                      |
+| `seo.twitter_site`                   | string     | —        | Twitter/X handle (e.g. `@yourbrand`). Omitted from HTML when empty.                                                                                                                                                                                     |
+| `seo.locale`                         | string     | —        | Open Graph locale. Default: `en_US`.                                                                                                                                                                                                                    |
+| `seo.robots`                         | string     | —        | Default robots directive for public pages. Default: `index, follow`.                                                                                                                                                                                    |
+| `seo.sitemap`                        | array      | —        | Public paths written into `sitemap.xml` at build time (`path`, `changefreq`, `priority`).                                                                                                                                                               |
+
+---
+
+## SEO
+
+Search metadata is driven by `brand.config.json`. A production build injects titles, descriptions, Open Graph / Twitter tags, JSON-LD, `robots.txt`, and `sitemap.xml`.
+
+### Checklist
+
+1. Set `seo.description` (or `platform.description`) to a unique 120–160 character summary of the platform.
+2. Add `assets/brand/og-image.png` (1200×630) and point `seo.og_image` at it.
+3. List public routes in `seo.sitemap`. Private routes (`/reports`, `/positions`, `/contract`, `/endpoint`, `/callback`) are disallowed in `robots.txt` and marked `noindex`.
+4. Run `npm run verify:whitelabel`, then rebuild.
+5. After deploy, submit `https://YOUR_HOST/sitemap.xml` in Google Search Console.
+
+Authenticated pages still get a document title for the user, but crawlers are told not to index them.
 
 ---
 
@@ -181,6 +208,7 @@ These are automatically copied into the build by webpack and referenced from `br
 | `brand-logo.svg`      | 200×48px recommended | SVG    | Transparent background, optimized for light backgrounds |
 | `brand-logo-dark.svg` | 200×48px recommended | SVG    | Transparent background, optimized for dark backgrounds  |
 | `platform-logo.svg`   | 64×64px recommended  | SVG    | Square icon                                             |
+| `og-image.png`        | 1200×630             | PNG    | Social share image referenced by `seo.og_image`         |
 
 ### PWA icons (`packages/core/src/public/images/common/logos/platform_logos/`)
 

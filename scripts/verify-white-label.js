@@ -94,7 +94,7 @@ if (fs.existsSync(manifestPath)) {
     const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
     if (manifest.description && manifest.description.includes('Deriv gives everyone')) {
         warnings.push(
-            'manifest.json still has the default Deriv description — update platform.description in brand.config.json'
+            'manifest.json still has the default Deriv description — update seo.description or platform.description in brand.config.json'
         );
     }
     if (typeof manifest.gcm_sender_id === 'number') {
@@ -158,6 +158,54 @@ if (corePkg.repository?.url?.includes('deriv-com/derivatives-trader')) {
     warnings.push(
         'packages/core/package.json → repository.url still points to the upstream Deriv repo. Update it to your fork URL'
     );
+}
+
+// SEO — description length, OG image, and leftover Deriv URLs
+const seoDescription = config.seo?.description || config.platform?.description || '';
+if (!seoDescription) {
+    errors.push('Missing SEO description. Set seo.description or platform.description in brand.config.json');
+} else {
+    if (seoDescription.length < 50) {
+        warnings.push(
+            `SEO description is only ${seoDescription.length} characters. Aim for 120–160 characters for search snippets.`
+        );
+    }
+    if (seoDescription.length > 160) {
+        warnings.push(
+            `SEO description is ${seoDescription.length} characters. Search engines typically truncate after ~160 characters.`
+        );
+    }
+}
+
+const ogImage = config.seo?.og_image;
+if (ogImage) {
+    const ogFilename = path.basename(ogImage);
+    const ogAssetPath = path.join(ROOT, 'assets', 'brand', ogFilename);
+    if (!fs.existsSync(ogAssetPath)) {
+        errors.push(`SEO Open Graph image not found: assets/brand/${ogFilename} (referenced as "${ogImage}")`);
+    }
+} else {
+    warnings.push('seo.og_image is not set. Social previews will fall back to the platform logo.');
+}
+
+const sitemapPath = path.join(ROOT, 'packages', 'core', 'src', 'root_files', 'sitemap.xml');
+if (fs.existsSync(sitemapPath)) {
+    const sitemap = fs.readFileSync(sitemapPath, 'utf8');
+    if (sitemap.includes('deriv.app') || sitemap.includes('dtrader.deriv.com')) {
+        warnings.push(
+            'sitemap.xml still contains default Deriv URLs. Update seo.sitemap in brand.config.json (build regenerates the file).'
+        );
+    }
+}
+
+const robotsPath = path.join(ROOT, 'packages', 'core', 'src', 'root_files', 'robots.txt');
+if (fs.existsSync(robotsPath)) {
+    const robots = fs.readFileSync(robotsPath, 'utf8');
+    if (robots.includes('deriv.com') && !robots.includes(config.brand_hostname?.production || '')) {
+        warnings.push(
+            'robots.txt still points at a Deriv sitemap host. The build will rewrite it from brand.config.json.'
+        );
+    }
 }
 
 // Report
