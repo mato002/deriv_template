@@ -176,7 +176,7 @@ describe('AccountInfo component', () => {
             expect(screen.getByTestId('chevron-icon')).toBeInTheDocument();
         });
 
-        it('should not render AccountSwitcher for demo-only accounts', () => {
+        it('should render AccountSwitcher for demo-only accounts so logout stays available', () => {
             mockGetAccountType.mockReturnValue('demo');
             renderWithProviders(
                 {
@@ -189,7 +189,7 @@ describe('AccountInfo component', () => {
                 }
             );
 
-            expect(screen.queryByTestId('account-switcher')).not.toBeInTheDocument();
+            expect(screen.getByTestId('account-switcher')).toBeInTheDocument();
         });
 
         it('should render AccountSwitcher when user has multiple account types', () => {
@@ -202,7 +202,7 @@ describe('AccountInfo component', () => {
             expect(screen.getByTestId('account-switcher')).toBeInTheDocument();
         });
 
-        it('should apply acc-info--no-switcher class for demo-only accounts', () => {
+        it('should keep chevron visible for demo-only accounts', () => {
             mockGetAccountType.mockReturnValue('demo');
             renderWithProviders(
                 {
@@ -215,8 +215,8 @@ describe('AccountInfo component', () => {
                 }
             );
 
-            const accInfoElement = screen.getByTestId('dt_acc_info');
-            expect(accInfoElement).toHaveClass('acc-info--no-switcher');
+            expect(screen.getByTestId('chevron-icon')).toBeInTheDocument();
+            expect(screen.getByTestId('dt_acc_info')).not.toHaveClass('acc-info--no-switcher');
         });
 
         it('should not apply acc-info--no-switcher class when user has multiple account types', () => {

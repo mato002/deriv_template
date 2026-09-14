@@ -2,12 +2,17 @@ import React from 'react';
 import classNames from 'classnames';
 
 import type { TDerivativesAccount } from '@deriv/api';
+import { useMobileBridge } from '@deriv/api';
 import { Skeleton, Text } from '@deriv/components';
-import { StandaloneArrowsRotateRegularIcon, StandaloneCircleExclamationRegularIcon } from '@deriv/quill-icons';
+import {
+    LegacyLogout1pxIcon,
+    StandaloneArrowsRotateRegularIcon,
+    StandaloneCircleExclamationRegularIcon,
+} from '@deriv/quill-icons';
 import { addComma, getCurrencyDisplayCode } from '@deriv/shared';
 import { observer, useStore } from '@deriv/stores';
 import { ActionSheet, Button } from '@deriv-com/quill-ui';
-import { Localize } from '@deriv-com/translations';
+import { Localize, localize } from '@deriv-com/translations';
 import { useDevice } from '@deriv-com/ui';
 
 type TAccountSwitcherProps = {
@@ -38,6 +43,7 @@ const AccountSwitcher = observer(
     }: TAccountSwitcherProps) => {
         const { isMobile } = useDevice();
         const { client } = useStore();
+        const { sendBridgeEvent, isBridgeAvailable } = useMobileBridge();
 
         const handleAccountClick = (account: TDerivativesAccount) => {
             // Switch account if different from current
@@ -56,6 +62,13 @@ const AccountSwitcher = observer(
 
         const handleRefreshClick = () => {
             onRefetch?.();
+        };
+
+        const handleLogout = () => {
+            onClose?.();
+            sendBridgeEvent('trading:back', () => {
+                client.logout();
+            });
         };
 
         // Render account list content
@@ -155,6 +168,19 @@ const AccountSwitcher = observer(
                                 );
                             })}
                     </div>
+                    {!isBridgeAvailable && (
+                        <button
+                            type='button'
+                            className='acc-switcher__logout'
+                            onClick={handleLogout}
+                            data-testid='dt_logout_button'
+                        >
+                            <LegacyLogout1pxIcon iconSize='xs' fill='var(--color-text-danger)' />
+                            <Text size='xs' weight='bold' className='acc-switcher__logout-text'>
+                                {localize('Log out')}
+                            </Text>
+                        </button>
+                    )}
                 </div>
             );
         };

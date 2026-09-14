@@ -111,12 +111,7 @@ const AccountHeader = observer(
         const renderAccountInfo = () => (
             <React.Fragment>
                 <div className='account-header__container'>
-                    <div
-                        className={classNames('account-header__info', {
-                            'account-header__info--no-switcher': hasOnlyDemoAccounts,
-                        })}
-                        onClick={hasOnlyDemoAccounts ? undefined : toggleDropdown}
-                    >
+                    <div className='account-header__info' onClick={toggleDropdown}>
                         <div
                             className={classNames('account-header__content', {
                                 'account-header__content--active': is_dropdown_open,
@@ -126,15 +121,13 @@ const AccountHeader = observer(
                                 <Text size='xs' color={is_virtual ? 'tertiary' : 'secondary-alternate'}>
                                     {accountTypeHeader}
                                 </Text>
-                                {!hasOnlyDemoAccounts && (
-                                    <LegacyChevronDown1pxIcon
-                                        className={classNames('account-header__select-arrow', {
-                                            'account-header__select-arrow--invert': is_dropdown_open && !isMobile,
-                                        })}
-                                        fill='var(--color-text-primary)'
-                                        iconSize='xs'
-                                    />
-                                )}
+                                <LegacyChevronDown1pxIcon
+                                    className={classNames('account-header__select-arrow', {
+                                        'account-header__select-arrow--invert': is_dropdown_open && !isMobile,
+                                    })}
+                                    fill='var(--color-text-primary)'
+                                    iconSize='xs'
+                                />
                             </div>
                             <Text size='s' weight='bold' className='account-header__balance'>
                                 {!currency ? (
@@ -147,18 +140,16 @@ const AccountHeader = observer(
                             </Text>
                         </div>
                     </div>
-                    {!hasOnlyDemoAccounts && (
-                        <AccountSwitcher
-                            accounts={accounts}
-                            current_loginid={client.loginid}
-                            is_loading={isLoading}
-                            error={error}
-                            is_open={is_dropdown_open}
-                            onClose={() => setIsDropdownOpen(false)}
-                            onRefetch={refetch}
-                            onAccountSwitch={handleAccountSwitchStart}
-                        />
-                    )}
+                    <AccountSwitcher
+                        accounts={accounts}
+                        current_loginid={client.loginid}
+                        is_loading={isLoading}
+                        error={error}
+                        is_open={is_dropdown_open}
+                        onClose={() => setIsDropdownOpen(false)}
+                        onRefetch={refetch}
+                        onAccountSwitch={handleAccountSwitchStart}
+                    />
                 </div>
                 <Button
                     className='account-header__transfer'

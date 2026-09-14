@@ -2,20 +2,20 @@ import React from 'react';
 import { useHistory, useLocation } from 'react-router-dom';
 
 import { Button, Text } from '@deriv/components';
-import { formatMoney, getBrandName, getPlatformLogo, getSignupUrl, redirectToLogin, routes } from '@deriv/shared';
-import { observer, useStore } from '@deriv/stores';
+import { getBrandName, getPlatformLogo, routes } from '@deriv/shared';
+import { observer } from '@deriv/stores';
 import { Localize } from '@deriv-com/translations';
+
+import { AccountActions } from '../Header/account-actions';
 
 import './platform-nav-header.scss';
 
 const isManualTradePath = (pathname: string) =>
     pathname === routes.index || pathname.startsWith('/contract') || pathname.startsWith('/positions');
 
-const PlatformNavHeader = observer(({ account }: { account?: React.ReactNode }) => {
+const PlatformNavHeader = observer(() => {
     const history = useHistory();
     const { pathname } = useLocation();
-    const { client, common } = useStore();
-    const { is_logged_in, balance, currency } = client;
 
     const nav_item = (is_active: boolean) =>
         `platform-nav-header__nav-item${is_active ? ' platform-nav-header__nav-item--active' : ''}`;
@@ -57,46 +57,16 @@ const PlatformNavHeader = observer(({ account }: { account?: React.ReactNode }) 
                 >
                     <Localize i18n_default_text='Manual trade' />
                 </Button>
-                {is_logged_in && (
-                    <Button
-                        className={nav_item(pathname.startsWith(routes.reports))}
-                        type='button'
-                        onClick={() => history.push(routes.reports)}
-                    >
-                        <Localize i18n_default_text='Reports' />
-                    </Button>
-                )}
+                <Button
+                    className={nav_item(pathname.startsWith(routes.reports))}
+                    type='button'
+                    onClick={() => history.push(routes.reports)}
+                >
+                    <Localize i18n_default_text='Reports' />
+                </Button>
             </nav>
             <div className='platform-nav-header__account'>
-                {account ??
-                    (is_logged_in ? (
-                        <Text size='xs' weight='bold'>
-                            {formatMoney(currency, balance, true)} {currency}
-                        </Text>
-                    ) : (
-                        <div className='platform-nav-header__logged-out'>
-                            {getSignupUrl() && (
-                                <Button
-                                    className='platform-nav-header__signup'
-                                    secondary
-                                    small
-                                    type='button'
-                                    onClick={() => window.open(getSignupUrl(), '_blank', 'noopener,noreferrer')}
-                                >
-                                    <Localize i18n_default_text='Sign up' />
-                                </Button>
-                            )}
-                            <Button
-                                className='platform-nav-header__login'
-                                primary
-                                small
-                                type='button'
-                                onClick={() => redirectToLogin(common.current_language)}
-                            >
-                                <Localize i18n_default_text='Log in' />
-                            </Button>
-                        </div>
-                    ))}
+                <AccountActions />
             </div>
         </header>
     );

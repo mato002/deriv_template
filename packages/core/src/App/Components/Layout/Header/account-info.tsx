@@ -40,9 +40,6 @@ const AccountInfo = observer(
 
         const formattedBalance = balance != null ? formatMoney(currency, balance, true) : undefined;
 
-        // Determine if user has only demo accounts (to disable dropdown)
-        const hasOnlyDemoAccounts = accounts.length > 0 && accounts.every(acc => acc.account_type === 'demo');
-
         // Close dropdown when clicking outside
         React.useEffect(() => {
             if (!is_dropdown_open || isMobile) return;
@@ -72,9 +69,8 @@ const AccountInfo = observer(
                                 className={classNames('acc-info', {
                                     'acc-info--is-demo': isDemoAccount,
                                     'acc-info--show': is_dropdown_open && !isMobile,
-                                    'acc-info--no-switcher': hasOnlyDemoAccounts,
                                 })}
-                                onClick={hasOnlyDemoAccounts ? undefined : toggleDropdown}
+                                onClick={toggleDropdown}
                             >
                                 <div className='acc-info__content'>
                                     <div className='acc-info__account-type-header'>
@@ -85,15 +81,13 @@ const AccountInfo = observer(
                                         >
                                             {accountTypeHeader}
                                         </Text>
-                                        {!hasOnlyDemoAccounts && (
-                                            <LegacyChevronDown1pxIcon
-                                                className={classNames('acc-info__select-arrow', {
-                                                    'acc-info__select-arrow--invert': is_dropdown_open && !isMobile,
-                                                })}
-                                                fill='var(--color-text-primary)'
-                                                iconSize='xs'
-                                            />
-                                        )}
+                                        <LegacyChevronDown1pxIcon
+                                            className={classNames('acc-info__select-arrow', {
+                                                'acc-info__select-arrow--invert': is_dropdown_open && !isMobile,
+                                            })}
+                                            fill='var(--color-text-primary)'
+                                            iconSize='xs'
+                                        />
                                     </div>
                                     {(typeof formattedBalance !== 'undefined' || !currency) && (
                                         <div className='acc-info__balance-section'>
@@ -118,18 +112,16 @@ const AccountInfo = observer(
                             </div>
                         </div>
                     </AccountInfoWrapper>
-                    {!hasOnlyDemoAccounts && (
-                        <AccountSwitcher
-                            accounts={accounts}
-                            current_loginid={loginid}
-                            is_loading={isLoading}
-                            error={error}
-                            is_open={is_dropdown_open}
-                            onClose={() => setIsDropdownOpen(false)}
-                            onRefetch={refetch}
-                            onAccountSwitch={onAccountSwitch}
-                        />
-                    )}
+                    <AccountSwitcher
+                        accounts={accounts}
+                        current_loginid={loginid}
+                        is_loading={isLoading}
+                        error={error}
+                        is_open={is_dropdown_open}
+                        onClose={() => setIsDropdownOpen(false)}
+                        onRefetch={refetch}
+                        onAccountSwitch={onAccountSwitch}
+                    />
                 </div>
             </React.Fragment>
         );
