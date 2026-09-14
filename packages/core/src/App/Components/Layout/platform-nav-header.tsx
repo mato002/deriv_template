@@ -6,7 +6,7 @@ import { getBrandName, getPlatformLogo, routes } from '@deriv/shared';
 import { observer } from '@deriv/stores';
 import { Localize } from '@deriv-com/translations';
 
-import { AccountActions } from '../Header/account-actions';
+import { AccountActions } from './Header/account-actions';
 
 import './platform-nav-header.scss';
 
