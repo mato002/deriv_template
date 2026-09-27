@@ -55,7 +55,7 @@ jobs:
           port: 21
           timeout: 600000
           local-dir: packages/core/dist/
-          server-dir: ${{ secrets.NAMECHEAP_FTP_SERVER_DIR || '/public_html/deriv/public_html/' }}
+          server-dir: ${{ secrets.NAMECHEAP_FTP_SERVER_DIR || 'deriv/public_html/' }}
           exclude: |
             **/.git*
             **/.git*/**
