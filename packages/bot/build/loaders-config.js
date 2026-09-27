@@ -43,7 +43,15 @@ const css_loaders = [
     { loader: 'sass-loader', options: { sourceMap: !IS_RELEASE } },
     {
         loader: 'sass-resources-loader',
-        options: { resources: require('@deriv/shared/src/styles/index.js') },
+        options: {
+            resources: [
+                path.resolve(__dirname, '../../../packages/shared/src/styles/constants/layout.scss'),
+                path.resolve(__dirname, '../../../packages/shared/src/styles/mixins.scss'),
+                path.resolve(__dirname, '../../../packages/shared/src/styles/fonts.scss'),
+                path.resolve(__dirname, '../../../packages/shared/src/styles/inline-icons.scss'),
+                path.resolve(__dirname, '../../../packages/shared/src/styles/devices.scss'),
+            ],
+        },
     },
 ];
 
