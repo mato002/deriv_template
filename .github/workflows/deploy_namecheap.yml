@@ -7,7 +7,7 @@ name: Deploy to Namecheap
 #   NAMECHEAP_FTP_SERVER      e.g. ftp.yourdomain.com or server123.web-hosting.com
 #   NAMECHEAP_FTP_USERNAME    cPanel / FTP username
 #   NAMECHEAP_FTP_PASSWORD    cPanel / FTP password
-#   NAMECHEAP_FTP_SERVER_DIR  optional, default /public_html/
+#   NAMECHEAP_FTP_SERVER_DIR  optional, default /public_html/deriv/public_html/
 #
 # Optional repository variable:
 #   NAMECHEAP_FTP_PROTOCOL    ftps (default) | ftp | ftps-legacy
@@ -55,7 +55,7 @@ jobs:
           port: 21
           timeout: 600000
           local-dir: packages/core/dist/
-          server-dir: ${{ secrets.NAMECHEAP_FTP_SERVER_DIR || '/public_html/' }}
+          server-dir: ${{ secrets.NAMECHEAP_FTP_SERVER_DIR || '/public_html/deriv/public_html/' }}
           exclude: |
             **/.git*
             **/.git*/**
