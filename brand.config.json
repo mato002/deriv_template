@@ -4,8 +4,8 @@
     "brand_logo_dark": "brand/brand-logo-dark.svg",
     "brand_domain": "zhengkyc.com",
     "brand_hostname": {
-        "staging": "deriv.zhengkyc.com",
-        "production": "deriv.zhengkyc.com"
+        "staging": "deriv.updrivehub.com",
+        "production": "deriv.updrivehub.com"
     },
     "platform": {
         "name": "Matech traders",
@@ -40,15 +40,15 @@
         "staging": "https://staging-home.deriv.com/dashboard/signup"
     },
     "deposit_url": {
-        "staging": "https://deriv.zhengkyc.com/transfer",
-        "production": "https://deriv.zhengkyc.com/transfer"
+        "staging": "https://deriv.updrivehub.com/transfer",
+        "production": "https://deriv.updrivehub.com/transfer"
     },
     "auth": {
         "staging": "https://auth.deriv.com",
         "production": "https://auth.deriv.com",
         "oauth_scopes": ["trade", "account_manage"],
-        "oauth_redirect_uri_staging": "https://deriv.zhengkyc.com/",
-        "oauth_redirect_uri_production": "https://deriv.zhengkyc.com/",
+        "oauth_redirect_uri_staging": "https://deriv.updrivehub.com/",
+        "oauth_redirect_uri_production": "https://deriv.updrivehub.com/",
         "oauth_app_id": "337lYj6ng9qb4b4aeWcuq"
     },
     "derivws": {
