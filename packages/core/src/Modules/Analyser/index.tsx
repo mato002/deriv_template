@@ -1,6 +1,5 @@
-import Analyser from './analyser';
+import AIAnalyser from './ai-analyser';
 
 import '../Dashboard/dashboard.scss';
-import './analyser.scss';
 
-export default Analyser;
+export default AIAnalyser;
