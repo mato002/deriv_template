@@ -8,7 +8,7 @@ import React from 'react';
 import { useHistory } from 'react-router-dom';
 import classNames from 'classnames';
 
-import { Button, Text } from '@deriv/components';
+import { Button } from '@deriv/components';
 import { StandaloneFileChartColumnRegularIcon } from '@deriv/quill-icons';
 import { queueWorkspaceXml, routes } from '@deriv/shared';
 import { observer } from '@deriv/stores';
@@ -32,6 +32,51 @@ const MARKETS = [
 ];
 
 const SAMPLE_SIZES: TSampleSize[] = [100, 500, 1000, 5000];
+const ENTRY_HOLD_SECONDS = 10;
+
+const winningDigitsFor = (contractType: string): number[] => {
+    if (contractType === 'DIGITEVEN') return [0, 2, 4, 6, 8];
+    if (contractType === 'DIGITODD') return [1, 3, 5, 7, 9];
+    if (contractType === 'DIGITOVER') return [5, 6, 7, 8, 9];
+    if (contractType === 'DIGITUNDER') return [0, 1, 2, 3, 4];
+    return [];
+};
+
+const entryPlanFor = (contractType: string) => {
+    if (contractType === 'DIGITEVEN') {
+        return {
+            name: 'Even',
+            block: 'None',
+            tradeType: 'even_odd',
+            detail: 'No block. Last digit 0, 2, 4, 6 or 8 wins.',
+        };
+    }
+    if (contractType === 'DIGITODD') {
+        return {
+            name: 'Odd',
+            block: 'None',
+            tradeType: 'even_odd',
+            detail: 'No block. Last digit 1, 3, 5, 7 or 9 wins.',
+        };
+    }
+    if (contractType === 'DIGITOVER') {
+        return {
+            name: 'Over',
+            block: '4',
+            tradeType: 'over_under',
+            detail: 'Block 4. Buy Over. Last digit 5, 6, 7, 8 or 9 wins.',
+        };
+    }
+    if (contractType === 'DIGITUNDER') {
+        return {
+            name: 'Under',
+            block: '5',
+            tradeType: 'over_under',
+            detail: 'Block 5. Buy Under. Last digit 0, 1, 2, 3 or 4 wins.',
+        };
+    }
+    return null;
+};
 
 const AIAnalyser = observer(() => {
     const history = useHistory();
@@ -41,6 +86,26 @@ const AIAnalyser = observer(() => {
 
     const aiSignal = React.useMemo(() => calculateAIConfidence(scan), [scan]);
     const anomalyAlerts = React.useMemo(() => getAnomalyAlerts(scan), [scan]);
+    const entryPlan = entryPlanFor(aiSignal.contractType);
+    const canConfirmEntry = aiSignal.confidence === 'high' && entryPlan != null;
+    const [entrySecondsLeft, setEntrySecondsLeft] = React.useState(ENTRY_HOLD_SECONDS);
+    const entryReady = canConfirmEntry && entrySecondsLeft === 0;
+
+    React.useEffect(() => {
+        if (!canConfirmEntry) {
+            setEntrySecondsLeft(ENTRY_HOLD_SECONDS);
+            return undefined;
+        }
+
+        const startedAt = Date.now();
+        setEntrySecondsLeft(ENTRY_HOLD_SECONDS);
+        const timer = window.setInterval(() => {
+            const elapsed = Math.floor((Date.now() - startedAt) / 1000);
+            setEntrySecondsLeft(Math.max(0, ENTRY_HOLD_SECONDS - elapsed));
+        }, 250);
+
+        return () => window.clearInterval(timer);
+    }, [canConfirmEntry, aiSignal.contractType]);
 
     const max_count = Math.max(...scan.counts, 1);
 
@@ -70,52 +135,39 @@ const AIAnalyser = observer(() => {
 </strategy>`;
     };
 
-    const getConnectionColor = () => {
-        switch (connection_status) {
-            case 'connected':
-                return 'bg-green-500';
-            case 'connecting':
-                return 'bg-yellow-500';
-            default:
-                return 'bg-red-500';
-        }
-    };
-
-    const getConfidenceColor = () => {
-        switch (aiSignal.confidence) {
-            case 'high':
-                return 'from-green-500 to-green-600';
-            case 'medium':
-                return 'from-yellow-500 to-yellow-600';
-            default:
-                return 'from-red-500 to-red-600';
-        }
-    };
+    const connection_modifier =
+        connection_status === 'connected'
+            ? 'dt-analyser__status-dot--connected'
+            : connection_status === 'connecting'
+              ? 'dt-analyser__status-dot--connecting'
+              : '';
 
     return (
-        <div className='min-h-screen bg-[#0f141c] text-white p-6'>
-            <div className='max-w-7xl mx-auto'>
-                {/* Header */}
-                <div className='flex items-center gap-4 mb-8'>
-                    <div className='p-3 bg-[#00e5c0]/10 rounded-lg'>
-                        <StandaloneFileChartColumnRegularIcon iconSize='md' fill='#00e5c0' />
-                    </div>
+        <div className='platform-dashboard dt-analyser' data-testid='dt_analyser'>
+            <main className='platform-dashboard__main dt-analyser__content'>
+                <div className='dt-analyser__intro'>
+                    <span className='platform-dashboard__card-icon'>
+                        <StandaloneFileChartColumnRegularIcon iconSize='md' fill='var(--color-interactive-primary)' />
+                    </span>
                     <div>
-                        <h1 className='text-2xl font-bold'>AI Digit Analyser</h1>
-                        <p className='text-sm text-gray-400'>
-                            Real-time predictive intelligence with Markov Chain probabilities and anomaly detection
+                        <h1 className='dt-analyser__heading'>
+                            <Localize i18n_default_text='AI Digit Analyser' />
+                        </h1>
+                        <p className='platform-dashboard__subtitle'>
+                            <Localize i18n_default_text='Real-time predictive intelligence with Markov Chain probabilities and anomaly detection' />
                         </p>
                     </div>
                 </div>
 
-                {/* Top Bar */}
-                <div className='bg-[#151e27] border border-[#24303a] rounded-xl p-4 mb-6 flex flex-wrap items-center gap-4'>
-                    <div className='flex items-center gap-2'>
-                        <label className='text-xs font-semibold text-gray-400'>Market</label>
+                <section className='dt-analyser__panel dt-analyser__toolbar'>
+                    <label className='dt-analyser__field'>
+                        <span className='dt-analyser__label'>
+                            <Localize i18n_default_text='Market' />
+                        </span>
                         <select
+                            className='dt-analyser__select'
                             value={symbol}
                             onChange={e => setSymbol(e.target.value)}
-                            className='bg-[#0f141c] border border-[#24303a] rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-[#00e5c0]'
                         >
                             {MARKETS.map(market => (
                                 <option key={market.symbol} value={market.symbol}>
@@ -123,21 +175,20 @@ const AIAnalyser = observer(() => {
                                 </option>
                             ))}
                         </select>
-                    </div>
+                    </label>
 
-                    <div className='flex items-center gap-2'>
-                        <label className='text-xs font-semibold text-gray-400'>Sample Size</label>
-                        <div className='flex gap-2'>
+                    <div className='dt-analyser__field'>
+                        <span className='dt-analyser__label'>
+                            <Localize i18n_default_text='Sample Size' />
+                        </span>
+                        <div className='dt-analyser__segment'>
                             {SAMPLE_SIZES.map(size => (
                                 <button
                                     key={size}
                                     type='button'
-                                    className={classNames(
-                                        'px-4 py-2 rounded-lg text-sm font-medium transition-colors',
-                                        sampleSize === size
-                                            ? 'bg-[#00e5c0] text-black'
-                                            : 'bg-[#0f141c] border border-[#24303a] hover:border-[#00e5c0]'
-                                    )}
+                                    className={classNames('dt-analyser__segment-btn', {
+                                        'dt-analyser__segment-btn--active': sampleSize === size,
+                                    })}
                                     onClick={() => setSampleSize(size)}
                                 >
                                     {size >= 1000 ? `${size / 1000}K` : size}
@@ -146,127 +197,242 @@ const AIAnalyser = observer(() => {
                         </div>
                     </div>
 
-                    <div className='flex items-center gap-2 ml-auto'>
-                        <div className={classNames('w-3 h-3 rounded-full', getConnectionColor())} />
-                        <span className='text-xs text-gray-400 capitalize'>{connection_status}</span>
+                    <div className='dt-analyser__status'>
+                        <span className={classNames('dt-analyser__status-dot', connection_modifier)} />
+                        <span>{connection_status}</span>
                     </div>
-                </div>
+                </section>
 
-                {error && (
-                    <div className='bg-red-500/10 border border-red-500 rounded-lg p-4 mb-6 text-red-400 text-sm'>
-                        {error}
-                    </div>
-                )}
+                {error && <div className='dt-analyser__panel dt-analyser__error'>{error}</div>}
 
                 {is_loading && scan.sample_size === 0 ? (
-                    <div className='text-center py-12 text-gray-400'>
-                        <Text size='sm'>
-                            <Localize i18n_default_text='Loading tick data...' />
-                        </Text>
+                    <div className='dt-analyser__panel dt-analyser__empty'>
+                        <Localize i18n_default_text='Loading tick data...' />
                     </div>
                 ) : (
                     <>
-                        {/* AI Signal Meter */}
-                        <div className='bg-[#151e27] border border-[#24303a] rounded-xl p-6 mb-6'>
-                            <div className='flex items-center justify-between mb-4'>
-                                <h2 className='text-lg font-bold'>AI Signal Meter</h2>
-                                <span
-                                    className={classNames(
-                                        'px-3 py-1 rounded-full text-xs font-bold uppercase',
-                                        aiSignal.confidence === 'high'
-                                            ? 'bg-green-500/20 text-green-400'
-                                            : aiSignal.confidence === 'medium'
-                                              ? 'bg-yellow-500/20 text-yellow-400'
-                                              : 'bg-red-500/20 text-red-400'
+                        <div className='dt-analyser__hero'>
+                            <section className='dt-analyser__card'>
+                                <div className='dt-analyser__card-head'>
+                                    <h2 className='dt-analyser__heading'>
+                                        <Localize i18n_default_text='AI Signal Meter' />
+                                    </h2>
+                                    <span className={`dt-analyser__badge dt-analyser__badge--${aiSignal.confidence}`}>
+                                        {aiSignal.confidence}
+                                    </span>
+                                </div>
+                                <div className='dt-analyser__meter'>
+                                    <div className='dt-analyser__meter-track'>
+                                        <div
+                                            className={`dt-analyser__meter-fill dt-analyser__meter-fill--${aiSignal.confidence}`}
+                                            style={{ width: `${aiSignal.score}%` }}
+                                        />
+                                    </div>
+                                    <div className='dt-analyser__meter-scale'>
+                                        <span>0%</span>
+                                        <span className='dt-analyser__score'>{aiSignal.score.toFixed(0)}%</span>
+                                        <span>100%</span>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <section className='dt-analyser__card'>
+                                <h2 className='dt-analyser__heading'>
+                                    <Localize i18n_default_text='Recommended contract' />
+                                </h2>
+                                <div className='dt-analyser__callout'>
+                                    <p className='dt-analyser__callout-title'>{aiSignal.recommendation}</p>
+                                    {aiSignal.contractType !== 'NONE' && (
+                                        <p className='dt-analyser__callout-meta'>
+                                            <Localize
+                                                i18n_default_text='Recommended Contract: {{contract}} | Duration: {{duration}}'
+                                                values={{
+                                                    contract: aiSignal.contractType,
+                                                    duration: aiSignal.duration,
+                                                }}
+                                            />
+                                        </p>
                                     )}
+                                </div>
+                            </section>
+                        </div>
+
+                        <section
+                            className={classNames('dt-analyser__card dt-analyser__entry', {
+                                'dt-analyser__entry--place': entryReady,
+                            })}
+                        >
+                            <div className='dt-analyser__card-head'>
+                                <h2 className='dt-analyser__heading'>
+                                    <Localize i18n_default_text='Entry' />
+                                </h2>
+                                <span
+                                    className={classNames('dt-analyser__badge', {
+                                        'dt-analyser__badge--high': entryReady,
+                                        'dt-analyser__badge--medium': canConfirmEntry && !entryReady,
+                                        'dt-analyser__badge--low': !canConfirmEntry,
+                                    })}
                                 >
-                                    {aiSignal.confidence}
+                                    {entryReady ? (
+                                        <Localize i18n_default_text='Place' />
+                                    ) : (
+                                        <Localize i18n_default_text='Wait' />
+                                    )}
                                 </span>
                             </div>
 
-                            <div className='mb-4'>
-                                <div className='h-4 bg-[#0f141c] rounded-full overflow-hidden'>
-                                    <div
-                                        className={classNames(
-                                            'h-full bg-gradient-to-r transition-all duration-500',
-                                            getConfidenceColor()
+                            <div className='dt-analyser__digits-row' aria-hidden='true'>
+                                {Array.from({ length: 10 }, (_, digit) => (
+                                    <div key={digit} className='dt-analyser__digit-cell'>
+                                        <span
+                                            className={classNames('dt-analyser__digit-arrow', {
+                                                'dt-analyser__digit-arrow--on': digit === scan.latest,
+                                            })}
+                                        />
+                                        <span
+                                            className={classNames('dt-analyser__digit-pip', {
+                                                'dt-analyser__digit-pip--latest': digit === scan.latest,
+                                                'dt-analyser__digit-pip--win':
+                                                    entryPlan != null &&
+                                                    winningDigitsFor(aiSignal.contractType).includes(digit),
+                                            })}
+                                        >
+                                            {digit}
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+
+                            {entryReady && entryPlan ? (
+                                <div className='dt-analyser__callout'>
+                                    <p className='dt-analyser__callout-title'>
+                                        {entryPlan.block === 'None' ? (
+                                            <Localize
+                                                i18n_default_text='Place now: {{name}}, 1 tick. No block.'
+                                                values={{ name: entryPlan.name }}
+                                            />
+                                        ) : (
+                                            <Localize
+                                                i18n_default_text='Place now: {{name}}, block {{block}}, 1 tick'
+                                                values={{ name: entryPlan.name, block: entryPlan.block }}
+                                            />
                                         )}
-                                        style={{ width: `${aiSignal.score}%` }}
-                                    />
-                                </div>
-                                <div className='flex justify-between mt-2 text-xs text-gray-400'>
-                                    <span>0%</span>
-                                    <span className='font-bold text-white'>{aiSignal.score.toFixed(0)}%</span>
-                                    <span>100%</span>
-                                </div>
-                            </div>
-
-                            <div className='bg-[#0f141c] rounded-lg p-4 mb-4'>
-                                <p className='text-sm font-semibold text-[#00e5c0]'>{aiSignal.recommendation}</p>
-                                {aiSignal.contractType !== 'NONE' && (
-                                    <p className='text-xs text-gray-400 mt-1'>
-                                        Recommended Contract: {aiSignal.contractType} | Duration: {aiSignal.duration}
                                     </p>
-                                )}
+                                    <p className='dt-analyser__callout-meta'>{entryPlan.detail}</p>
+                                    <p className='dt-analyser__callout-meta'>
+                                        <Localize i18n_default_text='Click Buy on the trade page now. The next tick settles the contract. On a 1-second index that is about one second after you click.' />
+                                    </p>
+                                </div>
+                            ) : canConfirmEntry && entryPlan ? (
+                                <div className='dt-analyser__callout'>
+                                    <p className='dt-analyser__callout-title'>
+                                        {entryPlan.block === 'None' ? (
+                                            <Localize
+                                                i18n_default_text='Hold {{name}}. No block. Place in {{seconds}}s if it stays the same.'
+                                                values={{ name: entryPlan.name, seconds: entrySecondsLeft }}
+                                            />
+                                        ) : (
+                                            <Localize
+                                                i18n_default_text='Hold {{name}}, block {{block}}. Place in {{seconds}}s if it stays the same.'
+                                                values={{
+                                                    name: entryPlan.name,
+                                                    block: entryPlan.block,
+                                                    seconds: entrySecondsLeft,
+                                                }}
+                                            />
+                                        )}
+                                    </p>
+                                    <p className='dt-analyser__callout-meta'>{entryPlan.detail}</p>
+                                </div>
+                            ) : (
+                                <div className='dt-analyser__callout'>
+                                    <p className='dt-analyser__callout-title'>
+                                        <Localize i18n_default_text='Wait. Do not buy yet.' />
+                                    </p>
+                                    <p className='dt-analyser__callout-meta'>
+                                        <Localize i18n_default_text='The signal has to stay on one high-confidence contract for 10 seconds before Place appears.' />
+                                    </p>
+                                </div>
+                            )}
+
+                            <div className='dt-analyser__meter-track'>
+                                <div
+                                    className='dt-analyser__meter-fill dt-analyser__meter-fill--high'
+                                    style={{
+                                        width: `${((ENTRY_HOLD_SECONDS - entrySecondsLeft) / ENTRY_HOLD_SECONDS) * 100}%`,
+                                    }}
+                                />
                             </div>
+                            <p className='dt-analyser__callout-meta'>
+                                <Localize i18n_default_text='The arrow marks the last digit that already printed. That is not the entry. You enter only when this card says Place. Outlined digits are the ones that win for that contract. The block is the barrier you set on Over or Under.' />
+                            </p>
+                            <Button
+                                primary
+                                disabled={!entryReady || !entryPlan}
+                                onClick={() =>
+                                    history.push(
+                                        `${routes.index}?symbol=${symbol}&trade_type=${entryPlan?.tradeType ?? 'even_odd'}`
+                                    )
+                                }
+                            >
+                                <Localize i18n_default_text='Open trade and place' />
+                            </Button>
+                        </section>
 
-                            <div className='grid grid-cols-2 md:grid-cols-4 gap-4'>
-                                <div className='bg-[#0f141c] rounded-lg p-3 text-center'>
-                                    <p className='text-xs text-gray-400'>EVEN</p>
-                                    <p className='text-lg font-bold'>{scan.evenProbability.toFixed(1)}%</p>
-                                </div>
-                                <div className='bg-[#0f141c] rounded-lg p-3 text-center'>
-                                    <p className='text-xs text-gray-400'>ODD</p>
-                                    <p className='text-lg font-bold'>{scan.oddProbability.toFixed(1)}%</p>
-                                </div>
-                                <div className='bg-[#0f141c] rounded-lg p-3 text-center'>
-                                    <p className='text-xs text-gray-400'>OVER 4</p>
-                                    <p className='text-lg font-bold'>{scan.overProbability.toFixed(1)}%</p>
-                                </div>
-                                <div className='bg-[#0f141c] rounded-lg p-3 text-center'>
-                                    <p className='text-xs text-gray-400'>UNDER 5</p>
-                                    <p className='text-lg font-bold'>{scan.underProbability.toFixed(1)}%</p>
-                                </div>
-                            </div>
-                        </div>
+                        <section className='dt-analyser__probs'>
+                            <article className='dt-analyser__card'>
+                                <p className='dt-analyser__prob-label'>EVEN</p>
+                                <p className='dt-analyser__prob-value'>{(scan.evenProbability * 100).toFixed(0)}%</p>
+                            </article>
+                            <article className='dt-analyser__card'>
+                                <p className='dt-analyser__prob-label'>ODD</p>
+                                <p className='dt-analyser__prob-value'>{(scan.oddProbability * 100).toFixed(0)}%</p>
+                            </article>
+                            <article className='dt-analyser__card'>
+                                <p className='dt-analyser__prob-label'>OVER 4</p>
+                                <p className='dt-analyser__prob-value'>{(scan.overProbability * 100).toFixed(0)}%</p>
+                            </article>
+                            <article className='dt-analyser__card'>
+                                <p className='dt-analyser__prob-label'>UNDER 5</p>
+                                <p className='dt-analyser__prob-value'>{(scan.underProbability * 100).toFixed(0)}%</p>
+                            </article>
+                        </section>
 
-                        {/* Middle Section: 2-Column Grid */}
-                        <div className='grid md:grid-cols-2 gap-6 mb-6'>
-                            {/* Markov Transition Matrix */}
-                            <div className='bg-[#151e27] border border-[#24303a] rounded-xl p-6'>
-                                <h2 className='text-lg font-bold mb-4'>Markov Transition Probabilities</h2>
-                                <p className='text-xs text-gray-400 mb-4'>
-                                    P(Next Digit | Current Digit: {scan.latest})
-                                </p>
+                        <div className='dt-analyser__split'>
+                            <section className='dt-analyser__card'>
+                                <div>
+                                    <h2 className='dt-analyser__heading'>
+                                        <Localize i18n_default_text='Markov Transition Probabilities' />
+                                    </h2>
+                                    <p className='dt-analyser__callout-meta'>
+                                        <Localize
+                                            i18n_default_text='Next Digit (Current Digit: {{digit}})'
+                                            values={{ digit: scan.latest }}
+                                        />
+                                    </p>
+                                </div>
 
-                                <div className='space-y-3'>
-                                    <div className='bg-[#0f141c] rounded-lg p-3'>
-                                        <div className='flex justify-between items-center mb-2'>
-                                            <span className='text-xs text-gray-400'>Top Predictions</span>
-                                        </div>
-                                        <div className='flex gap-2'>
+                                <div className='dt-analyser__stack'>
+                                    <div className='dt-analyser__stack'>
+                                        <p className='dt-analyser__label'>
+                                            <Localize i18n_default_text='Top Predictions' />
+                                        </p>
+                                        <div className='dt-analyser__predictions'>
                                             {scan.topPredictions.map((pred, idx) => (
                                                 <div
                                                     key={pred.digit}
-                                                    className={classNames(
-                                                        'flex-1 text-center p-2 rounded-lg',
-                                                        idx === 0
-                                                            ? 'bg-[#00e5c0]/20 border border-[#00e5c0]'
-                                                            : 'bg-[#24303a]'
-                                                    )}
+                                                    className={classNames('dt-analyser__prediction', {
+                                                        'dt-analyser__prediction--lead': idx === 0,
+                                                    })}
                                                 >
-                                                    <p className='text-lg font-bold'>{pred.digit}</p>
-                                                    <p className='text-xs text-gray-400'>
+                                                    <p className='dt-analyser__prediction-digit'>{pred.digit}</p>
+                                                    <p className='dt-analyser__prediction-pct'>
                                                         {(pred.probability * 100).toFixed(0)}%
                                                     </p>
                                                     <p
                                                         className={classNames(
-                                                            'text-xs uppercase',
-                                                            pred.confidence === 'high'
-                                                                ? 'text-green-400'
-                                                                : pred.confidence === 'medium'
-                                                                  ? 'text-yellow-400'
-                                                                  : 'text-red-400'
+                                                            'dt-analyser__confidence',
+                                                            `dt-analyser__confidence--${pred.confidence}`
                                                         )}
                                                     >
                                                         {pred.confidence}
@@ -276,167 +442,159 @@ const AIAnalyser = observer(() => {
                                         </div>
                                     </div>
 
-                                    <div className='grid grid-cols-2 gap-3'>
-                                        <div className='bg-[#0f141c] rounded-lg p-3'>
-                                            <p className='text-xs text-gray-400 mb-1'>EVEN after {scan.latest}</p>
-                                            <p className='text-lg font-bold'>
+                                    <div className='dt-analyser__pair'>
+                                        <article className='dt-analyser__prob'>
+                                            <p className='dt-analyser__prob-label'>EVEN after {scan.latest}</p>
+                                            <p className='dt-analyser__prob-value'>
                                                 {(scan.evenProbability * 100).toFixed(0)}%
                                             </p>
-                                        </div>
-                                        <div className='bg-[#0f141c] rounded-lg p-3'>
-                                            <p className='text-xs text-gray-400 mb-1'>ODD after {scan.latest}</p>
-                                            <p className='text-lg font-bold'>
+                                        </article>
+                                        <article className='dt-analyser__prob'>
+                                            <p className='dt-analyser__prob-label'>ODD after {scan.latest}</p>
+                                            <p className='dt-analyser__prob-value'>
                                                 {(scan.oddProbability * 100).toFixed(0)}%
                                             </p>
-                                        </div>
-                                        <div className='bg-[#0f141c] rounded-lg p-3'>
-                                            <p className='text-xs text-gray-400 mb-1'>OVER 4 after {scan.latest}</p>
-                                            <p className='text-lg font-bold'>
+                                        </article>
+                                        <article className='dt-analyser__prob'>
+                                            <p className='dt-analyser__prob-label'>OVER 4 after {scan.latest}</p>
+                                            <p className='dt-analyser__prob-value'>
                                                 {(scan.overProbability * 100).toFixed(0)}%
                                             </p>
-                                        </div>
-                                        <div className='bg-[#0f141c] rounded-lg p-3'>
-                                            <p className='text-xs text-gray-400 mb-1'>UNDER 5 after {scan.latest}</p>
-                                            <p className='text-lg font-bold'>
+                                        </article>
+                                        <article className='dt-analyser__prob'>
+                                            <p className='dt-analyser__prob-label'>UNDER 5 after {scan.latest}</p>
+                                            <p className='dt-analyser__prob-value'>
                                                 {(scan.underProbability * 100).toFixed(0)}%
                                             </p>
-                                        </div>
+                                        </article>
                                     </div>
                                 </div>
-                            </div>
+                            </section>
 
-                            {/* Streak & Anomaly Alerts */}
-                            <div className='bg-[#151e27] border border-[#24303a] rounded-xl p-6'>
-                                <h2 className='text-lg font-bold mb-4'>Streak & Anomaly Alerts</h2>
+                            <section className='dt-analyser__card'>
+                                <h2 className='dt-analyser__heading'>
+                                    <Localize i18n_default_text='Streak & Anomaly Alerts' />
+                                </h2>
+                                <div className='dt-analyser__pair'>
+                                    <article
+                                        className={classNames('dt-analyser__prob', {
+                                            'dt-analyser__prob--warn': scan.even_streak >= 5,
+                                        })}
+                                    >
+                                        <p className='dt-analyser__prob-label'>EVEN Streak</p>
+                                        <p className='dt-analyser__prob-value'>{scan.even_streak}</p>
+                                    </article>
+                                    <article
+                                        className={classNames('dt-analyser__prob', {
+                                            'dt-analyser__prob--warn': scan.odd_streak >= 5,
+                                        })}
+                                    >
+                                        <p className='dt-analyser__prob-label'>ODD Streak</p>
+                                        <p className='dt-analyser__prob-value'>{scan.odd_streak}</p>
+                                    </article>
+                                    <article
+                                        className={classNames('dt-analyser__prob', {
+                                            'dt-analyser__prob--warn': scan.over_streak >= 5,
+                                        })}
+                                    >
+                                        <p className='dt-analyser__prob-label'>OVER 4 Streak</p>
+                                        <p className='dt-analyser__prob-value'>{scan.over_streak}</p>
+                                    </article>
+                                    <article
+                                        className={classNames('dt-analyser__prob', {
+                                            'dt-analyser__prob--warn': scan.under_streak >= 5,
+                                        })}
+                                    >
+                                        <p className='dt-analyser__prob-label'>UNDER 5 Streak</p>
+                                        <p className='dt-analyser__prob-value'>{scan.under_streak}</p>
+                                    </article>
+                                </div>
 
-                                <div className='space-y-3'>
-                                    <div className='grid grid-cols-2 gap-3'>
-                                        <div
-                                            className={classNames(
-                                                'bg-[#0f141c] rounded-lg p-3',
-                                                scan.even_streak >= 5 ? 'border border-yellow-500' : ''
-                                            )}
-                                        >
-                                            <p className='text-xs text-gray-400'>EVEN Streak</p>
-                                            <p className='text-lg font-bold'>{scan.even_streak}</p>
-                                        </div>
-                                        <div
-                                            className={classNames(
-                                                'bg-[#0f141c] rounded-lg p-3',
-                                                scan.odd_streak >= 5 ? 'border border-yellow-500' : ''
-                                            )}
-                                        >
-                                            <p className='text-xs text-gray-400'>ODD Streak</p>
-                                            <p className='text-lg font-bold'>{scan.odd_streak}</p>
-                                        </div>
-                                        <div
-                                            className={classNames(
-                                                'bg-[#0f141c] rounded-lg p-3',
-                                                scan.over_streak >= 5 ? 'border border-yellow-500' : ''
-                                            )}
-                                        >
-                                            <p className='text-xs text-gray-400'>OVER 4 Streak</p>
-                                            <p className='text-lg font-bold'>{scan.over_streak}</p>
-                                        </div>
-                                        <div
-                                            className={classNames(
-                                                'bg-[#0f141c] rounded-lg p-3',
-                                                scan.under_streak >= 5 ? 'border border-yellow-500' : ''
-                                            )}
-                                        >
-                                            <p className='text-xs text-gray-400'>UNDER 5 Streak</p>
-                                            <p className='text-lg font-bold'>{scan.under_streak}</p>
-                                        </div>
-                                    </div>
-
-                                    {anomalyAlerts.length > 0 && (
-                                        <div className='bg-[#0f141c] rounded-lg p-3'>
-                                            <p className='text-xs text-gray-400 mb-2'>Active Alerts</p>
-                                            <div className='space-y-2'>
-                                                {anomalyAlerts.map((alert, idx) => (
-                                                    <div
-                                                        key={idx}
-                                                        className='text-xs text-yellow-400 flex items-start gap-2'
-                                                    >
-                                                        <span className='text-yellow-500'>⚠</span>
-                                                        <span>{alert}</span>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {scan.cold_digits.length > 0 && (
-                                        <div className='bg-[#0f141c] rounded-lg p-3'>
-                                            <p className='text-xs text-gray-400 mb-2'>
-                                                Cold Digits (not seen in 30 ticks)
-                                            </p>
-                                            <div className='flex gap-2 flex-wrap'>
-                                                {scan.cold_digits.map(digit => (
-                                                    <span
-                                                        key={digit}
-                                                        className='px-2 py-1 bg-blue-500/20 text-blue-400 rounded text-xs font-bold'
-                                                    >
-                                                        {digit}
-                                                    </span>
-                                                ))}
-                                            </div>
-                                        </div>
+                                <div className='dt-analyser__stack'>
+                                    <p className='dt-analyser__label'>
+                                        <Localize i18n_default_text='Active alerts' />
+                                    </p>
+                                    {anomalyAlerts.length > 0 ? (
+                                        <ul className='dt-analyser__alerts'>
+                                            {anomalyAlerts.map((alert, idx) => (
+                                                <li key={idx} className='dt-analyser__alert'>
+                                                    {alert}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    ) : (
+                                        <p className='dt-analyser__empty'>
+                                            <Localize i18n_default_text='None' />
+                                        </p>
                                     )}
                                 </div>
-                            </div>
+
+                                {scan.cold_digits.length > 0 && (
+                                    <div className='dt-analyser__stack'>
+                                        <p className='dt-analyser__label'>
+                                            <Localize i18n_default_text='Cold Digits (not seen in 30 ticks)' />
+                                        </p>
+                                        <div className='dt-analyser__chips'>
+                                            {scan.cold_digits.map(digit => (
+                                                <span key={digit} className='dt-analyser__chip'>
+                                                    {digit}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </section>
                         </div>
 
-                        {/* Digit Distribution Chart */}
-                        <div className='bg-[#151e27] border border-[#24303a] rounded-xl p-6 mb-6'>
-                            <h2 className='text-lg font-bold mb-4'>Digit Distribution</h2>
-                            <div className='flex items-end gap-2 h-32 mb-4'>
+                        <section className='dt-analyser__card'>
+                            <h2 className='dt-analyser__heading'>
+                                <Localize i18n_default_text='Digit Distribution' />
+                            </h2>
+                            <div className='dt-analyser__chart'>
                                 {scan.counts.map((count, digit) => (
-                                    <div key={digit} className='flex-1 flex flex-col items-center gap-1'>
-                                        <div
-                                            className={classNames(
-                                                'w-full rounded-t transition-all duration-300',
-                                                digit === scan.hottest
-                                                    ? 'bg-[#00e5c0]'
-                                                    : digit === scan.coldest
-                                                      ? 'bg-blue-500'
-                                                      : 'bg-[#24303a]'
-                                            )}
-                                            style={{ height: `${Math.max(8, (count / max_count) * 100)}%` }}
-                                        />
-                                        <span className='text-xs font-bold'>{digit}</span>
-                                        <span className='text-xs text-gray-400'>{pct(count, scan.sample_size)}%</span>
+                                    <div key={digit} className='dt-analyser__chart-col'>
+                                        <div className='dt-analyser__chart-track'>
+                                            <div
+                                                className={classNames('dt-analyser__chart-bar', {
+                                                    'dt-analyser__chart-bar--hot': digit === scan.hottest,
+                                                    'dt-analyser__chart-bar--cold': digit === scan.coldest,
+                                                })}
+                                                style={{ height: `${Math.max(8, (count / max_count) * 100)}%` }}
+                                            />
+                                        </div>
+                                        <span className='dt-analyser__chart-digit'>{digit}</span>
+                                        <span className='dt-analyser__chart-pct'>{pct(count, scan.sample_size)}%</span>
                                     </div>
                                 ))}
                             </div>
-                            <div className='flex justify-between text-xs text-gray-400'>
-                                <span>Hottest: {scan.hottest}</span>
-                                <span>Latest: {scan.latest}</span>
-                                <span>Coldest: {scan.coldest}</span>
+                            <div className='dt-analyser__legend'>
+                                <span>
+                                    <Localize i18n_default_text='Hottest: {{digit}}' values={{ digit: scan.hottest }} />
+                                </span>
+                                <span>
+                                    <Localize i18n_default_text='Latest: {{digit}}' values={{ digit: scan.latest }} />
+                                </span>
+                                <span>
+                                    <Localize i18n_default_text='Coldest: {{digit}}' values={{ digit: scan.coldest }} />
+                                </span>
                             </div>
-                        </div>
+                        </section>
 
-                        {/* Inject Strategy CTA */}
-                        <div className='bg-gradient-to-r from-[#00e5c0]/10 to-[#00e5c0]/5 border border-[#00e5c0]/30 rounded-xl p-6 flex items-center justify-between'>
-                            <div>
-                                <h3 className='text-lg font-bold text-[#00e5c0] mb-1'>
-                                    Inject Strategy to Bot Builder
-                                </h3>
-                                <p className='text-sm text-gray-400'>
-                                    Generate and load the AI-recommended strategy parameters into Bot Builder
+                        <section className='dt-analyser__cta'>
+                            <div className='dt-analyser__cta-copy'>
+                                <h2 className='dt-analyser__heading'>
+                                    <Localize i18n_default_text='Inject Strategy to Bot Builder' />
+                                </h2>
+                                <p className='dt-analyser__callout-meta'>
+                                    <Localize i18n_default_text='Generate and load the AI-recommended strategy parameters into Bot Builder' />
                                 </p>
                             </div>
-                            <Button
-                                primary
-                                onClick={injectStrategy}
-                                disabled={aiSignal.contractType === 'NONE'}
-                                className='ml-4'
-                            >
+                            <Button primary onClick={injectStrategy} disabled={aiSignal.contractType === 'NONE'}>
                                 <Localize i18n_default_text='Inject Strategy' />
                             </Button>
-                        </div>
+                        </section>
 
-                        <div className='mt-6 text-center'>
+                        <div className='dt-analyser__footer'>
                             <Button
                                 secondary
                                 onClick={() => history.push(`${routes.index}?trade_type=even_odd&symbol=${symbol}`)}
@@ -446,7 +604,7 @@ const AIAnalyser = observer(() => {
                         </div>
                     </>
                 )}
-            </div>
+            </main>
         </div>
     );
 });
