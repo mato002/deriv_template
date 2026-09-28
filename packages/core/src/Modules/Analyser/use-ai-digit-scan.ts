@@ -238,7 +238,13 @@ const useAIDigitScan = (symbol: string, sampleSize: TSampleSize = 1000) => {
         };
     }, [quotes]);
 
-    return { scan, is_loading, error, connection_status };
+    return {
+        scan,
+        is_loading,
+        error,
+        connection_status,
+        latest_quote: quotes.length ? quotes[quotes.length - 1] : null,
+    };
 };
 
 export default useAIDigitScan;

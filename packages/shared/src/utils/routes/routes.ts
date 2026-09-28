@@ -10,6 +10,7 @@ export const routes = {
     dashboard: '/dashboard',
     bot: '/bot',
     analyser: '/analyser',
+    scanner: '/scanner',
     trader_positions: '/positions',
     contract: '/contract/:contract_id',
 
@@ -25,6 +26,7 @@ export const DISABLE_LANDSCAPE_BLOCKER_ROUTES = [
     routes.dashboard,
     routes.bot,
     routes.analyser,
+    routes.scanner,
     routes.trader_positions,
     routes.reports,
     routes.endpoint,

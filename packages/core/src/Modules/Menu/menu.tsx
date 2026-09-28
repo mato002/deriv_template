@@ -92,6 +92,13 @@ const MenuPage = observer(() => {
                                 suffix_icon={<StandaloneChevronRightRegularIcon iconSize='sm' />}
                             />
                         </div>
+                        <div className='menu-page__item' onClick={() => history.push(routes.scanner)}>
+                            <MenuLink
+                                icon={<StandaloneFileChartColumnRegularIcon iconSize='sm' />}
+                                text={localize('Signal Scanner')}
+                                suffix_icon={<StandaloneChevronRightRegularIcon iconSize='sm' />}
+                            />
+                        </div>
                     </div>
                     {/* [AI] Reports Section — only for logged-in users */}
                     {is_logged_in && (

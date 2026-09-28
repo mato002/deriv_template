@@ -15,6 +15,8 @@ const Dashboard = React.lazy(() => import(/* webpackChunkName: "dashboard" */ 'M
 
 const Analyser = React.lazy(() => import(/* webpackChunkName: "analyser" */ 'Modules/Analyser'));
 
+const SignalScanner = React.lazy(() => import(/* webpackChunkName: "scanner" */ 'Modules/Scanner'));
+
 const Trader = React.lazy(() => import(/* webpackChunkName: "trader" */ '@deriv/trader'));
 
 const Reports = React.lazy(() => import(/* webpackChunkName: "reports" */ '@deriv/reports'));
@@ -88,6 +90,16 @@ const getModules = () => {
             getTitle: () => localize('Bot Builder'),
             getDescription: () =>
                 localize('Build and run automated trading strategies on the Matech traders visual bot workspace.'),
+            protected: false,
+        },
+        {
+            path: routes.scanner,
+            component: SignalScanner,
+            getTitle: () => localize('Signal Scanner'),
+            getDescription: () =>
+                localize(
+                    'Scan the latest Volatility tick and compare Matches, Even/Odd, or Over/Under on Matech traders.'
+                ),
             protected: false,
         },
         {

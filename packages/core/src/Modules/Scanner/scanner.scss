@@ -1,0 +1,221 @@
+.dt-scanner {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100vh - 6.4rem);
+    background: #07110c;
+    color: #b6f7c4;
+
+    &__bar {
+        display: flex;
+        align-items: center;
+        gap: 1.6rem;
+        padding: 1.2rem 1.6rem;
+        background: #0c1a12;
+        border-bottom: 1px solid #143222;
+    }
+
+    &__title {
+        margin: 0;
+        font-size: 1.6rem;
+        color: #d9ffe4;
+    }
+
+    &__tab {
+        padding: 0.4rem 1.2rem;
+        border-radius: 0.4rem 0.4rem 0 0;
+        background: #123226;
+        color: #7dffb0;
+        font-size: 1.3rem;
+        font-weight: 700;
+    }
+
+    &__stage {
+        position: relative;
+        flex: 1;
+        min-height: 48rem;
+        overflow: hidden;
+    }
+
+    &__log {
+        position: absolute;
+        inset: 0;
+        overflow: auto;
+        padding: 1.6rem;
+        font-family: "Consolas", 'Courier New', monospace;
+        font-size: 1.2rem;
+        line-height: 1.45;
+        color: #1f8f3a;
+        pointer-events: none;
+    }
+
+    &__log-line {
+        margin: 0;
+        white-space: nowrap;
+    }
+
+    &__card {
+        position: relative;
+        z-index: 1;
+        width: min(64rem, calc(100% - 3.2rem));
+        margin: 8rem auto 0;
+        padding: 2.4rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.6rem;
+        text-align: center;
+        background: rgba(4, 16, 8, 0.88);
+        border: 2px solid #14f08a;
+        border-radius: 0.8rem;
+        box-shadow: 0 0 2.4rem rgba(20, 240, 138, 0.18);
+
+        h2 {
+            margin: 0;
+            color: #39ff78;
+            font-size: 2.4rem;
+        }
+
+        select {
+            width: 100%;
+            height: 3.6rem;
+            border: 1px solid #1d6b3a;
+            border-radius: 0.4rem;
+            background: #07140c;
+            color: #d9ffe4;
+            padding: 0 0.8rem;
+        }
+    }
+
+    &__fields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 2.4rem;
+        width: 100%;
+
+        label {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+            font-size: 1.3rem;
+            color: #8fd9a4;
+        }
+    }
+
+    &__tick {
+        margin: 0;
+        font-size: 1.6rem;
+        color: #d9ffe4;
+
+        strong {
+            color: #39ff78;
+            font-size: 2rem;
+        }
+    }
+
+    &__result {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.8rem;
+        width: 100%;
+
+        p {
+            margin: 0;
+            color: #b6f7c4;
+            font-size: 1.4rem;
+            line-height: 1.45;
+        }
+    }
+
+    &__result-title {
+        color: #39ff78;
+        font-size: 1.8rem;
+        font-weight: 700;
+    }
+
+    &__dash {
+        position: relative;
+        z-index: 1;
+        width: min(72rem, calc(100% - 3.2rem));
+        margin: 6rem auto 0;
+        padding: 1.6rem 2rem 2rem;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.6rem;
+        background: #050805;
+        border: 2px solid #14f08a;
+        border-radius: 0.4rem;
+        box-shadow: 0 0 2.4rem rgba(20, 240, 138, 0.18);
+        text-align: left;
+
+        h2,
+        p {
+            margin: 0;
+            color: #d7ffd8;
+            font-family: "Consolas", 'Courier New', monospace;
+            font-size: 1.5rem;
+            line-height: 1.45;
+        }
+
+        h2 {
+            font-size: 1.7rem;
+            font-weight: 700;
+        }
+
+        hr {
+            width: 100%;
+            margin: 0.8rem 0;
+            border: 0;
+            border-top: 1px solid #1d6b3a;
+        }
+
+        .dt-scanner__complete {
+            color: #39ff78;
+            font-weight: 700;
+        }
+    }
+
+    &__dash-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+    }
+
+    &__dots {
+        display: flex;
+        gap: 0.5rem;
+
+        i {
+            width: 0.9rem;
+            height: 0.9rem;
+            border-radius: 50%;
+            background: #e23b3b;
+        }
+    }
+
+    &__close {
+        border: 0;
+        background: transparent;
+        color: #ff4d4d;
+        font-size: 2.4rem;
+        line-height: 1;
+        cursor: pointer;
+    }
+
+    &__complete {
+        color: #39ff78;
+        font-weight: 700;
+    }
+}
+
+@media (max-width: 768px) {
+    .dt-scanner__fields {
+        grid-template-columns: 1fr;
+    }
+
+    .dt-scanner__card {
+        margin-top: 4rem;
+    }
+}

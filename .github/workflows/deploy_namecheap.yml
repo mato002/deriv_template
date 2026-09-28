@@ -5,9 +5,11 @@ name: Deploy to Namecheap
 #
 # GitHub → Settings → Secrets and variables → Actions → New repository secret:
 #   NAMECHEAP_FTP_SERVER      e.g. ftp.yourdomain.com or server123.web-hosting.com
-#   NAMECHEAP_FTP_USERNAME    cPanel / FTP username
+#   NAMECHEAP_FTP_USERNAME    FTP account already pointed at the site folder
 #   NAMECHEAP_FTP_PASSWORD    cPanel / FTP password
-#   NAMECHEAP_FTP_SERVER_DIR  optional, default /public_html/deriv/public_html/
+#
+# Files upload into that FTP account's home directory. Do not add a server
+# folder here — the username already is the document root.
 #
 # Optional repository variable:
 #   NAMECHEAP_FTP_PROTOCOL    ftps (default) | ftp | ftps-legacy
@@ -55,7 +57,7 @@ jobs:
           port: 21
           timeout: 600000
           local-dir: packages/core/dist/
-          server-dir: ${{ secrets.NAMECHEAP_FTP_SERVER_DIR || 'deriv/public_html/' }}
+          server-dir: ./
           exclude: |
             **/.git*
             **/.git*/**

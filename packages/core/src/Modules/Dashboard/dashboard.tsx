@@ -21,6 +21,7 @@ const Dashboard = observer(() => {
 
     const goToBot = () => history.push(routes.bot);
     const goToAnalyser = () => history.push(routes.analyser);
+    const goToScanner = () => history.push(routes.scanner);
     const goToTrade = () => history.push(routes.index);
 
     const cards = [
@@ -47,6 +48,14 @@ const Dashboard = observer(() => {
             action: localize('Open analyser'),
             icon: <StandaloneFileChartColumnRegularIcon iconSize='md' fill='var(--color-interactive-primary)' />,
             onClick: goToAnalyser,
+        },
+        {
+            id: 'scanner',
+            title: localize('Signal Scanner'),
+            description: localize('Pick a digit strategy, watch the latest tick, and run Analyse.'),
+            action: localize('Open scanner'),
+            icon: <StandaloneFileChartColumnRegularIcon iconSize='md' fill='var(--color-interactive-primary)' />,
+            onClick: goToScanner,
         },
         {
             id: 'quick',

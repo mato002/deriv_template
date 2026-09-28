@@ -51,6 +51,13 @@ const PlatformNavHeader = observer(() => {
                     <Localize i18n_default_text='Analyser' />
                 </Button>
                 <Button
+                    className={nav_item(pathname.startsWith(routes.scanner))}
+                    type='button'
+                    onClick={() => history.push(routes.scanner)}
+                >
+                    <Localize i18n_default_text='Signal' />
+                </Button>
+                <Button
                     className={nav_item(isManualTradePath(pathname))}
                     type='button'
                     onClick={() => history.push(routes.index)}
