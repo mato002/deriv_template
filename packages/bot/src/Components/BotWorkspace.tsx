@@ -6,6 +6,7 @@ import { observer, useStore } from '@deriv/stores';
 import { consumePendingWorkspace } from '@deriv/shared';
 
 import { DEFAULT_WORKSPACE_XML } from '../block-config/default-workspace';
+import { stackStrategyBlocks } from '../block-config/stack-blocks';
 import { registerBotBlocks } from '../block-config/register-blocks';
 import { createBotTheme } from '../block-config/theme';
 import { createBotToolbox } from '../block-config/toolbox';
@@ -66,6 +67,7 @@ const BotWorkspace = observer(({ onReady }: TBotWorkspaceProps) => {
             if (!workspace.getTopBlocks(false).some(block => block.type === 'trade_definition')) {
                 throw new Error('Workspace XML has no trade definition');
             }
+            stackStrategyBlocks(workspace);
             localStorage.setItem(WORKSPACE_STORAGE_KEY, Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(workspace)));
         };
         try {
@@ -74,6 +76,7 @@ const BotWorkspace = observer(({ onReady }: TBotWorkspaceProps) => {
             workspace.clear();
             const xml = Blockly.utils.xml.textToDom(DEFAULT_WORKSPACE_XML);
             Blockly.Xml.domToWorkspace(xml, workspace);
+            stackStrategyBlocks(workspace);
             localStorage.setItem(WORKSPACE_STORAGE_KEY, DEFAULT_WORKSPACE_XML);
         }
 

@@ -6,6 +6,7 @@ import { saveStrategy } from '@deriv/shared';
 import { localize } from '@deriv-com/translations';
 
 import { DEFAULT_WORKSPACE_XML } from '../block-config/default-workspace';
+import { stackStrategyBlocks } from '../block-config/stack-blocks';
 import { WORKSPACE_STORAGE_KEY } from '../Constants';
 
 type TBotToolbarProps = {
@@ -39,7 +40,8 @@ const BotToolbar = ({ workspace }: TBotToolbarProps) => {
         workspace.clear();
         const xml = Blockly.utils.xml.textToDom(xml_text);
         Blockly.Xml.domToWorkspace(xml, workspace);
-        localStorage.setItem(WORKSPACE_STORAGE_KEY, xml_text);
+        stackStrategyBlocks(workspace);
+        localStorage.setItem(WORKSPACE_STORAGE_KEY, Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(workspace)));
     };
 
     const resetWorkspace = () => {

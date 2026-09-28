@@ -66,15 +66,15 @@ const buildScannerXml = (result: TAnalysis, marketSymbol: string) =>
       </block>
     </statement>
   </block>
-  <block type="purchase_conditions" id="purchase_root" x="40" y="280" deletable="false">
+  <block type="purchase_conditions" id="purchase_root" x="40" y="640" deletable="false">
     <statement name="PURCHASE_LOGIC">
       <block type="purchase" id="purchase_signal">
         <field name="PURCHASE_TYPE">${result.contractType}</field>
       </block>
     </statement>
   </block>
-  <block type="sell_conditions" id="sell_root" x="40" y="400" deletable="false"></block>
-  <block type="restart_conditions" id="restart_root" x="40" y="520" deletable="false">
+  <block type="sell_conditions" id="sell_root" x="40" y="860" deletable="false"></block>
+  <block type="restart_conditions" id="restart_root" x="40" y="1040" deletable="false">
     <statement name="RESTART_LOGIC">
       <block type="trade_again" id="trade_again_1"></block>
     </statement>
