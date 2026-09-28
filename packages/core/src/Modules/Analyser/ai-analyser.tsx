@@ -119,20 +119,51 @@ const AIAnalyser = observer(() => {
     };
 
     const generateStrategyXML = (signal: ReturnType<typeof calculateAIConfidence>, marketSymbol: string): string => {
-        return `<?xml version="1.0" encoding="UTF-8"?>
-<strategy name="AI Generated ${signal.bias.toUpperCase()} Strategy">
-    <description>Auto-generated from AI Digit Analyser - ${signal.recommendation}</description>
-    <parameters>
-        <market_symbol>${marketSymbol}</market_symbol>
-        <contract_type>${signal.contractType}</contract_type>
-        <duration>1</duration>
-        <duration_unit>t</duration_unit>
-        <stake>1</stake>
-    </parameters>
-    <conditions>
-        <condition type="markov_probability" threshold="${signal.strength.toFixed(2)}" bias="${signal.bias}"/>
-    </conditions>
-</strategy>`;
+        const plans: Record<string, { tradeType: string; barrier: string }> = {
+            DIGITEVEN: { tradeType: 'evenodd', barrier: '' },
+            DIGITODD: { tradeType: 'evenodd', barrier: '' },
+            DIGITOVER: { tradeType: 'overunder', barrier: '4' },
+            DIGITUNDER: { tradeType: 'overunder', barrier: '5' },
+        };
+        const plan = plans[signal.contractType] ?? plans.DIGITODD;
+
+        return `
+<xml xmlns="https://developers.google.com/blockly/xml">
+  <block type="trade_definition" id="trade_root" x="40" y="40" deletable="false">
+    <field name="MARKET">synthetic_index</field>
+    <field name="SUBMARKET">random_index</field>
+    <field name="SYMBOL">${marketSymbol}</field>
+    <field name="TRADE_CATEGORY">digits</field>
+    <field name="TRADE_TYPE">${plan.tradeType}</field>
+    <field name="CONTRACT_TYPE">${signal.contractType}</field>
+    <field name="CANDLE_INTERVAL">60</field>
+    <field name="RESTART_ON_ERROR">FALSE</field>
+    <field name="RESTART_LAST_TRADE">FALSE</field>
+    <statement name="TRADE_OPTIONS">
+      <block type="trade_options" id="trade_opts">
+        <field name="DURATION">1</field>
+        <field name="DURATION_UNIT">t</field>
+        <field name="AMOUNT">1</field>
+        <field name="CURRENCY">USD</field>
+        <field name="BARRIER">${plan.barrier}</field>
+      </block>
+    </statement>
+  </block>
+  <block type="purchase_conditions" id="purchase_root" x="40" y="280" deletable="false">
+    <statement name="PURCHASE_LOGIC">
+      <block type="purchase" id="purchase_signal">
+        <field name="PURCHASE_TYPE">${signal.contractType}</field>
+      </block>
+    </statement>
+  </block>
+  <block type="sell_conditions" id="sell_root" x="40" y="400" deletable="false"></block>
+  <block type="restart_conditions" id="restart_root" x="40" y="520" deletable="false">
+    <statement name="RESTART_LOGIC">
+      <block type="trade_again" id="trade_again_1"></block>
+    </statement>
+  </block>
+</xml>
+`.trim();
     };
 
     const connection_modifier =

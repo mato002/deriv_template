@@ -60,13 +60,21 @@ const BotWorkspace = observer(({ onReady }: TBotWorkspaceProps) => {
             pending.action === 'quick'
                 ? DEFAULT_WORKSPACE_XML
                 : pending.xml || localStorage.getItem(WORKSPACE_STORAGE_KEY) || DEFAULT_WORKSPACE_XML;
-        try {
-            const xml = Blockly.utils.xml.textToDom(saved);
+        const loadXml = (xml_text: string) => {
+            const xml = Blockly.utils.xml.textToDom(xml_text);
             Blockly.Xml.domToWorkspace(xml, workspace);
-            localStorage.setItem(WORKSPACE_STORAGE_KEY, saved);
+            if (!workspace.getTopBlocks(false).some(block => block.type === 'trade_definition')) {
+                throw new Error('Workspace XML has no trade definition');
+            }
+            localStorage.setItem(WORKSPACE_STORAGE_KEY, Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(workspace)));
+        };
+        try {
+            loadXml(saved);
         } catch (error) {
+            workspace.clear();
             const xml = Blockly.utils.xml.textToDom(DEFAULT_WORKSPACE_XML);
             Blockly.Xml.domToWorkspace(xml, workspace);
+            localStorage.setItem(WORKSPACE_STORAGE_KEY, DEFAULT_WORKSPACE_XML);
         }
 
         workspace.addChangeListener(() => {

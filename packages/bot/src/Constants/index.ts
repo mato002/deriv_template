@@ -202,5 +202,5 @@ export const getContracts = (category: string, trade_type: string) => {
     return types.find(t => t.value === trade_type)?.contracts ?? types[0].contracts;
 };
 
-export const dropdownPairs = (items: { text: string; value: string }[]): [string, string][] =>
-    items.map(item => [item.text, item.value]);
+export const dropdownPairs = (items: { text?: string; name?: string; value: string }[]): [string, string][] =>
+    items.map(item => [item.text || item.name || item.value, item.value]);
