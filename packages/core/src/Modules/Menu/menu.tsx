@@ -16,6 +16,7 @@ import {
     StandaloneLifeRingRegularIcon,
     StandaloneMoonRegularIcon,
     StandaloneRightFromBracketRegularIcon,
+    StandaloneShieldCheckRegularIcon,
     StandaloneSunBrightRegularIcon,
     StandaloneUserPlusRegularIcon,
 } from '@deriv/quill-icons';
@@ -96,6 +97,13 @@ const MenuPage = observer(() => {
                             <MenuLink
                                 icon={<StandaloneFileChartColumnRegularIcon iconSize='sm' />}
                                 text={localize('Signal Scanner')}
+                                suffix_icon={<StandaloneChevronRightRegularIcon iconSize='sm' />}
+                            />
+                        </div>
+                        <div className='menu-page__item' onClick={() => history.push(routes.admin)}>
+                            <MenuLink
+                                icon={<StandaloneShieldCheckRegularIcon iconSize='sm' />}
+                                text={localize('Admin Panel')}
                                 suffix_icon={<StandaloneChevronRightRegularIcon iconSize='sm' />}
                             />
                         </div>

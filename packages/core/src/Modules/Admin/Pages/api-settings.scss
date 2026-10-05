@@ -1,0 +1,14 @@
+@import '../sass/admin.scss';
+
+.api-settings {
+    &__title {
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin: 0 0 1.5rem 0;
+        color: var(--text-general, #333333);
+
+        .dark & {
+            color: var(--text-general, #ffffff);
+        }
+    }
+}

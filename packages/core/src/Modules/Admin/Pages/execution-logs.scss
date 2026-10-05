@@ -1,0 +1,126 @@
+@import '../sass/admin.scss';
+
+.execution-logs {
+    &__header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+
+    &__title {
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin: 0;
+        color: var(--text-general, #333333);
+
+        .dark & {
+            color: var(--text-general, #ffffff);
+        }
+    }
+
+    &__filters {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+        padding: 1rem;
+        background: var(--general-section-1, #f2f3f5);
+        border-radius: 4px;
+
+        .dark & {
+            background: var(--general-section-1, #2a2a2a);
+        }
+    }
+
+    &__list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        max-height: calc(100vh - 300px);
+        overflow-y: auto;
+    }
+
+    &__entry {
+        padding: 1rem;
+        background: var(--general-section-1, #f2f3f5);
+        border-radius: 4px;
+        border-left: 4px solid var(--border-normal, #e6e6e6);
+
+        .dark & {
+            background: var(--general-section-1, #2a2a2a);
+            border-left-color: var(--border-normal, #2a2a2a);
+        }
+
+        &--info {
+            border-left-color: #2196f3;
+        }
+
+        &--warning {
+            border-left-color: #ff9800;
+        }
+
+        &--error {
+            border-left-color: #ff444f;
+        }
+
+        &--success {
+            border-left-color: #00a792;
+        }
+    }
+
+    &__entry-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.5rem;
+    }
+
+    &__entry-meta {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    &__entry-icon {
+        font-size: 1rem;
+    }
+
+    &__entry-level {
+        font-size: 0.75rem;
+        font-weight: 700;
+        padding: 0.125rem 0.5rem;
+        border-radius: 4px;
+        background: rgba(0, 0, 0, 0.05);
+    }
+
+    &__entry-category {
+        font-size: 0.75rem;
+        color: var(--text-disabled, #999999);
+        text-transform: uppercase;
+    }
+
+    &__entry-timestamp {
+        font-size: 0.75rem;
+        color: var(--text-disabled, #999999);
+    }
+
+    &__entry-message {
+        font-size: 0.875rem;
+        color: var(--text-general, #333333);
+        margin-bottom: 0.5rem;
+
+        .dark & {
+            color: var(--text-general, #ffffff);
+        }
+    }
+
+    &__entry-details {
+        font-size: 0.75rem;
+        color: var(--text-disabled, #999999);
+        font-family: monospace;
+        background: rgba(0, 0, 0, 0.05);
+        padding: 0.5rem;
+        border-radius: 4px;
+        white-space: pre-wrap;
+    }
+}

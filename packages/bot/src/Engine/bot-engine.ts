@@ -19,6 +19,28 @@ type TEngineCallbacks = {
     onTransactionUpdate: (id: string, patch: Partial<TBotTransaction>) => void;
 };
 
+const BARRIER_CONTRACTS = ['DIGITMATCH', 'DIGITDIFF', 'DIGITOVER', 'DIGITUNDER'];
+
+/** The trading API rejects `symbol` on proposal. The market belongs in `underlying_symbol`. */
+export const buildProposalPayload = (options: TTradeOptions, contract_type: string, fallback_currency = 'USD') => {
+    const payload: Record<string, unknown> = {
+        proposal: 1,
+        amount: options.amount,
+        basis: 'stake',
+        contract_type,
+        currency: options.currency || fallback_currency,
+        duration: options.duration,
+        duration_unit: options.duration_unit,
+        underlying_symbol: options.symbol,
+    };
+
+    if (options.barrier && BARRIER_CONTRACTS.includes(contract_type)) {
+        payload.barrier = Number(options.barrier);
+    }
+
+    return payload;
+};
+
 type TProposalResponse = {
     error?: { code?: string; message?: string };
     proposal?: {
@@ -267,21 +289,7 @@ export class BotEngine {
     }
 
     private async requestProposal(options: TTradeOptions, contract_type: string): Promise<TProposalResponse> {
-        const payload: Record<string, unknown> = {
-            proposal: 1,
-            amount: options.amount,
-            basis: 'stake',
-            contract_type,
-            currency: options.currency || this.currency,
-            duration: options.duration,
-            duration_unit: options.duration_unit,
-            symbol: options.symbol,
-        };
-
-        if (options.barrier) {
-            const needs_prediction = ['DIGITMATCH', 'DIGITDIFF', 'DIGITOVER', 'DIGITUNDER'].includes(contract_type);
-            payload.barrier = needs_prediction ? Number(options.barrier) : options.barrier;
-        }
+        const payload = buildProposalPayload(options, contract_type, this.currency);
 
         const send = this.WS.authorized?.send || this.WS.send;
         if (!send) {

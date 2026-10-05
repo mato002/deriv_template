@@ -30,6 +30,23 @@ const Bot = React.lazy(() =>
     }))
 );
 
+const Admin = React.lazy(() => import(/* webpackChunkName: "admin" */ 'Modules/Admin'));
+const AdminDashboard = React.lazy(() =>
+    import(/* webpackChunkName: "admin-dashboard" */ 'Modules/Admin/Pages/AdminDashboard')
+);
+const StrategyBuilder = React.lazy(() =>
+    import(/* webpackChunkName: "strategy-builder" */ 'Modules/Admin/Pages/StrategyBuilder')
+);
+const AutoTraderMonitor = React.lazy(() =>
+    import(/* webpackChunkName: "auto-trader-monitor" */ 'Modules/Admin/Pages/AutoTraderMonitor')
+);
+const ExecutionLogs = React.lazy(() =>
+    import(/* webpackChunkName: "execution-logs" */ 'Modules/Admin/Pages/ExecutionLogs')
+);
+const ApiSettings = React.lazy(() =>
+    import(/* webpackChunkName: "api-settings" */ 'Modules/Admin/Pages/ApiSettings')
+);
+
 const getModules = () => {
     const modules = [
         {
@@ -132,6 +149,52 @@ const getModules = () => {
                 localize('Trade forex, synthetic indices, and digital options from live charts on Matech traders.'),
             protected: false,
             exact: true,
+        },
+        {
+            path: routes.admin,
+            component: Admin,
+            getTitle: () => localize('Admin Panel'),
+            getDescription: () =>
+                localize('Manage trading strategies, monitor auto-trader, and view execution logs.'),
+            protected: false,
+            routes: [
+                {
+                    path: routes.admin,
+                    component: AdminDashboard,
+                    getTitle: () => localize('Dashboard'),
+                    icon_component: <LegacyReportsIcon />,
+                    default: true,
+                    protected: false,
+                },
+                {
+                    path: routes.admin_strategies,
+                    component: StrategyBuilder,
+                    getTitle: () => localize('Strategy Builder'),
+                    icon_component: <LegacyReportsIcon />,
+                    protected: false,
+                },
+                {
+                    path: routes.admin_auto_trader,
+                    component: AutoTraderMonitor,
+                    getTitle: () => localize('Auto-Trader Monitor'),
+                    icon_component: <LegacyReportsIcon />,
+                    protected: false,
+                },
+                {
+                    path: routes.admin_logs,
+                    component: ExecutionLogs,
+                    getTitle: () => localize('Execution Logs'),
+                    icon_component: <LegacyReportsIcon />,
+                    protected: false,
+                },
+                {
+                    path: routes.admin_settings,
+                    component: ApiSettings,
+                    getTitle: () => localize('API Settings'),
+                    icon_component: <LegacyReportsIcon />,
+                    protected: false,
+                },
+            ],
         },
     ];
 

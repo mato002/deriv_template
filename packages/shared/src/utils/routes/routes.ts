@@ -19,6 +19,13 @@ export const routes = {
     positions: '/reports/positions',
     profit: '/reports/profit',
     statement: '/reports/statement',
+
+    // Admin routes
+    admin: '/admin',
+    admin_strategies: '/admin/strategies',
+    admin_auto_trader: '/admin/auto-trader',
+    admin_logs: '/admin/logs',
+    admin_settings: '/admin/settings',
 };
 
 export const DISABLE_LANDSCAPE_BLOCKER_ROUTES = [
@@ -29,6 +36,7 @@ export const DISABLE_LANDSCAPE_BLOCKER_ROUTES = [
     routes.scanner,
     routes.trader_positions,
     routes.reports,
+    routes.admin,
     routes.endpoint,
     /** because contract route has dynamic id */
     '/contract',
