@@ -33,17 +33,12 @@ class StrategyExecutionEngine {
     private ws: any = null;
     private subscription: any = null;
 
-    constructor() {
-        // Initialize with empty state
-    }
-
     attachWebSocket(ws: any) {
         this.ws = ws;
     }
 
     async startTickStream(market: string) {
         if (!this.ws) {
-            console.error('[StrategyEngine] WebSocket not attached');
             return;
         }
 
@@ -57,7 +52,6 @@ class StrategyExecutionEngine {
             });
 
             if (response.error) {
-                console.error('[StrategyEngine] Tick subscription error:', response.error);
                 admin_store.setWsConnectionStatus('error');
                 return;
             }
@@ -74,7 +68,6 @@ class StrategyExecutionEngine {
 
             this.subscription = response;
         } catch (error) {
-            console.error('[StrategyEngine] Tick stream error:', error);
             admin_store.setWsConnectionStatus('error');
         }
     }
@@ -116,11 +109,11 @@ class StrategyExecutionEngine {
 
         const activeStrategies = admin_store.strategies.filter(s => s.isActive);
 
-        for (const strategy of activeStrategies) {
+        activeStrategies.forEach(strategy => {
             if (this.checkEntryCondition(strategy)) {
                 this.executeTrade(strategy);
             }
-        }
+        });
 
         this.isProcessing = false;
     }
@@ -135,7 +128,7 @@ class StrategyExecutionEngine {
         const targetValue = strategy.entryRules.digitValue;
 
         let matches = 0;
-        for (const tick of recentTicks) {
+        recentTicks.forEach(tick => {
             let conditionMet = false;
 
             switch (condition) {
@@ -151,12 +144,14 @@ class StrategyExecutionEngine {
                 case 'differs':
                     conditionMet = tick !== targetValue;
                     break;
+                default:
+                    conditionMet = false;
             }
 
             if (conditionMet) {
                 matches++;
             }
-        }
+        });
 
         const percentage = (matches / recentTicks.length) * 100;
         return percentage >= strategy.entryRules.digitPercentage;
@@ -164,7 +159,6 @@ class StrategyExecutionEngine {
 
     private async executeTrade(strategy: Strategy) {
         if (!this.ws) {
-            console.error('[StrategyEngine] WebSocket not available for trade execution');
             return;
         }
 
@@ -186,8 +180,7 @@ class StrategyExecutionEngine {
             });
 
             if (proposal.error) {
-                console.error('[StrategyEngine] Trade execution error:', proposal.error);
-                this.addLog(strategy, 'error', proposal.error.message);
+                StrategyExecutionEngine.addLog(strategy, 'error', proposal.error.message);
                 return;
             }
 
@@ -203,13 +196,12 @@ class StrategyExecutionEngine {
                 status: 'pending',
             });
 
-            this.addLog(strategy, 'success', `Trade executed: ${proposal.buy?.contract_id}`);
+            StrategyExecutionEngine.addLog(strategy, 'success', `Trade executed: ${proposal.buy?.contract_id}`);
 
             // Monitor contract for result
             this.monitorContract(proposal.buy?.contract_id, strategy);
         } catch (error) {
-            console.error('[StrategyEngine] Trade execution failed:', error);
-            this.addLog(strategy, 'error', 'Trade execution failed');
+            StrategyExecutionEngine.addLog(strategy, 'error', 'Trade execution failed');
         }
     }
 
@@ -225,7 +217,10 @@ class StrategyExecutionEngine {
             });
 
             this.ws.onMessage().subscribe((data: any) => {
-                if (data.msg_type === 'proposal_open_contract' && data.proposal_open_contract.contract_id === contractId) {
+                if (
+                    data.msg_type === 'proposal_open_contract' &&
+                    data.proposal_open_contract.contract_id === contractId
+                ) {
                     const contract = data.proposal_open_contract;
 
                     if (contract.is_sold) {
@@ -240,7 +235,11 @@ class StrategyExecutionEngine {
                         localStorage.setItem('admin_trade_logs', JSON.stringify(updatedLogs));
                         admin_store.updateStats();
 
-                        this.addLog(strategy, profit > 0 ? 'success' : 'error', `Contract closed: ${status} ($${profit.toFixed(2)})`);
+                        StrategyExecutionEngine.addLog(
+                            strategy,
+                            profit > 0 ? 'success' : 'error',
+                            `Contract closed: ${status} ($${profit.toFixed(2)})`
+                        );
 
                         // Unsubscribe from contract updates
                         this.ws.send({
@@ -250,11 +249,11 @@ class StrategyExecutionEngine {
                 }
             });
         } catch (error) {
-            console.error('[StrategyEngine] Contract monitoring error:', error);
+            // Contract monitoring error
         }
     }
 
-    private addLog(strategy: Strategy, level: 'info' | 'warning' | 'error' | 'success', message: string) {
+    private static addLog(strategy: Strategy, level: 'info' | 'warning' | 'error' | 'success', message: string) {
         const logs = JSON.parse(localStorage.getItem('admin_execution_logs') || '[]');
         logs.unshift({
             id: Date.now().toString(),

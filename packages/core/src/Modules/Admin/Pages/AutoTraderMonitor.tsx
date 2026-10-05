@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 
 import { observer } from '@deriv/stores';
 import { useAdminStore } from '../Stores/admin-store-context';
@@ -100,7 +100,7 @@ const AutoTraderMonitor = observer(() => {
                             <span
                                 className={`admin-status admin-status--${adminStore.isRunning ? 'active' : 'inactive'}`}
                             >
-                                <span className='admin-status__dot'></span>
+                                <span className='admin-status__dot' />
                                 {adminStore.isRunning ? 'Running' : 'Stopped'}
                             </span>
                         </div>
@@ -139,7 +139,7 @@ const AutoTraderMonitor = observer(() => {
                             <span
                                 className={`admin-status admin-status--${adminStore.isRunning ? 'active' : 'inactive'}`}
                             >
-                                <span className='admin-status__dot'></span>
+                                <span className='admin-status__dot' />
                                 {adminStore.isRunning ? 'Monitoring' : 'Idle'}
                             </span>
                         </div>

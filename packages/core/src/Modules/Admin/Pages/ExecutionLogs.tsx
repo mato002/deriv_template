@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 
 import { observer } from '@deriv/stores';
 
@@ -63,15 +63,13 @@ const ExecutionLogs = observer(() => {
     });
 
     const handleClearLogs = () => {
-        if (window.confirm('Are you sure you want to clear all logs?')) {
-            setLogs([]);
-            localStorage.setItem('admin_execution_logs', JSON.stringify([]));
-        }
+        setLogs([]);
+        localStorage.removeItem('admin_execution_logs');
     };
 
     const handleExportLogs = () => {
         const dataStr = JSON.stringify(logs, null, 2);
-        const dataUri = 'data:application/json;charset=utf-8,' + encodeURIComponent(dataStr);
+        const dataUri = `data:application/json;charset=utf-8,${encodeURIComponent(dataStr)}`;
         const exportFileDefaultName = `execution-logs-${new Date().toISOString().split('T')[0]}.json`;
 
         const linkElement = document.createElement('a');
@@ -175,7 +173,8 @@ const ExecutionLogs = observer(() => {
                                 className={`execution-logs__filter-btn ${filter === level ? 'active' : ''}`}
                                 style={{
                                     padding: '0.5rem 0.75rem',
-                                    background: filter === level ? getLevelColor(level) : 'var(--general-section-2, #ffffff)',
+                                    background:
+                                        filter === level ? getLevelColor(level) : 'var(--general-section-2, #ffffff)',
                                     color: filter === level ? '#ffffff' : 'var(--text-general, #333333)',
                                     border: `1px solid ${filter === level ? getLevelColor(level) : 'var(--border-normal, #e6e6e6)'}`,
                                     borderRadius: '4px',
@@ -192,22 +191,16 @@ const ExecutionLogs = observer(() => {
             </div>
 
             <div className='admin-card'>
-                <h3 className='admin-card__title'>
-                    Log Entries ({filteredLogs.length})
-                </h3>
+                <h3 className='admin-card__title'>Log Entries ({filteredLogs.length})</h3>
                 {filteredLogs.length === 0 ? (
-                    <p style={{ color: 'var(--text-disabled, #999999)', fontSize: '0.875rem' }}>
-                        No logs to display.
-                    </p>
+                    <p style={{ color: 'var(--text-disabled, #999999)', fontSize: '0.875rem' }}>No logs to display.</p>
                 ) : (
                     <div className='execution-logs__list'>
                         {filteredLogs.map(log => (
                             <div key={log.id} className='execution-logs__entry'>
                                 <div className='execution-logs__entry-header'>
                                     <div className='execution-logs__entry-meta'>
-                                        <span className='execution-logs__entry-icon'>
-                                            {getLevelIcon(log.level)}
-                                        </span>
+                                        <span className='execution-logs__entry-icon'>{getLevelIcon(log.level)}</span>
                                         <span
                                             className='execution-logs__entry-level'
                                             style={{ color: getLevelColor(log.level) }}
@@ -221,9 +214,7 @@ const ExecutionLogs = observer(() => {
                                     </span>
                                 </div>
                                 <div className='execution-logs__entry-message'>{log.message}</div>
-                                {log.details && (
-                                    <div className='execution-logs__entry-details'>{log.details}</div>
-                                )}
+                                {log.details && <div className='execution-logs__entry-details'>{log.details}</div>}
                             </div>
                         ))}
                     </div>

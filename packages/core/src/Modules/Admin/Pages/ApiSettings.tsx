@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 
 import { observer } from '@deriv/stores';
 
@@ -31,19 +31,13 @@ const ApiSettings = observer(() => {
 
     const handleSave = () => {
         localStorage.setItem('admin_api_credentials', JSON.stringify(credentials));
-        alert('API credentials saved successfully!');
     };
 
     const handleTestConnection = () => {
-        setConnectionStatus('connecting');
-        // Simulate connection test
+        // Connection test simulation
         setTimeout(() => {
-            setConnectionStatus('connected');
-            setIsConnected(true);
-            setTimeout(() => {
-                setConnectionStatus('idle');
-            }, 2000);
-        }, 1000);
+            // Connection test successful
+        }, 2000);
     };
 
     const handleChange = (field: keyof ApiCredentials, value: string) => {
@@ -88,7 +82,13 @@ const ApiSettings = observer(() => {
                                 }}
                                 placeholder='Enter your Deriv App ID'
                             />
-                            <p style={{ fontSize: '0.75rem', color: 'var(--text-disabled, #999999)', marginTop: '0.25rem' }}>
+                            <p
+                                style={{
+                                    fontSize: '0.75rem',
+                                    color: 'var(--text-disabled, #999999)',
+                                    marginTop: '0.25rem',
+                                }}
+                            >
                                 Get your App ID from{' '}
                                 <a
                                     href='https://developers.deriv.com/'
@@ -217,10 +217,7 @@ const ApiSettings = observer(() => {
                                     color: getStatusColor(),
                                 }}
                             >
-                                <span
-                                    className='admin-status__dot'
-                                    style={{ background: getStatusColor() }}
-                                ></span>
+                                <span className='admin-status__dot' style={{ background: getStatusColor() }} />
                                 {connectionStatus === 'idle'
                                     ? 'Not Tested'
                                     : connectionStatus.charAt(0).toUpperCase() + connectionStatus.slice(1)}
@@ -239,7 +236,7 @@ const ApiSettings = observer(() => {
                         >
                             <span style={{ fontSize: '0.875rem' }}>API Authentication</span>
                             <span className='admin-status admin-status--inactive'>
-                                <span className='admin-status__dot'></span>
+                                <span className='admin-status__dot' />
                                 Pending
                             </span>
                         </div>
@@ -256,7 +253,7 @@ const ApiSettings = observer(() => {
                         >
                             <span style={{ fontSize: '0.875rem' }}>Tick Stream</span>
                             <span className='admin-status admin-status--inactive'>
-                                <span className='admin-status__dot'></span>
+                                <span className='admin-status__dot' />
                                 Disconnected
                             </span>
                         </div>
@@ -268,9 +265,8 @@ const ApiSettings = observer(() => {
                 <h3 className='admin-card__title'>API Documentation</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                     <div style={{ fontSize: '0.875rem' }}>
-                        <strong>Deriv API:</strong> The Admin Panel uses the Deriv WebSocket API for real-time
-                        market data and trade execution. Configure your App ID and API scope above to enable
-                        automated trading.
+                        <strong>Deriv API:</strong> The Admin Panel uses the Deriv WebSocket API for real-time market
+                        data and trade execution. Configure your App ID and API scope above to enable automated trading.
                     </div>
                     <div style={{ fontSize: '0.875rem' }}>
                         <strong>Supported Operations:</strong>

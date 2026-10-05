@@ -31,21 +31,19 @@ const Bot = React.lazy(() =>
 );
 
 const Admin = React.lazy(() => import(/* webpackChunkName: "admin" */ 'Modules/Admin'));
-const AdminDashboard = React.lazy(() =>
-    import(/* webpackChunkName: "admin-dashboard" */ 'Modules/Admin/Pages/AdminDashboard')
+const AdminDashboard = React.lazy(
+    () => import(/* webpackChunkName: "admin-dashboard" */ 'Modules/Admin/Pages/AdminDashboard')
 );
-const StrategyBuilder = React.lazy(() =>
-    import(/* webpackChunkName: "strategy-builder" */ 'Modules/Admin/Pages/StrategyBuilder')
+const StrategyBuilder = React.lazy(
+    () => import(/* webpackChunkName: "strategy-builder" */ 'Modules/Admin/Pages/StrategyBuilder')
 );
-const AutoTraderMonitor = React.lazy(() =>
-    import(/* webpackChunkName: "auto-trader-monitor" */ 'Modules/Admin/Pages/AutoTraderMonitor')
+const AutoTraderMonitor = React.lazy(
+    () => import(/* webpackChunkName: "auto-trader-monitor" */ 'Modules/Admin/Pages/AutoTraderMonitor')
 );
-const ExecutionLogs = React.lazy(() =>
-    import(/* webpackChunkName: "execution-logs" */ 'Modules/Admin/Pages/ExecutionLogs')
+const ExecutionLogs = React.lazy(
+    () => import(/* webpackChunkName: "execution-logs" */ 'Modules/Admin/Pages/ExecutionLogs')
 );
-const ApiSettings = React.lazy(() =>
-    import(/* webpackChunkName: "api-settings" */ 'Modules/Admin/Pages/ApiSettings')
-);
+const ApiSettings = React.lazy(() => import(/* webpackChunkName: "api-settings" */ 'Modules/Admin/Pages/ApiSettings'));
 
 const getModules = () => {
     const modules = [
@@ -154,8 +152,7 @@ const getModules = () => {
             path: routes.admin,
             component: Admin,
             getTitle: () => localize('Admin Panel'),
-            getDescription: () =>
-                localize('Manage trading strategies, monitor auto-trader, and view execution logs.'),
+            getDescription: () => localize('Manage trading strategies, monitor auto-trader, and view execution logs.'),
             protected: false,
             routes: [
                 {

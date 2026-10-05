@@ -1,5 +1,4 @@
-import React from 'react';
-import { useLocation, useNavigate, Link } from 'react-router-dom';
+import { useLocation, useHistory } from 'react-router-dom';
 import classNames from 'classnames';
 
 import { observer, useStore } from '@deriv/stores';
@@ -14,7 +13,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = observer(({ children }) => {
     const { ui } = useStore();
     const { is_dark_mode_on } = ui;
     const location = useLocation();
-    const navigate = useNavigate();
+    const history = useHistory();
 
     const navItems = [
         { path: '/admin', label: 'Dashboard', icon: '📊' },
@@ -25,7 +24,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = observer(({ children }) => {
     ];
 
     const handleNavClick = (path: string) => {
-        navigate(path);
+        history.push(path);
     };
 
     const getActivePath = () => {
@@ -48,7 +47,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = observer(({ children }) => {
                 </div>
                 <div className='admin-header__actions'>
                     <button
-                        onClick={() => navigate('/')}
+                        onClick={() => history.push('/')}
                         className='admin-header__back-btn'
                         style={{
                             background: 'rgba(255, 255, 255, 0.2)',

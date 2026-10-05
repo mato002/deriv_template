@@ -1,7 +1,5 @@
 import { action, makeObservable, observable } from 'mobx';
 
-import { useSubscription } from '@deriv/api-v2';
-
 interface Strategy {
     id: string;
     name: string;
@@ -167,7 +165,7 @@ export class AdminStore {
         this.tickStreamActive = value;
     }
 
-    startTickStream(market: string) {
+    startTickStream() {
         // This will be implemented with api-v2 hooks
         this.setTickStreamActive(true);
         this.setWsConnectionStatus('connecting');

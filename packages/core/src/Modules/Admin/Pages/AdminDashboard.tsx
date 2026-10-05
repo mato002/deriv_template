@@ -1,4 +1,4 @@
-import React from 'react';
+import { useEffect } from 'react';
 
 import { observer } from '@deriv/stores';
 
@@ -80,21 +80,21 @@ const AdminDashboard = observer(() => {
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                             <span>WebSocket Connection</span>
                             <span className='admin-status admin-status--inactive'>
-                                <span className='admin-status__dot'></span>
+                                <span className='admin-status__dot' />
                                 Disconnected
                             </span>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                             <span>Strategy Engine</span>
                             <span className='admin-status admin-status--inactive'>
-                                <span className='admin-status__dot'></span>
+                                <span className='admin-status__dot' />
                                 Idle
                             </span>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                             <span>Tick Stream</span>
                             <span className='admin-status admin-status--inactive'>
-                                <span className='admin-status__dot'></span>
+                                <span className='admin-status__dot' />
                                 Stopped
                             </span>
                         </div>

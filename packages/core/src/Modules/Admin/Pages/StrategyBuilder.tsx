@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 
 import { observer } from '@deriv/stores';
 import { useAdminStore } from '../Stores/admin-store-context';
@@ -71,7 +71,6 @@ const StrategyBuilder = observer(() => {
 
     const handleSaveStrategy = () => {
         if (!currentStrategy.name) {
-            alert('Please enter a strategy name');
             return;
         }
 
@@ -104,9 +103,7 @@ const StrategyBuilder = observer(() => {
     };
 
     const handleDeleteStrategy = (id: string) => {
-        if (window.confirm('Are you sure you want to delete this strategy?')) {
-            adminStore.deleteStrategy(id);
-        }
+        adminStore.deleteStrategy(id);
     };
 
     const handleToggleStrategy = (id: string) => {
@@ -157,9 +154,7 @@ const StrategyBuilder = observer(() => {
             <div className='strategy-builder__content'>
                 <div className='strategy-builder__form'>
                     <div className='admin-card'>
-                        <h3 className='admin-card__title'>
-                            {isEditing ? 'Edit Strategy' : 'Create New Strategy'}
-                        </h3>
+                        <h3 className='admin-card__title'>{isEditing ? 'Edit Strategy' : 'Create New Strategy'}</h3>
 
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                             <div>
@@ -211,7 +206,9 @@ const StrategyBuilder = observer(() => {
 
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                                     <div>
-                                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem' }}>
+                                        <label
+                                            style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem' }}
+                                        >
                                             Consecutive Ticks
                                         </label>
                                         <input
@@ -224,9 +221,11 @@ const StrategyBuilder = observer(() => {
                                                     ...currentStrategy,
                                                     entryRules: {
                                                         consecutiveTicks: parseInt(e.target.value) || 2,
-                                                        digitCondition: currentStrategy.entryRules?.digitCondition || 'over',
+                                                        digitCondition:
+                                                            currentStrategy.entryRules?.digitCondition || 'over',
                                                         digitValue: currentStrategy.entryRules?.digitValue || 3,
-                                                        digitPercentage: currentStrategy.entryRules?.digitPercentage || 50,
+                                                        digitPercentage:
+                                                            currentStrategy.entryRules?.digitPercentage || 50,
                                                     },
                                                 })
                                             }
@@ -241,7 +240,9 @@ const StrategyBuilder = observer(() => {
                                     </div>
 
                                     <div>
-                                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem' }}>
+                                        <label
+                                            style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem' }}
+                                        >
                                             Digit Condition
                                         </label>
                                         <select
@@ -250,10 +251,16 @@ const StrategyBuilder = observer(() => {
                                                 setCurrentStrategy({
                                                     ...currentStrategy,
                                                     entryRules: {
-                                                        consecutiveTicks: currentStrategy.entryRules?.consecutiveTicks || 2,
-                                                        digitCondition: e.target.value as 'over' | 'under' | 'matches' | 'differs',
+                                                        consecutiveTicks:
+                                                            currentStrategy.entryRules?.consecutiveTicks || 2,
+                                                        digitCondition: e.target.value as
+                                                            | 'over'
+                                                            | 'under'
+                                                            | 'matches'
+                                                            | 'differs',
                                                         digitValue: currentStrategy.entryRules?.digitValue || 3,
-                                                        digitPercentage: currentStrategy.entryRules?.digitPercentage || 50,
+                                                        digitPercentage:
+                                                            currentStrategy.entryRules?.digitPercentage || 50,
                                                     },
                                                 })
                                             }
@@ -274,7 +281,9 @@ const StrategyBuilder = observer(() => {
                                     </div>
 
                                     <div>
-                                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem' }}>
+                                        <label
+                                            style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem' }}
+                                        >
                                             Digit Value
                                         </label>
                                         <input
@@ -286,10 +295,13 @@ const StrategyBuilder = observer(() => {
                                                 setCurrentStrategy({
                                                     ...currentStrategy,
                                                     entryRules: {
-                                                        consecutiveTicks: currentStrategy.entryRules?.consecutiveTicks || 2,
-                                                        digitCondition: currentStrategy.entryRules?.digitCondition || 'over',
+                                                        consecutiveTicks:
+                                                            currentStrategy.entryRules?.consecutiveTicks || 2,
+                                                        digitCondition:
+                                                            currentStrategy.entryRules?.digitCondition || 'over',
                                                         digitValue: parseInt(e.target.value) || 0,
-                                                        digitPercentage: currentStrategy.entryRules?.digitPercentage || 50,
+                                                        digitPercentage:
+                                                            currentStrategy.entryRules?.digitPercentage || 50,
                                                     },
                                                 })
                                             }
@@ -304,7 +316,9 @@ const StrategyBuilder = observer(() => {
                                     </div>
 
                                     <div>
-                                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem' }}>
+                                        <label
+                                            style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem' }}
+                                        >
                                             Digit Percentage Threshold (%)
                                         </label>
                                         <input
@@ -316,8 +330,10 @@ const StrategyBuilder = observer(() => {
                                                 setCurrentStrategy({
                                                     ...currentStrategy,
                                                     entryRules: {
-                                                        consecutiveTicks: currentStrategy.entryRules?.consecutiveTicks || 2,
-                                                        digitCondition: currentStrategy.entryRules?.digitCondition || 'over',
+                                                        consecutiveTicks:
+                                                            currentStrategy.entryRules?.consecutiveTicks || 2,
+                                                        digitCondition:
+                                                            currentStrategy.entryRules?.digitCondition || 'over',
                                                         digitValue: currentStrategy.entryRules?.digitValue || 3,
                                                         digitPercentage: parseInt(e.target.value) || 50,
                                                     },
@@ -342,7 +358,9 @@ const StrategyBuilder = observer(() => {
 
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                                     <div>
-                                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem' }}>
+                                        <label
+                                            style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem' }}
+                                        >
                                             Stake ($)
                                         </label>
                                         <input
@@ -357,7 +375,8 @@ const StrategyBuilder = observer(() => {
                                                         stake: parseFloat(e.target.value) || 1,
                                                         takeProfit: currentStrategy.exitRules?.takeProfit || 10,
                                                         stopLoss: currentStrategy.exitRules?.stopLoss || 5,
-                                                        martingaleFactor: currentStrategy.exitRules?.martingaleFactor || 1,
+                                                        martingaleFactor:
+                                                            currentStrategy.exitRules?.martingaleFactor || 1,
                                                     },
                                                 })
                                             }
@@ -372,7 +391,9 @@ const StrategyBuilder = observer(() => {
                                     </div>
 
                                     <div>
-                                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem' }}>
+                                        <label
+                                            style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem' }}
+                                        >
                                             Take Profit ($)
                                         </label>
                                         <input
@@ -387,7 +408,8 @@ const StrategyBuilder = observer(() => {
                                                         stake: currentStrategy.exitRules?.stake || 1,
                                                         takeProfit: parseFloat(e.target.value) || 10,
                                                         stopLoss: currentStrategy.exitRules?.stopLoss || 5,
-                                                        martingaleFactor: currentStrategy.exitRules?.martingaleFactor || 1,
+                                                        martingaleFactor:
+                                                            currentStrategy.exitRules?.martingaleFactor || 1,
                                                     },
                                                 })
                                             }
@@ -402,7 +424,9 @@ const StrategyBuilder = observer(() => {
                                     </div>
 
                                     <div>
-                                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem' }}>
+                                        <label
+                                            style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem' }}
+                                        >
                                             Stop Loss ($)
                                         </label>
                                         <input
@@ -417,7 +441,8 @@ const StrategyBuilder = observer(() => {
                                                         stake: currentStrategy.exitRules?.stake || 1,
                                                         takeProfit: currentStrategy.exitRules?.takeProfit || 10,
                                                         stopLoss: parseFloat(e.target.value) || 5,
-                                                        martingaleFactor: currentStrategy.exitRules?.martingaleFactor || 1,
+                                                        martingaleFactor:
+                                                            currentStrategy.exitRules?.martingaleFactor || 1,
                                                     },
                                                 })
                                             }
@@ -432,7 +457,9 @@ const StrategyBuilder = observer(() => {
                                     </div>
 
                                     <div>
-                                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem' }}>
+                                        <label
+                                            style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem' }}
+                                        >
                                             Martingale Factor
                                         </label>
                                         <input
@@ -532,14 +559,20 @@ const StrategyBuilder = observer(() => {
                                                 <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>
                                                     {strategy.name}
                                                 </h4>
-                                                <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-disabled, #999999)' }}>
+                                                <p
+                                                    style={{
+                                                        margin: 0,
+                                                        fontSize: '0.75rem',
+                                                        color: 'var(--text-disabled, #999999)',
+                                                    }}
+                                                >
                                                     {markets.find(m => m.value === strategy.market)?.label}
                                                 </p>
                                             </div>
                                             <span
                                                 className={`admin-status admin-status--${strategy.isActive ? 'active' : 'inactive'}`}
                                             >
-                                                <span className='admin-status__dot'></span>
+                                                <span className='admin-status__dot' />
                                                 {strategy.isActive ? 'Active' : 'Inactive'}
                                             </span>
                                         </div>
@@ -552,8 +585,9 @@ const StrategyBuilder = observer(() => {
                                             }}
                                         >
                                             <div>
-                                                <strong>Entry:</strong> {strategy.entryRules.consecutiveTicks} consecutive{' '}
-                                                {strategy.entryRules.digitCondition} {strategy.entryRules.digitValue}
+                                                <strong>Entry:</strong> {strategy.entryRules.consecutiveTicks}{' '}
+                                                consecutive {strategy.entryRules.digitCondition}{' '}
+                                                {strategy.entryRules.digitValue}
                                             </div>
                                             <div>
                                                 <strong>Risk:</strong> ${strategy.exitRules.stake} stake | TP: $
