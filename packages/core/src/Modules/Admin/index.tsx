@@ -2,6 +2,7 @@ import { Switch, Route, useRouteMatch } from 'react-router-dom';
 
 import AdminLayout from './Components/AdminLayout';
 import AdminDashboard from './Pages/AdminDashboard';
+import TradeAnalysis from './Pages/TradeAnalysis';
 import StrategyBuilder from './Pages/StrategyBuilder';
 import AutoTraderMonitor from './Pages/AutoTraderMonitor';
 import ExecutionLogs from './Pages/ExecutionLogs';
@@ -19,6 +20,9 @@ const Admin = () => {
                 <Switch>
                     <Route exact path={path}>
                         <AdminDashboard />
+                    </Route>
+                    <Route path={`${path}/analysis`}>
+                        <TradeAnalysis />
                     </Route>
                     <Route path={`${path}/strategies`}>
                         <StrategyBuilder />
@@ -40,4 +44,4 @@ const Admin = () => {
 
 export default Admin;
 
-export { AdminDashboard, StrategyBuilder, AutoTraderMonitor, ExecutionLogs, ApiSettings };
+export { AdminDashboard, TradeAnalysis, StrategyBuilder, AutoTraderMonitor, ExecutionLogs, ApiSettings };

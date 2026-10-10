@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { observer } from '@deriv/stores';
 
@@ -18,26 +18,26 @@ const ApiSettings = observer(() => {
         apiScope: 'read trade',
         serverUrl: 'wss://ws.binaryws.com/websockets/v3',
     });
-    const [isConnected, setIsConnected] = useState(false);
-    const [connectionStatus, setConnectionStatus] = useState<'idle' | 'connecting' | 'connected' | 'error'>('idle');
+    const connectionStatus = 'idle';
 
     useEffect(() => {
         // Load credentials from localStorage
         const savedCredentials = localStorage.getItem('admin_api_credentials');
         if (savedCredentials) {
-            setCredentials(JSON.parse(savedCredentials));
+            const savedConfiguration = JSON.parse(savedCredentials);
+            delete savedConfiguration.apiKey;
+            setCredentials(current => ({ ...current, ...savedConfiguration, apiKey: '' }));
+            localStorage.setItem('admin_api_credentials', JSON.stringify(savedConfiguration));
         }
     }, []);
 
     const handleSave = () => {
-        localStorage.setItem('admin_api_credentials', JSON.stringify(credentials));
-    };
-
-    const handleTestConnection = () => {
-        // Connection test simulation
-        setTimeout(() => {
-            // Connection test successful
-        }, 2000);
+        const safeConfiguration = {
+            appId: credentials.appId,
+            apiScope: credentials.apiScope,
+            serverUrl: credentials.serverUrl,
+        };
+        localStorage.setItem('admin_api_credentials', JSON.stringify(safeConfiguration));
     };
 
     const handleChange = (field: keyof ApiCredentials, value: string) => {
@@ -118,6 +118,15 @@ const ApiSettings = observer(() => {
                                 }}
                                 placeholder='Enter your API key (if required)'
                             />
+                            <p
+                                style={{
+                                    fontSize: '0.75rem',
+                                    color: 'var(--text-disabled, #999999)',
+                                    marginTop: '0.25rem',
+                                }}
+                            >
+                                This field is not connected to authentication and is not saved.
+                            </p>
                         </div>
 
                         <div>
@@ -178,7 +187,8 @@ const ApiSettings = observer(() => {
                                 Save Configuration
                             </button>
                             <button
-                                onClick={handleTestConnection}
+                                type='button'
+                                disabled
                                 style={{
                                     flex: 1,
                                     padding: '0.75rem',
@@ -186,11 +196,11 @@ const ApiSettings = observer(() => {
                                     color: 'var(--text-general, #333333)',
                                     border: '1px solid var(--border-normal, #e6e6e6)',
                                     borderRadius: '4px',
-                                    cursor: 'pointer',
+                                    cursor: 'not-allowed',
                                     fontSize: '0.875rem',
                                 }}
                             >
-                                Test Connection
+                                Connection test unavailable
                             </button>
                         </div>
                     </div>

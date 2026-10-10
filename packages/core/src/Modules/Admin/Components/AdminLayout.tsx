@@ -16,6 +16,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = observer(({ children }) => {
     const history = useHistory();
 
     const navItems = [
+        { path: '/admin/analysis', label: 'Trade Analysis', icon: 'A' },
         { path: '/admin', label: 'Dashboard', icon: '📊' },
         { path: '/admin/strategies', label: 'Strategy Builder', icon: '🎯' },
         { path: '/admin/auto-trader', label: 'Auto-Trader Monitor', icon: '🤖' },
@@ -29,6 +30,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = observer(({ children }) => {
 
     const getActivePath = () => {
         const pathname = location.pathname;
+        if (pathname.startsWith('/admin/analysis')) return '/admin/analysis';
         if (pathname.startsWith('/admin/strategies')) return '/admin/strategies';
         if (pathname.startsWith('/admin/auto-trader')) return '/admin/auto-trader';
         if (pathname.startsWith('/admin/logs')) return '/admin/logs';
@@ -42,8 +44,8 @@ const AdminLayout: React.FC<AdminLayoutProps> = observer(({ children }) => {
         <div className={classNames('admin-panel', { dark: is_dark_mode_on })}>
             <header className='admin-header'>
                 <div>
-                    <h1 className='admin-header__title'>Admin Panel</h1>
-                    <p className='admin-header__subtitle'>Dynamic Strategy Manager</p>
+                    <h1 className='admin-header__title'>Trading Operator Console</h1>
+                    <p className='admin-header__subtitle'>Market analysis and strategy tools</p>
                 </div>
                 <div className='admin-header__actions'>
                     <button

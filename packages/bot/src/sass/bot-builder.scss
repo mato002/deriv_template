@@ -178,6 +178,26 @@
     .blocklyTrash {
         opacity: 0.85;
     }
+
+    @include mobile-screen {
+        .blocklyToolboxDiv {
+            width: clamp(8rem, 34vw, 12rem);
+            padding: 0.4rem 0;
+        }
+
+        .blocklyTreeRow {
+            height: auto;
+            min-height: 3.2rem;
+            padding: 0.4rem 0.6rem;
+            margin: 0.2rem 0.4rem;
+        }
+
+        .blocklyTreeLabel {
+            font-size: 1rem;
+            line-height: 1.2;
+            white-space: normal;
+        }
+    }
 }
 
 .run-panel {
@@ -240,6 +260,10 @@
         min-height: 0;
         padding: 1.2rem;
         gap: 1.2rem;
+
+        @include mobile-screen {
+            overflow-y: auto;
+        }
     }
 
     &__hint {
@@ -378,6 +402,17 @@
         border-top: 1px solid #e6e9eb;
         border-top: 1px solid var(--color-surface-border, #e6e9eb);
 
+        &__body {
+            overflow-y: auto;
+        }
+
+        &__actions {
+            position: sticky;
+            bottom: 0;
+            padding-top: 0.8rem;
+            background: var(--color-surface-primary, #fff);
+        }
+
         &--collapsed {
             width: 100%;
             min-width: 0;
@@ -470,6 +505,16 @@
         padding: 0.8rem 1.2rem;
         flex-wrap: wrap;
         gap: 0.8rem;
+
+        &__login-hint {
+            width: 100%;
+            margin: 0;
+        }
+
+        &__status {
+            margin-left: auto;
+            gap: 0.5rem;
+        }
     }
 }
 

@@ -1,5 +1,5 @@
-export const lastDigitFromQuote = (quote: number): number => {
-    const text = String(quote);
+export const lastDigitFromQuote = (quote: number | string, precision?: number): number => {
+    const text = typeof precision === 'number' ? Number(quote).toFixed(precision) : String(quote);
     const digits = text.replace(/[^\d]/g, '');
     return Number(digits[digits.length - 1] || 0);
 };

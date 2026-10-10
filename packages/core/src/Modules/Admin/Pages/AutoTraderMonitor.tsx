@@ -1,36 +1,10 @@
-import { useEffect } from 'react';
-
 import { observer } from '@deriv/stores';
 import { useAdminStore } from '../Stores/admin-store-context';
-import { strategyExecutionEngine } from '../Services/strategy-execution';
 
 import './auto-trader-monitor.scss';
 
 const AutoTraderMonitor = observer(() => {
     const adminStore = useAdminStore();
-
-    useEffect(() => {
-        // Attach WebSocket to strategy engine (will be done when API is configured)
-        // strategyExecutionEngine.attachWebSocket(ws);
-    }, []);
-
-    const handleStartStop = () => {
-        if (!adminStore.isRunning) {
-            // Start trading
-            adminStore.setRunning(true);
-
-            // Start tick stream for active strategies
-            const activeStrategies = adminStore.strategies.filter(s => s.isActive);
-            if (activeStrategies.length > 0) {
-                const market = activeStrategies[0].market;
-                strategyExecutionEngine.startTickStream(market);
-            }
-        } else {
-            // Stop trading
-            adminStore.setRunning(false);
-            strategyExecutionEngine.stopTickStream();
-        }
-    };
 
     const formatTimestamp = (timestamp: number) => {
         return new Date(timestamp).toLocaleTimeString();
@@ -41,21 +15,26 @@ const AutoTraderMonitor = observer(() => {
             <div className='auto-trader-monitor__header'>
                 <h2 className='auto-trader-monitor__title'>Auto-Trader Monitor</h2>
                 <button
-                    onClick={handleStartStop}
-                    className={`auto-trader-monitor__toggle ${adminStore.isRunning ? 'running' : ''}`}
+                    type='button'
+                    disabled
+                    className='auto-trader-monitor__toggle'
                     style={{
                         padding: '0.75rem 1.5rem',
-                        background: adminStore.isRunning ? '#ff444f' : '#00a792',
+                        background: 'var(--general-disabled, #999999)',
                         color: '#ffffff',
                         border: 'none',
                         borderRadius: '4px',
-                        cursor: 'pointer',
+                        cursor: 'not-allowed',
                         fontSize: '0.875rem',
                         fontWeight: 600,
                     }}
                 >
-                    {adminStore.isRunning ? '⏹ Stop Trading' : '▶ Start Trading'}
+                    Trading unavailable
                 </button>
+            </div>
+
+            <div className='admin-card' role='status'>
+                Trading is disabled until the authorized WebSocket connection and live trade safeguards are implemented.
             </div>
 
             <div className='admin-grid admin-grid--4'>

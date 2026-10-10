@@ -4,17 +4,20 @@
  */
 
 import React from 'react';
+
 import { useWS } from '@deriv/shared';
+
 import { lastDigitFromQuote } from './digit-scan';
-import { buildMarkovMatrix, getTopPredictions, getCategoryProbability } from './markov-probabilities';
+import { buildMarkovMatrix, getCategoryProbability, getTopPredictions } from './markov-probabilities';
 
 type TTickHistoryResponse = {
     history?: { prices?: Array<string | number> };
+    pip_size?: number;
     error?: { message?: string };
 };
 
 type TTickStreamResponse = {
-    tick?: { quote?: string | number };
+    tick?: { quote?: string | number; pip_size?: number };
 };
 
 export type TSampleSize = 100 | 500 | 1000 | 5000;
@@ -76,6 +79,7 @@ const emptyScan = (): TAIDigitScan => ({
 const useAIDigitScan = (symbol: string, sampleSize: TSampleSize = 1000) => {
     const WS = useWS();
     const [quotes, setQuotes] = React.useState<number[]>([]);
+    const [quotePrecision, setQuotePrecision] = React.useState<number | undefined>(undefined);
     const [is_loading, setIsLoading] = React.useState(true);
     const [error, setError] = React.useState('');
     const [connection_status, setConnectionStatus] = React.useState<'connected' | 'disconnected' | 'connecting'>(
@@ -95,6 +99,7 @@ const useAIDigitScan = (symbol: string, sampleSize: TSampleSize = 1000) => {
             setConnectionStatus('connecting');
             setError('');
             setQuotes([]);
+            setQuotePrecision(undefined);
 
             try {
                 const requestHistory = WS.send || WS.getTicksHistory;
@@ -111,8 +116,15 @@ const useAIDigitScan = (symbol: string, sampleSize: TSampleSize = 1000) => {
                     setError(history.error.message);
                     setConnectionStatus('disconnected');
                 } else {
-                    const prices = (history?.history?.prices || []).map(price => Number(price));
+                    const rawPrices = history?.history?.prices || [];
+                    const inferredPrecision = rawPrices.reduce((max, price) => {
+                        const decimalPlaces = String(price).split('.')[1]?.length || 0;
+                        return Math.max(max, decimalPlaces);
+                    }, 0);
+                    const precision = typeof history?.pip_size === 'number' ? history.pip_size : inferredPrecision;
+                    const prices = rawPrices.map(price => Number(price));
                     setQuotes(prices);
+                    setQuotePrecision(precision);
                     setConnectionStatus('connected');
                 }
             } catch (err) {
@@ -128,6 +140,7 @@ const useAIDigitScan = (symbol: string, sampleSize: TSampleSize = 1000) => {
             const subscription = WS.subscribeTicks(symbol, (response: TTickStreamResponse) => {
                 if (!is_mounted || response?.tick?.quote == null) return;
                 const quote = Number(response.tick.quote);
+                if (Number.isInteger(response.tick.pip_size)) setQuotePrecision(response.tick.pip_size);
                 setQuotes(previous => {
                     const newQuotes = [...previous, quote];
                     // Keep rolling buffer at sampleSize
@@ -148,7 +161,7 @@ const useAIDigitScan = (symbol: string, sampleSize: TSampleSize = 1000) => {
     const scan = React.useMemo(() => {
         if (quotes.length === 0) return emptyScan();
 
-        const digits = quotes.map(lastDigitFromQuote);
+        const digits = quotes.map(quote => lastDigitFromQuote(quote, quotePrecision));
         const counts = Array.from({ length: 10 }, () => 0);
         digits.forEach(digit => {
             counts[digit] += 1;
@@ -236,10 +249,12 @@ const useAIDigitScan = (symbol: string, sampleSize: TSampleSize = 1000) => {
             overProbability,
             underProbability,
         };
-    }, [quotes]);
+    }, [quotes, quotePrecision]);
 
     return {
         scan,
+        quotes,
+        quote_precision: quotePrecision,
         is_loading,
         error,
         connection_status,

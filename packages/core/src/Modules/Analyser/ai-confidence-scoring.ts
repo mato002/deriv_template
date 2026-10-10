@@ -71,163 +71,19 @@ export const calculateTrendMomentum = (counts: number[], recentCounts: number[])
 };
 
 /**
- * Calculate AI confidence score combining multiple factors
- * @param scan - AI digit scan data
- * @returns Trade signal with confidence score
+ * The current frequency and transition statistics are descriptive, not a
+ * validated prediction. Keep the legacy analyser's trade action disabled until
+ * an out-of-sample evaluation supports a signal.
  */
-export const calculateAIConfidence = (scan: TAIDigitScan): TTradeSignal => {
-    const {
-        evenProbability,
-        oddProbability,
-        overProbability,
-        underProbability,
-        even_streak,
-        odd_streak,
-        over_streak,
-        under_streak,
-        topPredictions,
-    } = scan;
-
-    // Calculate streak exhaustion
-    const evenExhaustion = calculateStreakExhaustion(even_streak, evenProbability);
-    const oddExhaustion = calculateStreakExhaustion(odd_streak, oddProbability);
-    const overExhaustion = calculateStreakExhaustion(over_streak, overProbability);
-    const underExhaustion = calculateStreakExhaustion(under_streak, underProbability);
-
-    // Base scores from Markov probabilities
-    const evenScore = evenProbability * 100;
-    const oddScore = oddProbability * 100;
-    const overScore = overProbability * 100;
-    const underScore = underProbability * 100;
-
-    // Adjust scores based on streak exhaustion
-    let adjustedEvenScore = evenScore;
-    let adjustedOddScore = oddScore;
-    let adjustedOverScore = overScore;
-    let adjustedUnderScore = underScore;
-
-    if (evenExhaustion.isExhausted) {
-        adjustedEvenScore -= evenExhaustion.exhaustionProbability * 30;
-        adjustedOddScore += evenExhaustion.exhaustionProbability * 30;
-    }
-
-    if (oddExhaustion.isExhausted) {
-        adjustedOddScore -= oddExhaustion.exhaustionProbability * 30;
-        adjustedEvenScore += oddExhaustion.exhaustionProbability * 30;
-    }
-
-    if (overExhaustion.isExhausted) {
-        adjustedOverScore -= overExhaustion.exhaustionProbability * 30;
-        adjustedUnderScore += overExhaustion.exhaustionProbability * 30;
-    }
-
-    if (underExhaustion.isExhausted) {
-        adjustedUnderScore -= underExhaustion.exhaustionProbability * 30;
-        adjustedOverScore += underExhaustion.exhaustionProbability * 30;
-    }
-
-    // Boost score if top prediction has high confidence
-    if (topPredictions.length > 0 && topPredictions[0].confidence === 'high') {
-        const topDigit = topPredictions[0].digit;
-        if (topDigit % 2 === 0) {
-            adjustedEvenScore += 15;
-        } else {
-            adjustedOddScore += 15;
-        }
-        if (topDigit > 4) {
-            adjustedOverScore += 15;
-        } else {
-            adjustedUnderScore += 15;
-        }
-    }
-
-    // Determine the strongest bias
-    const scores = {
-        even: adjustedEvenScore,
-        odd: adjustedOddScore,
-        over: adjustedOverScore,
-        under: adjustedUnderScore,
-    };
-
-    const maxScore = Math.max(...Object.values(scores));
-    const minScore = Math.min(...Object.values(scores));
-    const bestBias = (Object.keys(scores).find(key => scores[key as keyof typeof scores] === maxScore) || 'neutral') as
-        | 'even'
-        | 'odd'
-        | 'over'
-        | 'under'
-        | 'neutral';
-
-    // Calculate final confidence score
-    let finalScore = maxScore;
-    const scoreRange = maxScore - minScore;
-
-    // Reduce confidence if scores are too close (high noise)
-    if (scoreRange < 20) {
-        finalScore = 50 + (scoreRange / 20) * 25;
-    }
-
-    // Ensure score is within bounds
-    finalScore = Math.max(0, Math.min(100, finalScore));
-
-    // Determine confidence level
-    let confidence: 'high' | 'medium' | 'low';
-    if (finalScore >= 75) {
-        confidence = 'high';
-    } else if (finalScore >= 50) {
-        confidence = 'medium';
-    } else {
-        confidence = 'low';
-    }
-
-    // Generate recommendation
-    let recommendation = '';
-    let contractType = '';
-    let duration = '';
-
-    if (confidence === 'high') {
-        if (bestBias === 'even') {
-            recommendation = `HIGH BIAS: EVEN (${finalScore.toFixed(0)}% confidence)`;
-            contractType = 'DIGITEVEN';
-            duration = '1 Tick';
-        } else if (bestBias === 'odd') {
-            recommendation = `HIGH BIAS: ODD (${finalScore.toFixed(0)}% confidence)`;
-            contractType = 'DIGITODD';
-            duration = '1 Tick';
-        } else if (bestBias === 'over') {
-            recommendation = `HIGH BIAS: OVER 4 (${finalScore.toFixed(0)}% confidence)`;
-            contractType = 'DIGITOVER';
-            duration = '1 Tick';
-        } else if (bestBias === 'under') {
-            recommendation = `HIGH BIAS: UNDER 5 (${finalScore.toFixed(0)}% confidence)`;
-            contractType = 'DIGITUNDER';
-            duration = '1 Tick';
-        }
-    } else if (confidence === 'medium') {
-        recommendation = `MODERATE PATTERN: ${bestBias.toUpperCase()} (${finalScore.toFixed(0)}% confidence)`;
-        contractType =
-            bestBias === 'even'
-                ? 'DIGITEVEN'
-                : bestBias === 'odd'
-                  ? 'DIGITODD'
-                  : bestBias === 'over'
-                    ? 'DIGITOVER'
-                    : 'DIGITUNDER';
-        duration = '1 Tick';
-    } else {
-        recommendation = 'NEUTRAL / HIGH NOISE MARKET - Wait for clearer signal';
-        contractType = 'NONE';
-        duration = 'N/A';
-    }
-
+export const calculateAIConfidence = (_scan: TAIDigitScan): TTradeSignal => {
     return {
-        score: finalScore,
-        bias: bestBias,
-        confidence,
-        recommendation,
-        contractType,
-        duration,
-        strength: finalScore / 100,
+        score: 0,
+        bias: 'neutral',
+        confidence: 'low',
+        recommendation: 'No validated signal — historical patterns are being evaluated out of sample.',
+        contractType: 'NONE',
+        duration: 'N/A',
+        strength: 0,
     };
 };
 

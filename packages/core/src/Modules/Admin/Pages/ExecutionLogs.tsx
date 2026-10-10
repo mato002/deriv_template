@@ -23,33 +23,6 @@ const ExecutionLogs = observer(() => {
         const savedLogs = localStorage.getItem('admin_execution_logs');
         if (savedLogs) {
             setLogs(JSON.parse(savedLogs));
-        } else {
-            // Add some sample logs
-            const sampleLogs: LogEntry[] = [
-                {
-                    id: '1',
-                    timestamp: Date.now() - 3600000,
-                    level: 'info',
-                    category: 'System',
-                    message: 'Admin Panel initialized',
-                },
-                {
-                    id: '2',
-                    timestamp: Date.now() - 3000000,
-                    level: 'success',
-                    category: 'Strategy',
-                    message: 'Strategy "Sample Strategy" loaded successfully',
-                },
-                {
-                    id: '3',
-                    timestamp: Date.now() - 2400000,
-                    level: 'warning',
-                    category: 'WebSocket',
-                    message: 'WebSocket connection unstable, retrying...',
-                },
-            ];
-            setLogs(sampleLogs);
-            localStorage.setItem('admin_execution_logs', JSON.stringify(sampleLogs));
         }
     }, []);
 

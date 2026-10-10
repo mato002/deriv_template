@@ -22,6 +22,7 @@ export const routes = {
 
     // Admin routes
     admin: '/admin',
+    admin_analysis: '/admin/analysis',
     admin_strategies: '/admin/strategies',
     admin_auto_trader: '/admin/auto-trader',
     admin_logs: '/admin/logs',

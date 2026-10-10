@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 
 import { observer } from '@deriv/stores';
 import { useAdminStore } from '../Stores/admin-store-context';
@@ -35,13 +36,22 @@ interface PartialStrategy {
 
 const StrategyBuilder = observer(() => {
     const adminStore = useAdminStore();
-    const [currentStrategy, setCurrentStrategy] = useState<PartialStrategy>({
+    const { search } = useLocation();
+    const strategyParams = new URLSearchParams(search);
+    const requestedCondition = strategyParams.get('condition');
+    const initialCondition = ['over', 'under', 'matches', 'differs'].includes(requestedCondition || '')
+        ? (requestedCondition as Strategy['entryRules']['digitCondition'])
+        : 'over';
+    const requestedDigit = Number(strategyParams.get('digit'));
+    const initialDigit =
+        Number.isInteger(requestedDigit) && requestedDigit >= 0 && requestedDigit <= 9 ? requestedDigit : 3;
+    const [currentStrategy, setCurrentStrategy] = useState<PartialStrategy>(() => ({
         name: '',
-        market: 'R_100',
+        market: strategyParams.get('market') || 'R_100',
         entryRules: {
             consecutiveTicks: 2,
-            digitCondition: 'over',
-            digitValue: 3,
+            digitCondition: initialCondition,
+            digitValue: initialDigit,
             digitPercentage: 50,
         },
         exitRules: {
@@ -51,10 +61,15 @@ const StrategyBuilder = observer(() => {
             martingaleFactor: 1,
         },
         isActive: false,
-    });
+    }));
     const [isEditing, setIsEditing] = useState(false);
 
     const markets = [
+        { value: '1HZ10V', label: 'Volatility 10 (1s)' },
+        { value: '1HZ25V', label: 'Volatility 25 (1s)' },
+        { value: '1HZ50V', label: 'Volatility 50 (1s)' },
+        { value: '1HZ75V', label: 'Volatility 75 (1s)' },
+        { value: '1HZ100V', label: 'Volatility 100 (1s)' },
         { value: 'R_100', label: 'Volatility 100 (1s) Index' },
         { value: 'R_10', label: 'Volatility 10 (1s) Index' },
         { value: 'R_25', label: 'Volatility 25 (1s) Index' },

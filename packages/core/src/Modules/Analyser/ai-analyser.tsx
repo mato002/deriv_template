@@ -185,7 +185,7 @@ const AIAnalyser = observer(() => {
                             <Localize i18n_default_text='AI Digit Analyser' />
                         </h1>
                         <p className='platform-dashboard__subtitle'>
-                            <Localize i18n_default_text='Real-time predictive intelligence with Markov Chain probabilities and anomaly detection' />
+                            <Localize i18n_default_text='Live tick statistics and historical pattern checks; signals are not validated predictions' />
                         </p>
                     </div>
                 </div>
@@ -246,7 +246,7 @@ const AIAnalyser = observer(() => {
                             <section className='dt-analyser__card'>
                                 <div className='dt-analyser__card-head'>
                                     <h2 className='dt-analyser__heading'>
-                                        <Localize i18n_default_text='AI Signal Meter' />
+                                        <Localize i18n_default_text='Validation Status' />
                                     </h2>
                                     <span className={`dt-analyser__badge dt-analyser__badge--${aiSignal.confidence}`}>
                                         {aiSignal.confidence}

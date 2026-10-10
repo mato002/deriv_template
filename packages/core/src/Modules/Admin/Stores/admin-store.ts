@@ -80,6 +80,8 @@ export class AdminStore {
         this.loadStrategies();
         this.loadTradeLogs();
         this.loadStats();
+        this.updateActiveStrategiesCount();
+        this.updateStats();
     }
 
     loadStrategies() {
