@@ -178,11 +178,16 @@ export default BinarySocketGeneral;
 const ResponseHandlers = (() => {
     const balanceActiveAccount = response => {
         if (!response.error) {
-            const balance = response.balance?.balance || response.balance;
+            const balance_data = response.balance;
+            const balance =
+                balance_data && typeof balance_data === 'object' && 'balance' in balance_data
+                    ? balance_data.balance
+                    : balance_data;
             if (balance !== undefined && balance !== null && balance !== '') {
                 BinarySocketGeneral.setBalanceActiveAccount({
                     balance,
-                    loginid: client_store?.loginid,
+                    loginid: balance_data?.loginid || client_store?.loginid,
+                    currency: balance_data?.currency,
                 });
             }
         }

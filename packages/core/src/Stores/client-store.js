@@ -487,11 +487,24 @@ export default class ClientStore extends BaseStore {
             return;
         }
 
-        if (this.current_account && obj_balance.loginid === this.current_account.loginid) {
-            this.current_account.balance = obj_balance.balance;
+        const active_loginid = obj_balance.loginid || this.loginid;
+        if (active_loginid && active_loginid === this.loginid) {
+            // Account switching updates loginid before the new balance arrives.
+            // Replace the stale account identity when that first balance comes in.
+            if (!this.current_account || this.current_account.loginid !== active_loginid) {
+                this.current_account = {
+                    ...(this.current_account || {}),
+                    loginid: active_loginid,
+                    balance: obj_balance.balance,
+                    ...(obj_balance.currency ? { currency: obj_balance.currency } : {}),
+                };
+            } else {
+                this.current_account.balance = obj_balance.balance;
+                if (obj_balance.currency) this.current_account.currency = obj_balance.currency;
+            }
 
             if (this.is_virtual) {
-                this.root_store.notifications.resetVirtualBalanceNotification(this.current_account.loginid);
+                this.root_store.notifications.resetVirtualBalanceNotification(active_loginid);
             }
 
             // Update localStorage
