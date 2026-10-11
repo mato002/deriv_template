@@ -55,6 +55,14 @@ export type TBotStats = {
 };
 
 export type TRunSpeed = 'slow' | 'normal' | 'fast';
+export type TRunMode = 'paper' | 'live';
+
+export type TBotRiskLimits = {
+    max_stake: number;
+    max_session_loss: number;
+    max_trades: number;
+    max_consecutive_losses: number;
+};
 
 export type TTick = {
     epoch: number;

@@ -1,8 +1,9 @@
 import { action, makeObservable, observable } from 'mobx';
 import * as Blockly from 'blockly';
 
-import { TBotStats, TBotTransaction, TJournalEntry, TRunSpeed } from '../Types';
+import { TBotRiskLimits, TBotStats, TBotTransaction, TJournalEntry, TRunMode, TRunSpeed } from '../Types';
 import { BotEngine } from '../Engine/bot-engine';
+import { setDerivSymbolCatalog } from '../Constants';
 
 const emptyStats = (): TBotStats => ({
     total_stake: 0,
@@ -13,11 +14,38 @@ const emptyStats = (): TBotStats => ({
     profit: 0,
 });
 
+const STORAGE_KEY_PREFIX = 'deriv_bot_v1';
+
+const readStoredList = <T>(key: string): T[] => {
+    try {
+        const value = localStorage.getItem(key);
+        const parsed = value ? JSON.parse(value) : [];
+        return Array.isArray(parsed) ? parsed : [];
+    } catch {
+        return [];
+    }
+};
+
+const persistList = <T>(key: string, value: T[]) => {
+    try {
+        localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+        // Keep the in-memory journal available when storage is disabled or full.
+    }
+};
+
 export class BotStore {
     is_running = false;
     is_drawer_open = true;
     active_tab: 'summary' | 'transactions' | 'journal' = 'summary';
     speed: TRunSpeed = 'slow';
+    run_mode: TRunMode = 'paper';
+    risk_limits: TBotRiskLimits = {
+        max_stake: 1,
+        max_session_loss: 10,
+        max_trades: 20,
+        max_consecutive_losses: 5,
+    };
     stats: TBotStats = emptyStats();
     transactions: TBotTransaction[] = [];
     journal: TJournalEntry[] = [];
@@ -26,6 +54,7 @@ export class BotStore {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     WS: Record<string, any> | null = null;
     currency = 'USD';
+    storage_account_id = 'guest';
     run_error = '';
 
     constructor() {
@@ -34,6 +63,8 @@ export class BotStore {
             is_drawer_open: observable,
             active_tab: observable,
             speed: observable,
+            run_mode: observable,
+            risk_limits: observable,
             stats: observable,
             transactions: observable,
             journal: observable,
@@ -41,6 +72,8 @@ export class BotStore {
             attachSocket: action.bound,
             setWorkspace: action.bound,
             setSpeed: action.bound,
+            setRunMode: action.bound,
+            setRiskLimit: action.bound,
             setTab: action.bound,
             toggleDrawer: action.bound,
             setStats: action.bound,
@@ -56,9 +89,37 @@ export class BotStore {
     }
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    attachSocket(WS: Record<string, any>, currency: string) {
+    attachSocket(WS: Record<string, any>, currency: string, account_id = 'guest') {
         this.WS = WS;
         this.currency = currency;
+        const activeSymbolsSocket = typeof WS.activeSymbols === 'function' ? WS : WS.authorized;
+        const activeSymbolsApi = activeSymbolsSocket?.activeSymbols;
+        if (typeof activeSymbolsApi === 'function') {
+            activeSymbolsApi
+                .call(activeSymbolsSocket, 'brief')
+                .then(
+                    (response: {
+                        active_symbols?: Array<{
+                            symbol: string;
+                            display_name?: string;
+                            market?: string;
+                            submarket?: string;
+                        }>;
+                    }) => {
+                        if (Array.isArray(response?.active_symbols)) setDerivSymbolCatalog(response.active_symbols);
+                    }
+                )
+                .catch(() => undefined);
+        }
+        if (account_id !== this.storage_account_id) {
+            this.storage_account_id = account_id;
+            const scope = encodeURIComponent(account_id || 'guest');
+            this.journal = readStoredList<TJournalEntry>(`${STORAGE_KEY_PREFIX}_${scope}_journal`).slice(0, 300);
+            this.transactions = readStoredList<TBotTransaction>(`${STORAGE_KEY_PREFIX}_${scope}_transactions`).slice(
+                0,
+                200
+            );
+        }
     }
 
     setWorkspace(workspace: Blockly.WorkspaceSvg | null) {
@@ -68,6 +129,17 @@ export class BotStore {
     setSpeed(speed: TRunSpeed) {
         this.speed = speed;
         this.engine?.setSpeed(speed);
+    }
+
+    setRunMode(mode: TRunMode) {
+        if (this.is_running) return;
+        this.run_mode = mode;
+    }
+
+    setRiskLimit(key: keyof TBotRiskLimits, value: number) {
+        if (this.is_running || !Number.isFinite(value) || value < 0) return;
+        const normalized_value = key === 'max_trades' || key === 'max_consecutive_losses' ? Math.floor(value) : value;
+        this.risk_limits = { ...this.risk_limits, [key]: normalized_value };
     }
 
     setTab(tab: BotStore['active_tab']) {
@@ -85,14 +157,23 @@ export class BotStore {
 
     addJournal(entry: TJournalEntry) {
         this.journal = [entry, ...this.journal].slice(0, 300);
+        persistList(`${STORAGE_KEY_PREFIX}_${encodeURIComponent(this.storage_account_id)}_journal`, this.journal);
     }
 
     addTransaction(tx: TBotTransaction) {
         this.transactions = [tx, ...this.transactions].slice(0, 200);
+        persistList(
+            `${STORAGE_KEY_PREFIX}_${encodeURIComponent(this.storage_account_id)}_transactions`,
+            this.transactions
+        );
     }
 
     updateTransaction(id: string, patch: Partial<TBotTransaction>) {
         this.transactions = this.transactions.map(tx => (tx.id === id ? { ...tx, ...patch } : tx));
+        persistList(
+            `${STORAGE_KEY_PREFIX}_${encodeURIComponent(this.storage_account_id)}_transactions`,
+            this.transactions
+        );
     }
 
     resetSession() {
@@ -100,6 +181,13 @@ export class BotStore {
         this.stats = emptyStats();
         this.transactions = [];
         this.journal = [];
+        try {
+            const scope = encodeURIComponent(this.storage_account_id);
+            localStorage.removeItem(`${STORAGE_KEY_PREFIX}_${scope}_journal`);
+            localStorage.removeItem(`${STORAGE_KEY_PREFIX}_${scope}_transactions`);
+        } catch {
+            // Storage is optional; the in-memory session has still been reset.
+        }
         this.run_error = '';
         this.engine?.resetStats();
     }
@@ -131,7 +219,12 @@ export class BotStore {
                 onTransaction: tx => this.addTransaction(tx),
                 onTransactionUpdate: (id, patch) => this.updateTransaction(id, patch),
             },
-            this.currency
+            this.currency,
+            this.run_mode,
+            this.risk_limits,
+            this.run_mode === 'live'
+                ? this.transactions.find(tx => tx.status === 'open' && tx.contract_id) || null
+                : null
         );
         this.engine.setSpeed(this.speed);
         this.setRunning(true);
@@ -146,7 +239,6 @@ export class BotStore {
 
     stop() {
         this.engine?.stop();
-        this.setRunning(false);
     }
 }
 

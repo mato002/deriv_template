@@ -21,8 +21,8 @@ const BotBuilder = observer(() => {
     const [workspace, setWorkspace] = React.useState<Blockly.WorkspaceSvg | null>(null);
 
     React.useEffect(() => {
-        bot.attachSocket(WS, client.currency || 'USD');
-    }, [WS, client.currency, bot]);
+        bot.attachSocket(WS, client.currency || 'USD', client.loginid || 'guest');
+    }, [WS, client.currency, client.loginid, bot]);
 
     React.useEffect(() => {
         return () => {

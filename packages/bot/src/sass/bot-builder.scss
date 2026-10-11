@@ -420,7 +420,6 @@
         }
     }
 }
-
 .bot-control-bar {
     display: flex;
     align-items: center;
@@ -530,3 +529,87 @@ html.dark .bot-control-bar {
 html.dark .bot-workspace .blocklyToolboxDiv {
     background: #151e27;
 }
+
+/* stylelint-disable no-duplicate-selectors -- Appended run-panel styles are kept together by feature. */
+.run-panel {
+    &__safety {
+        padding: 1rem;
+        border: 1px solid var(--color-surface-border, #e6e9eb);
+        border-radius: 0.8rem;
+        background: var(--color-surface-section, #f5f7fa);
+        display: flex;
+        flex-direction: column;
+        gap: 0.8rem;
+        font-size: 1.1rem;
+
+        p,
+        small {
+            margin: 0;
+            color: var(--color-text-secondary);
+            line-height: 1.4;
+        }
+    }
+
+    &__mode-row,
+    &__mode-row > div {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.6rem;
+    }
+
+    &__mode-row button,
+    &__export {
+        min-height: 3.2rem;
+        border: 1px solid var(--color-surface-border, #e6e9eb);
+        border-radius: 0.6rem;
+        padding: 0.4rem 0.8rem;
+        background: var(--color-surface-primary, #fff);
+        color: var(--color-text-primary);
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    &__mode-row button.is-selected {
+        background: var(--color-interactive-primary, #00e5c0);
+        border-color: var(--color-interactive-primary, #00e5c0);
+        color: #0e1720;
+    }
+
+    &__limits {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.8rem;
+
+        label {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            color: var(--color-text-secondary);
+        }
+
+        input {
+            width: 100%;
+            min-height: 3.2rem;
+            border: 1px solid var(--color-surface-border, #e6e9eb);
+            border-radius: 0.6rem;
+            padding: 0.4rem 0.8rem;
+            background: var(--color-surface-primary, #fff);
+            color: var(--color-text-primary);
+        }
+    }
+
+    &__table-section,
+    &__journal-section {
+        display: flex;
+        flex-direction: column;
+        gap: 0.8rem;
+        min-height: 0;
+        flex: 1;
+    }
+
+    &__export {
+        align-self: flex-end;
+    }
+}
+/* stylelint-enable no-duplicate-selectors */

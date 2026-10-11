@@ -3,6 +3,18 @@ export type TSymbolOption = { text: string; value: string };
 export type TSubmarket = { name: string; value: string; symbols: TSymbolOption[] };
 
 export type TMarket = { name: string; value: string; submarkets: TSubmarket[] };
+export type TDerivSymbol = {
+    symbol: string;
+    display_name?: string;
+    market?: string;
+    submarket?: string;
+};
+
+let deriv_symbol_catalog: TDerivSymbol[] | null = null;
+
+export const setDerivSymbolCatalog = (symbols: TDerivSymbol[]) => {
+    deriv_symbol_catalog = symbols;
+};
 
 export const MARKETS: TMarket[] = [
     {
@@ -191,6 +203,12 @@ export const getSubmarkets = (market: string) =>
     MARKETS.find(m => m.value === market)?.submarkets ?? MARKETS[0].submarkets;
 
 export const getSymbols = (market: string, submarket: string) => {
+    if (deriv_symbol_catalog) {
+        const available = deriv_symbol_catalog
+            .filter(symbol => symbol.market === market && symbol.submarket === submarket)
+            .map(symbol => ({ text: symbol.display_name || symbol.symbol, value: symbol.symbol }));
+        return available.length > 0 ? available : [{ text: 'No active symbols', value: '__none__' }];
+    }
     const group = MARKETS.find(m => m.value === market) ?? MARKETS[0];
     return group.submarkets.find(s => s.value === submarket)?.symbols ?? group.submarkets[0].symbols;
 };

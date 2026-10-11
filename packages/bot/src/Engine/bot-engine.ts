@@ -5,7 +5,18 @@ import {
     lastDigitFromQuote,
     tickDirection,
 } from './evaluator';
-import { TBlockLike, TBotStats, TBotTransaction, TJournalEntry, TRunSpeed, TTick, TTradeOptions } from '../Types';
+import {
+    TBlockLike,
+    TBotRiskLimits,
+    TBotStats,
+    TBotTransaction,
+    TDurationUnit,
+    TJournalEntry,
+    TRunMode,
+    TRunSpeed,
+    TTick,
+    TTradeOptions,
+} from '../Types';
 import { SPEED_DELAY_MS } from '../Constants';
 
 type TWorkspaceLike = {
@@ -20,6 +31,7 @@ type TEngineCallbacks = {
 };
 
 const BARRIER_CONTRACTS = ['DIGITMATCH', 'DIGITDIFF', 'DIGITOVER', 'DIGITUNDER'];
+const DURATION_SECONDS: Record<TDurationUnit, number> = { t: 1, s: 1, m: 60, h: 3600, d: 86400 };
 
 /** The trading API rejects `symbol` on proposal. The market belongs in `underlying_symbol`. */
 export const buildProposalPayload = (options: TTradeOptions, contract_type: string, fallback_currency = 'USD') => {
@@ -35,7 +47,7 @@ export const buildProposalPayload = (options: TTradeOptions, contract_type: stri
     };
 
     if (options.barrier && BARRIER_CONTRACTS.includes(contract_type)) {
-        payload.barrier = Number(options.barrier);
+        payload.barrier = options.barrier;
     }
 
     return payload;
@@ -105,19 +117,36 @@ export class BotEngine {
     private tickWaiters: Array<() => void> = [];
     private unsubscribeTicks: (() => void) | null = null;
     private unsubscribeContract: (() => void) | null = null;
+    private reconnectHandler: (() => void) | null = null;
     private current_symbol = '';
     private open_contract_id: number | null = null;
     private open_tx_id: string | null = null;
+    private paper_contract_open = false;
     private virtual_mode = false;
     private stats = emptyStats();
     private speed: TRunSpeed = 'slow';
     private currency = 'USD';
+    private mode: TRunMode;
+    private risk_limits: TBotRiskLimits;
+    private consecutive_losses = 0;
+    private resume_trade: TBotTransaction | null;
+    private available_contract_types: Set<string> | null = null;
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    constructor(WS: Record<string, any>, callbacks: TEngineCallbacks, currency = 'USD') {
+    constructor(
+        WS: Record<string, any>,
+        callbacks: TEngineCallbacks,
+        currency = 'USD',
+        mode: TRunMode = 'paper',
+        risk_limits: TBotRiskLimits = { max_stake: 1, max_session_loss: 10, max_trades: 20, max_consecutive_losses: 5 },
+        resume_trade: TBotTransaction | null = null
+    ) {
         this.WS = WS;
         this.callbacks = callbacks;
         this.currency = currency;
+        this.mode = mode;
+        this.risk_limits = risk_limits;
+        this.resume_trade = resume_trade;
     }
 
     setSpeed(speed: TRunSpeed) {
@@ -139,14 +168,18 @@ export class BotEngine {
 
     stop() {
         this.running = false;
-        this.log('info', 'Bot stopped');
-        this.cleanupSubscriptions();
+        this.log('info', 'Bot stopped; any open contract will continue to be monitored');
+        this.cleanupTickSubscription();
     }
 
     async run(workspace: TWorkspaceLike) {
         if (this.running) return;
         this.running = true;
-        this.virtual_mode = false;
+        this.virtual_mode = this.mode === 'paper';
+        this.stats = emptyStats();
+        this.consecutive_losses = 0;
+        this.available_contract_types = null;
+        this.callbacks.onStats({ ...this.stats });
 
         const tops = workspace.getTopBlocks(false);
         const trade_block = tops.find(block => block.type === 'trade_definition') ?? null;
@@ -155,16 +188,47 @@ export class BotEngine {
         const restart_block = tops.find(block => block.type === 'restart_conditions') ?? null;
 
         const options = extractTradeOptions(trade_block, this.currency);
+        options.currency = this.currency || options.currency;
         const restart = extractRestartPolicy(restart_block);
+
+        if (!Number.isFinite(options.amount) || options.amount <= 0) {
+            this.running = false;
+            throw new Error('Stake must be greater than zero.');
+        }
+        if (!Number.isFinite(options.duration) || options.duration <= 0) {
+            this.running = false;
+            throw new Error('Contract duration must be greater than zero.');
+        }
 
         this.log(
             'info',
-            `Starting bot on ${options.symbol} (${options.duration}${options.duration_unit}, stake ${options.amount})`
+            `Starting ${this.mode === 'paper' ? 'paper' : 'LIVE'} bot on ${options.symbol} (${options.duration}${options.duration_unit}, stake ${options.amount})`
         );
 
+        if (this.risk_limits.max_stake > 0 && options.amount > this.risk_limits.max_stake) {
+            this.running = false;
+            throw new Error(
+                `Configured stake ${options.amount} exceeds the stake limit ${this.risk_limits.max_stake}.`
+            );
+        }
+
         try {
+            await this.validateMarketSelection(options.symbol);
             await this.subscribeTicks(options.symbol);
             if (!this.ticks.length) await this.waitForTick();
+
+            if (this.mode === 'live' && this.resume_trade?.contract_id) {
+                await this.confirmContractIsOpen(this.resume_trade.contract_id);
+                this.open_contract_id = this.resume_trade.contract_id;
+                this.open_tx_id = this.resume_trade.id;
+                this.stats.number_of_runs = 1;
+                this.stats.total_stake = this.resume_trade.buy_price;
+                this.callbacks.onStats({ ...this.stats });
+                this.log('info', `Resuming monitoring contract ${this.resume_trade.contract_id}`);
+                this.subscribeOpenContract(this.resume_trade.contract_id);
+                await this.waitUntilSold(options, null);
+                this.resume_trade = null;
+            }
 
             while (this.running) {
                 if (restart.max_trades && this.stats.number_of_runs >= restart.max_trades) {
@@ -173,6 +237,21 @@ export class BotEngine {
                 }
                 if (restart.max_loss && this.stats.profit <= -Math.abs(restart.max_loss)) {
                     this.log('info', 'Max loss reached');
+                    break;
+                }
+                if (this.risk_limits.max_trades > 0 && this.stats.number_of_runs >= this.risk_limits.max_trades) {
+                    this.log('info', 'Run trade limit reached');
+                    break;
+                }
+                if (this.risk_limits.max_session_loss > 0 && this.stats.profit <= -this.risk_limits.max_session_loss) {
+                    this.log('info', 'Run loss limit reached');
+                    break;
+                }
+                if (
+                    this.risk_limits.max_consecutive_losses > 0 &&
+                    this.consecutive_losses >= this.risk_limits.max_consecutive_losses
+                ) {
+                    this.log('info', 'Consecutive loss limit reached');
                     break;
                 }
 
@@ -195,7 +274,8 @@ export class BotEngine {
             throw error;
         } finally {
             this.running = false;
-            this.cleanupSubscriptions();
+            this.cleanupTickSubscription();
+            if (!this.open_contract_id) this.cleanupContractSubscription();
             this.log('info', 'Bot finished');
         }
     }
@@ -226,13 +306,13 @@ export class BotEngine {
                 return engine.virtual_mode;
             },
             set virtual_mode(value: boolean) {
-                engine.virtual_mode = value;
+                engine.virtual_mode = engine.mode === 'paper' || value;
             },
             getLastTick: () => this.ticks[this.ticks.length - 1]?.quote ?? 0,
             getLastDigit: () => lastDigitFromQuote(this.ticks[this.ticks.length - 1]?.quote ?? 0),
             getTickDirection: () => tickDirection(this.ticks),
             purchase: async (contract_type: string) => {
-                if (this.open_contract_id) return;
+                if (this.open_contract_id || this.paper_contract_open) return;
                 await this.buyContract(options, contract_type);
             },
             sellAtMarket: async () => {
@@ -249,16 +329,26 @@ export class BotEngine {
     }
 
     private async buyContract(options: TTradeOptions, contract_type: string) {
+        if (this.available_contract_types && !this.available_contract_types.has(contract_type)) {
+            throw new Error(`${contract_type} is not currently available for ${options.symbol} on this Deriv account.`);
+        }
         if (this.virtual_mode) {
-            this.log('notify', `Virtual purchase ${contract_type} skipped`);
-            this.stats.number_of_runs += 1;
-            this.callbacks.onStats({ ...this.stats });
+            this.paper_contract_open = true;
+            try {
+                await this.simulateContract(options, contract_type);
+            } finally {
+                this.paper_contract_open = false;
+            }
             return;
         }
 
         const proposal = await this.requestProposal(options, contract_type);
         if (proposal.error || !proposal.proposal) {
             throw new Error(proposal.error?.message || 'Proposal failed');
+        }
+        if (!this.running) {
+            this.log('info', 'Stop requested before purchase; proposal was not bought');
+            return;
         }
 
         const buySocket = typeof this.WS.authorized?.buy === 'function' ? this.WS.authorized : this.WS;
@@ -294,7 +384,104 @@ export class BotEngine {
         this.subscribeOpenContract(buy.buy.contract_id);
     }
 
+    private async simulateContract(options: TTradeOptions, contract_type: string) {
+        if (this.risk_limits.max_stake > 0 && options.amount > this.risk_limits.max_stake) {
+            throw new Error(
+                `Configured stake ${options.amount} exceeds the stake limit ${this.risk_limits.max_stake}.`
+            );
+        }
+        const proposal = await this.requestProposal(options, contract_type);
+        if (proposal.error || !proposal.proposal)
+            throw new Error(proposal.error?.message || 'Could not price paper trade');
+        const start = this.ticks[this.ticks.length - 1]?.quote ?? Number(proposal.proposal.spot ?? 0);
+        const required_ticks = options.duration_unit === 't' ? Math.max(1, Math.floor(options.duration)) : 1;
+        const start_epoch = this.ticks[this.ticks.length - 1]?.epoch ?? Date.now() / 1000;
+        let end = start;
+        let end_epoch = start_epoch;
+        let elapsed_ticks = 0;
+        while (this.running) {
+            await this.waitForTick();
+            const tick = this.ticks[this.ticks.length - 1];
+            if (tick) {
+                end = tick.quote;
+                end_epoch = tick.epoch;
+                elapsed_ticks += 1;
+                const timeduration = options.duration * DURATION_SECONDS[options.duration_unit];
+                if (
+                    options.duration_unit === 't'
+                        ? elapsed_ticks >= required_ticks
+                        : end_epoch - start_epoch >= timeduration
+                )
+                    break;
+            }
+        }
+        if (!this.running) return;
+
+        const end_digit = lastDigitFromQuote(end);
+        let won: boolean;
+        switch (contract_type) {
+            case 'CALL':
+                won = end > start;
+                break;
+            case 'PUT':
+                won = end < start;
+                break;
+            case 'DIGITMATCH':
+                won = end_digit === Number(options.barrier);
+                break;
+            case 'DIGITDIFF':
+                won = end_digit !== Number(options.barrier);
+                break;
+            case 'DIGITOVER':
+                won = end_digit > Number(options.barrier);
+                break;
+            case 'DIGITUNDER':
+                won = end_digit < Number(options.barrier);
+                break;
+            default:
+                throw new Error(`Paper mode does not yet support ${contract_type}.`);
+        }
+
+        const payout = Number(proposal.proposal.payout);
+        if (!Number.isFinite(payout) || payout <= 0) {
+            throw new Error('Paper trade quote did not include a valid payout.');
+        }
+        const profit = won ? payout - options.amount : -options.amount;
+        const id = `paper-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        this.stats.number_of_runs += 1;
+        this.stats.total_stake += options.amount;
+        this.stats.total_payout += won ? payout : 0;
+        this.stats.profit += profit;
+        if (won) {
+            this.stats.contracts_won += 1;
+            this.consecutive_losses = 0;
+        } else {
+            this.stats.contracts_lost += 1;
+            this.consecutive_losses += 1;
+        }
+        this.callbacks.onStats({ ...this.stats });
+        this.callbacks.onTransaction({
+            id,
+            reference: 'PAPER',
+            trade_type: contract_type,
+            entry_spot: start,
+            exit_spot: end,
+            buy_price: options.amount,
+            payout: won ? payout : 0,
+            profit,
+            status: won ? 'won' : 'lost',
+            time: Date.now(),
+        });
+        this.log(
+            won ? 'success' : 'error',
+            `Paper ${contract_type} ${won ? 'won' : 'lost'} · P/L ${profit.toFixed(2)}`
+        );
+    }
+
     private async requestProposal(options: TTradeOptions, contract_type: string): Promise<TProposalResponse> {
+        if (BARRIER_CONTRACTS.includes(contract_type) && options.barrier === '') {
+            throw new Error(`Set a barrier value before using ${contract_type}.`);
+        }
         const payload = buildProposalPayload(options, contract_type, this.currency);
 
         const requestSocket = typeof this.WS.authorized?.send === 'function' ? this.WS.authorized : this.WS;
@@ -303,6 +490,63 @@ export class BotEngine {
             throw new Error('WebSocket is not ready');
         }
         return send.call(requestSocket, payload);
+    }
+
+    private async validateMarketSelection(symbol: string) {
+        const activeSymbolsSocket = typeof this.WS.activeSymbols === 'function' ? this.WS : this.WS.authorized;
+        const contractsSocket = this.WS.storage?.contractsFor ? this.WS : this.WS.authorized;
+        const activeSymbolsApi = activeSymbolsSocket?.activeSymbols;
+        const contractsForApi = contractsSocket?.storage?.contractsFor;
+        if (typeof activeSymbolsApi !== 'function' || typeof contractsForApi !== 'function') {
+            this.log(
+                'notify',
+                'This connection cannot check the live Deriv market catalogue; proposal validation will decide availability.'
+            );
+            return;
+        }
+
+        const [activeResponse, contractResponse] = await Promise.all([
+            activeSymbolsApi.call(activeSymbolsSocket, 'brief'),
+            contractsForApi.call(contractsSocket.storage, symbol),
+        ]);
+        if (activeResponse?.error)
+            throw new Error(activeResponse.error.message || 'Could not load active Deriv markets.');
+        if (contractResponse?.error) {
+            throw new Error(contractResponse.error.message || `Could not load available contracts for ${symbol}.`);
+        }
+
+        const activeSymbols = activeResponse?.active_symbols;
+        if (Array.isArray(activeSymbols) && !activeSymbols.some(item => item.symbol === symbol)) {
+            throw new Error(`${symbol} is not currently listed as an active Deriv market.`);
+        }
+
+        const contracts = contractResponse?.contracts_for?.available;
+        if (Array.isArray(contracts)) {
+            this.available_contract_types = new Set(
+                contracts.map((contract: { contract_type: string }) => contract.contract_type)
+            );
+            this.log('info', `Loaded ${this.available_contract_types.size} available contract types for ${symbol}`);
+        }
+    }
+
+    private async confirmContractIsOpen(contract_id: number) {
+        const socket = typeof this.WS.authorized?.send === 'function' ? this.WS.authorized : this.WS;
+        if (typeof socket.send !== 'function') {
+            throw new Error('Cannot verify the saved open trade. Check your Deriv portfolio before starting this bot.');
+        }
+        const response = await socket.send({ portfolio: 1 });
+        if (response?.error) {
+            throw new Error(response.error.message || 'Could not verify the saved open trade against your portfolio.');
+        }
+        const openContracts = response?.portfolio?.contracts;
+        if (
+            !Array.isArray(openContracts) ||
+            !openContracts.some((contract: { contract_id: number }) => Number(contract.contract_id) === contract_id)
+        ) {
+            throw new Error(
+                `Saved contract ${contract_id} is not in the current open portfolio. Check Deriv contract history before starting new trades.`
+            );
+        }
     }
 
     private subscribeOpenContract(contract_id: number) {
@@ -317,6 +561,12 @@ export class BotEngine {
         this.unsubscribeContract = () => {
             subscriber?.unsubscribe?.();
         };
+        if (!this.reconnectHandler && typeof this.WS.setOnReconnect === 'function') {
+            this.reconnectHandler = () => {
+                if (this.open_contract_id) this.subscribeOpenContract(this.open_contract_id);
+            };
+            this.WS.setOnReconnect(this.reconnectHandler);
+        }
     }
 
     private handlePoc(response: TPocResponse) {
@@ -333,7 +583,11 @@ export class BotEngine {
             this.stats.profit += profit;
             this.stats.total_payout += Number(poc.payout || 0);
             if (won) this.stats.contracts_won += 1;
-            else this.stats.contracts_lost += 1;
+            if (won) this.consecutive_losses = 0;
+            else {
+                this.stats.contracts_lost += 1;
+                this.consecutive_losses += 1;
+            }
             this.callbacks.onStats({ ...this.stats });
             this.callbacks.onTransactionUpdate(this.open_tx_id, {
                 status: won ? 'won' : 'lost',
@@ -345,15 +599,14 @@ export class BotEngine {
             this.log(won ? 'success' : 'error', `Contract ${won ? 'won' : 'lost'} · P/L ${profit.toFixed(2)}`);
             this.open_contract_id = null;
             this.open_tx_id = null;
-            this.unsubscribeContract?.();
-            this.unsubscribeContract = null;
+            this.cleanupContractSubscription();
         }
     }
 
     private async waitUntilSold(options: TTradeOptions, sell_block: TBlockLike | null) {
         const sell_logic = sell_block?.getInputTargetBlock('SELL_LOGIC') ?? null;
-        while (this.running && this.open_contract_id) {
-            if (sell_logic) {
+        while (this.open_contract_id) {
+            if (this.running && sell_logic) {
                 try {
                     await evaluateStatements(sell_logic, this.createContext(options));
                 } catch (error) {
@@ -451,12 +704,13 @@ export class BotEngine {
         this.flushTickWaiters();
     }
 
-    private cleanupSubscriptions() {
-        this.cleanupTickSubscription();
+    private cleanupContractSubscription() {
         this.unsubscribeContract?.();
         this.unsubscribeContract = null;
-        this.open_contract_id = null;
-        this.open_tx_id = null;
+        if (this.reconnectHandler && typeof this.WS.removeOnReconnect === 'function') {
+            this.WS.removeOnReconnect(this.reconnectHandler);
+        }
+        this.reconnectHandler = null;
     }
 
     private log(type: TJournalEntry['type'], message: string) {
