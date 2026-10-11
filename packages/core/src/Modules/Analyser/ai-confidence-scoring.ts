@@ -95,33 +95,20 @@ export const calculateAIConfidence = (_scan: TAIDigitScan): TTradeSignal => {
 export const getAnomalyAlerts = (scan: TAIDigitScan): string[] => {
     const alerts: string[] = [];
 
-    const evenExhaustion = calculateStreakExhaustion(scan.even_streak, scan.evenProbability);
-    const oddExhaustion = calculateStreakExhaustion(scan.odd_streak, scan.oddProbability);
-    const overExhaustion = calculateStreakExhaustion(scan.over_streak, scan.overProbability);
-    const underExhaustion = calculateStreakExhaustion(scan.under_streak, scan.underProbability);
-
     if (scan.even_streak >= 5) {
-        alerts.push(
-            `EVEN Streak: ${scan.even_streak} Ticks — ${evenExhaustion.exhaustionProbability.toFixed(1)}% Exhaustion Probability`
-        );
+        alerts.push(`EVEN streak: ${scan.even_streak} consecutive ticks (historical observation, not a forecast)`);
     }
 
     if (scan.odd_streak >= 5) {
-        alerts.push(
-            `ODD Streak: ${scan.odd_streak} Ticks — ${oddExhaustion.exhaustionProbability.toFixed(1)}% Exhaustion Probability`
-        );
+        alerts.push(`ODD streak: ${scan.odd_streak} consecutive ticks (historical observation, not a forecast)`);
     }
 
     if (scan.over_streak >= 5) {
-        alerts.push(
-            `OVER 4 Streak: ${scan.over_streak} Ticks — ${overExhaustion.exhaustionProbability.toFixed(1)}% Exhaustion Probability`
-        );
+        alerts.push(`OVER 4 streak: ${scan.over_streak} consecutive ticks (historical observation, not a forecast)`);
     }
 
     if (scan.under_streak >= 5) {
-        alerts.push(
-            `UNDER 5 Streak: ${scan.under_streak} Ticks — ${underExhaustion.exhaustionProbability.toFixed(1)}% Exhaustion Probability`
-        );
+        alerts.push(`UNDER 5 streak: ${scan.under_streak} consecutive ticks (historical observation, not a forecast)`);
     }
 
     if (scan.cold_digits.length > 0) {

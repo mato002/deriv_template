@@ -48,8 +48,8 @@ const useDigitScan = (symbol: string, barrier: number, match_digit: number) => {
             setQuotes([]);
 
             try {
-                const requestHistory = WS.send || WS.getTicksHistory;
-                const history = (await requestHistory?.({
+                const requestHistory = WS.getTicksHistory || WS.send;
+                const history = (await requestHistory?.call(WS, {
                     ticks_history: symbol,
                     adjust_start_time: 1,
                     count: 1000,
@@ -70,13 +70,30 @@ const useDigitScan = (symbol: string, barrier: number, match_digit: number) => {
                 if (is_mounted) setIsLoading(false);
             }
 
-            if (!WS.subscribeTicks) return;
-            const subscription = WS.subscribeTicks(symbol, (response: TTickStreamResponse) => {
-                if (!is_mounted || response?.tick?.quote == null) return;
-                const quote = Number(response.tick.quote);
-                setQuotes(previous => [...previous.slice(-999), quote]);
-            });
-            unsubscribe = () => subscription?.unsubscribe?.();
+            if (typeof WS.subscribeTicksHistory !== 'function') {
+                if (is_mounted) setError('Live market data is not available on this connection.');
+                return;
+            }
+            try {
+                const subscription = WS.subscribeTicksHistory(
+                    {
+                        ticks_history: symbol,
+                        adjust_start_time: 1,
+                        count: 1,
+                        end: 'latest',
+                        style: 'ticks',
+                        subscribe: 1,
+                    },
+                    (response: TTickStreamResponse) => {
+                        if (!is_mounted || response?.tick?.quote == null) return;
+                        const quote = Number(response.tick.quote);
+                        setQuotes(previous => [...previous.slice(-999), quote]);
+                    }
+                );
+                unsubscribe = () => subscription?.unsubscribe?.();
+            } catch (err) {
+                if (is_mounted) setError(err instanceof Error ? err.message : 'Could not subscribe to live ticks');
+            }
         };
 
         load();

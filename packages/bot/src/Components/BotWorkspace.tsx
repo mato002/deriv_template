@@ -94,10 +94,14 @@ const BotWorkspace = observer(({ onReady }: TBotWorkspaceProps) => {
         bot.setWorkspace(workspace);
 
         const resize = () => Blockly.svgResize(workspace);
+        const resize_observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+        if (container_ref.current) resize_observer?.observe(container_ref.current);
         window.addEventListener('resize', resize);
-        setTimeout(resize, 50);
+        const resize_timeout = window.setTimeout(resize, 50);
 
         return () => {
+            window.clearTimeout(resize_timeout);
+            resize_observer?.disconnect();
             window.removeEventListener('resize', resize);
             workspace.dispose();
             workspace_ref.current = null;

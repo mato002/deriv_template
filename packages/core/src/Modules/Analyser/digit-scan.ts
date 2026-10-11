@@ -20,7 +20,7 @@ export type TDigitScan = {
 };
 
 export const analyseDigits = (quotes: number[], barrier = 4, match_digit = 0): TDigitScan => {
-    const digits = quotes.map(lastDigitFromQuote);
+    const digits = quotes.map(quote => lastDigitFromQuote(quote));
     const counts = Array.from({ length: 10 }, () => 0);
     digits.forEach(digit => {
         counts[digit] += 1;

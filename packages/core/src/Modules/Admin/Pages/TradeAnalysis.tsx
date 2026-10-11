@@ -27,7 +27,7 @@ const TradeAnalysis = () => {
     const [sampleSize, setSampleSize] = useState<TSampleSize>(1000);
     const [analysisType, setAnalysisType] = useState<'digits' | 'accumulators'>('digits');
     const { scan, quotes, quote_precision, is_loading, error, connection_status } = useAIDigitScan(symbol, sampleSize);
-    const validation = useMemo(() => analyseWalkForward(quotes, 100, quote_precision), [quotes, quote_precision]);
+    const validation = useMemo(() => analyseWalkForward(quotes, quote_precision), [quotes, quote_precision]);
 
     const accumulatorStats = useMemo(() => {
         const returns = quotes.slice(1).flatMap((quote, index) => {

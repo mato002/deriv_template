@@ -40,8 +40,8 @@ const majority = (values: number[]) => {
  */
 export const analyseWalkForward = (
     quotes: number[],
-    minimumTrainingTicks = 100,
-    quotePrecision?: number
+    quotePrecision?: number,
+    minimumTrainingTicks = 100
 ): TWalkForwardAnalysis => {
     const digits = quotes.map(quote => lastDigitFromQuote(quote, quotePrecision));
     const minimum = Math.max(20, minimumTrainingTicks);

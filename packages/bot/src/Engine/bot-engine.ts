@@ -189,6 +189,10 @@ export class BotEngine {
                 if (!restart.trade_again) break;
                 await sleep(SPEED_DELAY_MS[this.speed] ?? 600);
             }
+        } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            this.log('error', message);
+            throw error;
         } finally {
             this.running = false;
             this.cleanupSubscriptions();
@@ -257,8 +261,10 @@ export class BotEngine {
             throw new Error(proposal.error?.message || 'Proposal failed');
         }
 
-        const sendBuy = this.WS.authorized?.buy || this.WS.buy;
-        const buy: TBuyResponse = await sendBuy({
+        const buySocket = typeof this.WS.authorized?.buy === 'function' ? this.WS.authorized : this.WS;
+        const sendBuy = buySocket.buy;
+        if (typeof sendBuy !== 'function') throw new Error('The trading connection cannot buy contracts.');
+        const buy: TBuyResponse = await sendBuy.call(buySocket, {
             proposal_id: proposal.proposal.id,
             price: proposal.proposal.ask_price,
         });
@@ -291,16 +297,19 @@ export class BotEngine {
     private async requestProposal(options: TTradeOptions, contract_type: string): Promise<TProposalResponse> {
         const payload = buildProposalPayload(options, contract_type, this.currency);
 
-        const send = this.WS.authorized?.send || this.WS.send;
+        const requestSocket = typeof this.WS.authorized?.send === 'function' ? this.WS.authorized : this.WS;
+        const send = requestSocket.send;
         if (!send) {
             throw new Error('WebSocket is not ready');
         }
-        return send.call(this.WS.authorized || this.WS, payload);
+        return send.call(requestSocket, payload);
     }
 
     private subscribeOpenContract(contract_id: number) {
         this.unsubscribeContract?.();
-        const subscribe = this.WS.subscribeProposalOpenContract?.bind(this.WS);
+        const contractSocket =
+            typeof this.WS.subscribeProposalOpenContract === 'function' ? this.WS : this.WS.authorized;
+        const subscribe = contractSocket?.subscribeProposalOpenContract?.bind(contractSocket);
         if (!subscribe) return;
         const subscriber = subscribe(contract_id, (response: TPocResponse) => {
             this.handlePoc(response);
@@ -357,9 +366,10 @@ export class BotEngine {
 
     private async sellOpenContract() {
         if (!this.open_contract_id) return;
-        const sell = this.WS.authorized?.sell || this.WS.sell;
+        const sellSocket = typeof this.WS.authorized?.sell === 'function' ? this.WS.authorized : this.WS;
+        const sell = sellSocket.sell;
         if (!sell) return;
-        const response = await sell(this.open_contract_id, 0);
+        const response = await sell.call(sellSocket, this.open_contract_id, 0);
         if (response?.error) {
             throw new Error(response.error.message || 'Sell failed');
         }
@@ -372,13 +382,21 @@ export class BotEngine {
         this.ticks = [];
         this.current_symbol = symbol;
 
-        const history = await this.WS.send?.({
+        const historyRequest = {
             ticks_history: symbol,
             adjust_start_time: 1,
             count: 10,
             end: 'latest',
             style: 'ticks',
-        });
+        };
+        const getHistory = this.WS.getTicksHistory || this.WS.send;
+        if (typeof getHistory !== 'function') {
+            throw new Error('Market data is unavailable: the trading connection cannot load tick history.');
+        }
+        const history = await getHistory.call(this.WS, historyRequest);
+        if (history?.error) {
+            throw new Error(history.error.message || 'Could not load market tick history');
+        }
         if (history?.history?.prices) {
             const times: number[] = history.history.times || [];
             this.ticks = history.history.prices.map((quote: number, index: number) => ({
@@ -387,12 +405,24 @@ export class BotEngine {
             }));
         }
 
-        const subscriber = this.WS.subscribeTicks(symbol, (response: { tick?: { epoch?: number; quote?: number } }) => {
-            if (!response?.tick?.quote) return;
-            this.ticks.push({ epoch: Number(response.tick.epoch), quote: Number(response.tick.quote) });
-            if (this.ticks.length > 200) this.ticks.shift();
-            this.flushTickWaiters();
-        });
+        const tickSocket = typeof this.WS.subscribeTicksHistory === 'function' ? this.WS : this.WS.authorized;
+        const subscribeTicks = tickSocket?.subscribeTicksHistory;
+        if (typeof subscribeTicks !== 'function') {
+            throw new Error('Live market data is unavailable: the trading connection cannot subscribe to ticks.');
+        }
+        const subscriber = subscribeTicks.call(
+            tickSocket,
+            { ...historyRequest, subscribe: 1 },
+            (response: { tick?: { epoch?: number; quote?: number | string } }) => {
+                if (response?.tick?.quote == null) return;
+                this.ticks.push({
+                    epoch: Number(response.tick.epoch || Date.now() / 1000),
+                    quote: Number(response.tick.quote),
+                });
+                if (this.ticks.length > 200) this.ticks.shift();
+                this.flushTickWaiters();
+            }
+        );
         this.unsubscribeTicks = () => subscriber?.unsubscribe?.();
     }
 

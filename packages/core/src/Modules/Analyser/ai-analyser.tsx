@@ -1,7 +1,5 @@
 /**
- * AI-Powered Digit Analyser
- * Real-time predictive intelligence with Markov Chain probabilities,
- * streak anomaly detection, and AI confidence scoring
+ * Digit statistics and historical transition analysis.
  */
 
 import React from 'react';
@@ -182,7 +180,7 @@ const AIAnalyser = observer(() => {
                     </span>
                     <div>
                         <h1 className='dt-analyser__heading'>
-                            <Localize i18n_default_text='AI Digit Analyser' />
+                            <Localize i18n_default_text='Digit Analysis' />
                         </h1>
                         <p className='platform-dashboard__subtitle'>
                             <Localize i18n_default_text='Live tick statistics and historical pattern checks; signals are not validated predictions' />
@@ -381,7 +379,7 @@ const AIAnalyser = observer(() => {
                                         <Localize i18n_default_text='Wait. Do not buy yet.' />
                                     </p>
                                     <p className='dt-analyser__callout-meta'>
-                                        <Localize i18n_default_text='The signal has to stay on one high-confidence contract for 10 seconds before Place appears.' />
+                                        <Localize i18n_default_text='Trade suggestions are disabled until a signal passes out-of-sample validation.' />
                                     </p>
                                 </div>
                             )}
@@ -504,7 +502,7 @@ const AIAnalyser = observer(() => {
 
                             <section className='dt-analyser__card'>
                                 <h2 className='dt-analyser__heading'>
-                                    <Localize i18n_default_text='Streak & Anomaly Alerts' />
+                                    <Localize i18n_default_text='Historical Distribution Notes' />
                                 </h2>
                                 <div className='dt-analyser__pair'>
                                     <article

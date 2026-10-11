@@ -102,8 +102,8 @@ const useAIDigitScan = (symbol: string, sampleSize: TSampleSize = 1000) => {
             setQuotePrecision(undefined);
 
             try {
-                const requestHistory = WS.send || WS.getTicksHistory;
-                const history = (await requestHistory?.({
+                const requestHistory = WS.getTicksHistory || WS.send;
+                const history = (await requestHistory?.call(WS, {
                     ticks_history: symbol,
                     adjust_start_time: 1,
                     count: sampleSize,
@@ -136,18 +136,41 @@ const useAIDigitScan = (symbol: string, sampleSize: TSampleSize = 1000) => {
                 if (is_mounted) setIsLoading(false);
             }
 
-            if (!WS.subscribeTicks) return;
-            const subscription = WS.subscribeTicks(symbol, (response: TTickStreamResponse) => {
-                if (!is_mounted || response?.tick?.quote == null) return;
-                const quote = Number(response.tick.quote);
-                if (Number.isInteger(response.tick.pip_size)) setQuotePrecision(response.tick.pip_size);
-                setQuotes(previous => {
-                    const newQuotes = [...previous, quote];
-                    // Keep rolling buffer at sampleSize
-                    return newQuotes.slice(-sampleSize);
-                });
-            });
-            unsubscribe = () => subscription?.unsubscribe?.();
+            if (typeof WS.subscribeTicksHistory !== 'function') {
+                if (is_mounted) {
+                    setError('Live market data is not available on this connection.');
+                    setConnectionStatus('disconnected');
+                }
+                return;
+            }
+            try {
+                const subscription = WS.subscribeTicksHistory(
+                    {
+                        ticks_history: symbol,
+                        adjust_start_time: 1,
+                        count: 1,
+                        end: 'latest',
+                        style: 'ticks',
+                        subscribe: 1,
+                    },
+                    (response: TTickStreamResponse) => {
+                        if (!is_mounted || response?.tick?.quote == null) return;
+                        const quote = Number(response.tick.quote);
+                        if (Number.isInteger(response.tick.pip_size)) setQuotePrecision(response.tick.pip_size);
+                        setQuotes(previous => {
+                            const newQuotes = [...previous, quote];
+                            // Keep rolling buffer at sampleSize
+                            return newQuotes.slice(-sampleSize);
+                        });
+                    }
+                );
+                unsubscribe = () => subscription?.unsubscribe?.();
+            } catch (err) {
+                if (is_mounted) {
+                    setError(err instanceof Error ? err.message : 'Could not subscribe to live ticks');
+                    setConnectionStatus('disconnected');
+                }
+            }
         };
 
         load();
