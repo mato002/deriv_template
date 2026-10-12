@@ -106,6 +106,7 @@ const registerTradeDefinition = () => {
             this.setColour(COLOURS.trade);
             this.setTooltip('Defines market, trade type, and contract settings.');
             this.setDeletable(false);
+            this.setMovable(false);
         },
     };
 
