@@ -8,6 +8,7 @@ import { consumePendingWorkspace } from '@deriv/shared';
 import { DEFAULT_WORKSPACE_XML } from '../block-config/default-workspace';
 import { stackStrategyBlocks } from '../block-config/stack-blocks';
 import { registerBotBlocks } from '../block-config/register-blocks';
+import { normalizeWorkspaceXml, validateWorkspaceBlockTypes } from '../block-config/workspace-xml';
 import { createBotTheme } from '../block-config/theme';
 import { createBotToolbox } from '../block-config/toolbox';
 import { WORKSPACE_STORAGE_KEY } from '../Constants';
@@ -62,7 +63,9 @@ const BotWorkspace = observer(({ onReady }: TBotWorkspaceProps) => {
                 ? DEFAULT_WORKSPACE_XML
                 : pending.xml || localStorage.getItem(WORKSPACE_STORAGE_KEY) || DEFAULT_WORKSPACE_XML;
         const loadXml = (xml_text: string) => {
-            const xml = Blockly.utils.xml.textToDom(xml_text);
+            const compatible_xml = normalizeWorkspaceXml(xml_text);
+            validateWorkspaceBlockTypes(compatible_xml);
+            const xml = Blockly.utils.xml.textToDom(compatible_xml);
             Blockly.Xml.domToWorkspace(xml, workspace);
             if (!workspace.getTopBlocks(false).some(block => block.type === 'trade_definition')) {
                 throw new Error('Workspace XML has no trade definition');
@@ -72,16 +75,18 @@ const BotWorkspace = observer(({ onReady }: TBotWorkspaceProps) => {
         };
         try {
             loadXml(saved);
+            bot.setRunError('');
         } catch (error) {
+            bot.setRunError(error instanceof Error ? error.message : 'Could not load the saved strategy.');
             workspace.clear();
             const xml = Blockly.utils.xml.textToDom(DEFAULT_WORKSPACE_XML);
             Blockly.Xml.domToWorkspace(xml, workspace);
             stackStrategyBlocks(workspace);
-            localStorage.setItem(WORKSPACE_STORAGE_KEY, DEFAULT_WORKSPACE_XML);
         }
 
         workspace.addChangeListener(() => {
             try {
+                if (bot.run_error) bot.setRunError('');
                 const xml = Blockly.Xml.workspaceToDom(workspace);
                 localStorage.setItem(WORKSPACE_STORAGE_KEY, Blockly.Xml.domToText(xml));
             } catch (error) {

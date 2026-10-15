@@ -1,12 +1,23 @@
 import * as Blockly from 'blockly';
 
-const ROOT_ORDER = ['trade_definition', 'purchase_conditions', 'sell_conditions', 'restart_conditions'];
+const ROOT_ORDER = [
+    'trade_definition',
+    'before_purchase',
+    'during_purchase',
+    'after_purchase',
+    'purchase_conditions',
+    'sell_conditions',
+    'restart_conditions',
+];
 
 const MIN_HEIGHT: Record<string, number> = {
     trade_definition: 560,
     purchase_conditions: 160,
     sell_conditions: 140,
     restart_conditions: 160,
+    before_purchase: 160,
+    during_purchase: 140,
+    after_purchase: 160,
 };
 
 /** Place each root block below the previous one so tall trade settings are not covered. */

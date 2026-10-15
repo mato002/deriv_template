@@ -86,6 +86,8 @@ export const TRADE_CATEGORIES = [
     { text: 'Up/Down', value: 'callput' },
     { text: 'Digits', value: 'digits' },
     { text: 'Touch/No Touch', value: 'touchnotouch' },
+    { text: 'Accumulators', value: 'accumulator' },
+    { text: 'Multipliers', value: 'multiplier' },
 ];
 
 export const TRADE_TYPES: Record<
@@ -152,6 +154,23 @@ export const TRADE_TYPES: Record<
             ],
         },
     ],
+    accumulator: [
+        {
+            text: 'Accumulator',
+            value: 'accumulator',
+            contracts: [{ text: 'Buy', value: 'ACCU' }],
+        },
+    ],
+    multiplier: [
+        {
+            text: 'Multiplier',
+            value: 'multiplier',
+            contracts: [
+                { text: 'Up', value: 'MULTUP' },
+                { text: 'Down', value: 'MULTDOWN' },
+            ],
+        },
+    ],
 };
 
 export const DURATION_UNITS = [
@@ -189,6 +208,9 @@ export const PURCHASE_CHOICES = [
     { text: 'Under', value: 'DIGITUNDER' },
     { text: 'Touch', value: 'ONETOUCH' },
     { text: 'No Touch', value: 'NOTOUCH' },
+    { text: 'Accumulator', value: 'ACCU' },
+    { text: 'Multiplier Up', value: 'MULTUP' },
+    { text: 'Multiplier Down', value: 'MULTDOWN' },
 ];
 
 export const SPEED_DELAY_MS: Record<string, number> = {

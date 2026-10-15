@@ -20,6 +20,10 @@ export type TTradeOptions = {
     duration_unit: TDurationUnit;
     amount: number;
     currency: string;
+    growth_rate?: number;
+    multiplier?: number;
+    take_profit?: number;
+    stop_loss?: number;
     barrier?: string;
     prediction?: string;
 };

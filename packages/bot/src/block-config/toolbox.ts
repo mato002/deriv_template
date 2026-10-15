@@ -6,10 +6,11 @@ export const createBotToolbox = (): Blockly.utils.toolbox.ToolboxDefinition => (
         {
             kind: 'category',
             name: 'Trade parameters',
-            colour: '#2a3052',
+            colour: '#0e5678',
             contents: [
-                { kind: 'block', type: 'trade_definition' },
-                { kind: 'block', type: 'trade_options' },
+                { kind: 'block', type: 'trade_definition_tradeoptions' },
+                { kind: 'block', type: 'trade_definition_accumulator' },
+                { kind: 'block', type: 'trade_definition_multiplier' },
             ],
         },
         {
@@ -22,7 +23,10 @@ export const createBotToolbox = (): Blockly.utils.toolbox.ToolboxDefinition => (
             kind: 'category',
             name: 'Sell conditions (optional)',
             colour: '#2e7873',
-            contents: [{ kind: 'block', type: 'sell_at_market' }],
+            contents: [
+                { kind: 'block', type: 'check_sell' },
+                { kind: 'block', type: 'sell_at_market' },
+            ],
         },
         {
             kind: 'category',
@@ -32,6 +36,8 @@ export const createBotToolbox = (): Blockly.utils.toolbox.ToolboxDefinition => (
                 { kind: 'block', type: 'trade_again' },
                 { kind: 'block', type: 'max_loss' },
                 { kind: 'block', type: 'max_trades' },
+                { kind: 'block', type: 'contract_check_result' },
+                { kind: 'block', type: 'read_details' },
             ],
         },
         {
@@ -42,6 +48,12 @@ export const createBotToolbox = (): Blockly.utils.toolbox.ToolboxDefinition => (
                 { kind: 'block', type: 'analysis_tick' },
                 { kind: 'block', type: 'analysis_last_digit' },
                 { kind: 'block', type: 'analysis_tick_direction' },
+                { kind: 'block', type: 'tick' },
+                { kind: 'block', type: 'tick_string' },
+                { kind: 'block', type: 'last_digit' },
+                { kind: 'block', type: 'check_direction' },
+                { kind: 'block', type: 'ticks' },
+                { kind: 'block', type: 'ticks_string' },
                 { kind: 'block', type: 'wait_ticks' },
             ],
         },
@@ -58,6 +70,12 @@ export const createBotToolbox = (): Blockly.utils.toolbox.ToolboxDefinition => (
                         { kind: 'block', type: 'analysis_tick' },
                         { kind: 'block', type: 'analysis_last_digit' },
                         { kind: 'block', type: 'analysis_tick_direction' },
+                        { kind: 'block', type: 'tick' },
+                        { kind: 'block', type: 'tick_string' },
+                        { kind: 'block', type: 'last_digit' },
+                        { kind: 'block', type: 'check_direction' },
+                        { kind: 'block', type: 'ticks' },
+                        { kind: 'block', type: 'ticks_string' },
                         { kind: 'block', type: 'wait_ticks' },
                     ],
                 },
@@ -79,6 +97,7 @@ export const createBotToolbox = (): Blockly.utils.toolbox.ToolboxDefinition => (
                         { kind: 'block', type: 'logic_negate' },
                         { kind: 'block', type: 'logic_boolean' },
                         { kind: 'block', type: 'logic_ternary' },
+                        { kind: 'block', type: 'contract_check_result' },
                     ],
                 },
                 {
@@ -96,11 +115,17 @@ export const createBotToolbox = (): Blockly.utils.toolbox.ToolboxDefinition => (
                     colour: '#5c68a6',
                     contents: [
                         { kind: 'block', type: 'math_number' },
+                        { kind: 'block', type: 'math_constant' },
                         { kind: 'block', type: 'math_arithmetic' },
+                        { kind: 'block', type: 'math_constrain' },
                         { kind: 'block', type: 'math_single' },
                         { kind: 'block', type: 'math_round' },
+                        { kind: 'block', type: 'math_trig' },
+                        { kind: 'block', type: 'math_number_property' },
                         { kind: 'block', type: 'math_modulo' },
+                        { kind: 'block', type: 'math_random_float' },
                         { kind: 'block', type: 'math_random_int' },
+                        { kind: 'block', type: 'math_on_list' },
                     ],
                 },
                 {
@@ -110,6 +135,16 @@ export const createBotToolbox = (): Blockly.utils.toolbox.ToolboxDefinition => (
                     contents: [
                         { kind: 'block', type: 'text' },
                         { kind: 'block', type: 'text_join' },
+                    ],
+                },
+                {
+                    kind: 'category',
+                    name: 'Lists',
+                    colour: '#745ba5',
+                    contents: [
+                        { kind: 'block', type: 'lists_create_with' },
+                        { kind: 'block', type: 'lists_length' },
+                        { kind: 'block', type: 'lists_isEmpty' },
                     ],
                 },
                 {

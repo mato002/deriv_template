@@ -5,6 +5,7 @@ import {
     DURATION_UNITS,
     MARKETS,
     PURCHASE_CHOICES,
+    TRADE_CATEGORIES,
     dropdownPairs,
     getContracts,
     getSubmarkets,
@@ -13,7 +14,7 @@ import {
 } from '../Constants';
 
 const COLOURS = {
-    trade: '#2a3052',
+    trade: '#0e5678',
     purchase: '#7f8600',
     sell: '#2e7873',
     restart: '#6d2e7d',
@@ -31,82 +32,235 @@ const field = (name: string, options: [string, string][], default_value?: string
 const registerTradeDefinition = () => {
     Blockly.Blocks.trade_definition = {
         init() {
-            this.appendDummyInput().appendField('Trade parameters');
+            this.appendDummyInput().appendField('1. Trade parameters');
+            this.appendStatementInput('TRADE_OPTIONS');
+            this.appendDummyInput().appendField('Run once at start:');
+            this.appendStatementInput('INITIALIZATION');
+            this.appendDummyInput().appendField('Trade options:');
+            this.appendStatementInput('SUBMARKET');
+            this.setColour(COLOURS.trade);
+            this.setTooltip('Defines market, trade type, and contract settings.');
+            this.setDeletable(false);
+        },
+    };
+
+    Blockly.Blocks.trade_definition_market = {
+        init() {
             this.appendDummyInput()
                 .appendField('Market:')
-                .appendField(field('MARKET', dropdownPairs(MARKETS), 'synthetic_index'), 'MARKET')
+                .appendField(field('MARKET_LIST', dropdownPairs(MARKETS), 'synthetic_index'), 'MARKET_LIST')
                 .appendField('>')
                 .appendField(
                     new Blockly.FieldDropdown(() =>
-                        dropdownPairs(getSubmarkets(String(this.getFieldValue('MARKET') || 'synthetic_index')))
+                        dropdownPairs(getSubmarkets(String(this.getFieldValue('MARKET_LIST') || 'synthetic_index')))
                     ),
-                    'SUBMARKET'
+                    'SUBMARKET_LIST'
                 )
                 .appendField('>')
                 .appendField(
                     new Blockly.FieldDropdown(() =>
                         dropdownPairs(
                             getSymbols(
-                                String(this.getFieldValue('MARKET') || 'synthetic_index'),
-                                String(this.getFieldValue('SUBMARKET') || 'random_index')
+                                String(this.getFieldValue('MARKET_LIST') || 'synthetic_index'),
+                                String(this.getFieldValue('SUBMARKET_LIST') || 'random_index')
                             )
                         )
                     ),
-                    'SYMBOL'
+                    'SYMBOL_LIST'
                 );
+            this.setPreviousStatement(true);
+            this.setNextStatement(true);
+            this.setColour(COLOURS.trade);
+            this.setMovable(false);
+            this.setDeletable(false);
+        },
+    };
+
+    Blockly.Blocks.trade_definition_tradetype = {
+        init() {
             this.appendDummyInput()
                 .appendField('Trade Type:')
                 .appendField(
                     field(
-                        'TRADE_CATEGORY',
-                        [
-                            ['Up/Down', 'callput'],
-                            ['Digits', 'digits'],
-                            ['Touch/No Touch', 'touchnotouch'],
-                        ],
+                        'TRADETYPECAT_LIST',
+                        dropdownPairs(TRADE_CATEGORIES),
                         'callput'
                     ),
-                    'TRADE_CATEGORY'
+                    'TRADETYPECAT_LIST'
                 )
                 .appendField('>')
                 .appendField(
                     new Blockly.FieldDropdown(() =>
                         dropdownPairs(
-                            getTradeTypes(String(this.getFieldValue('TRADE_CATEGORY') || 'callput')).map(t => ({
-                                text: t.text,
-                                value: t.value,
+                            getTradeTypes(String(this.getFieldValue('TRADETYPECAT_LIST') || 'callput')).map(item => ({
+                                text: item.text,
+                                value: item.value,
                             }))
                         )
                     ),
-                    'TRADE_TYPE'
+                    'TRADETYPE_LIST'
                 );
+            this.setPreviousStatement(true);
+            this.setNextStatement(true);
+            this.setColour(COLOURS.trade);
+            this.setMovable(false);
+            this.setDeletable(false);
+        },
+    };
+
+    Blockly.Blocks.trade_definition_contracttype = {
+        init() {
             this.appendDummyInput()
                 .appendField('Contract Type:')
                 .appendField(
                     new Blockly.FieldDropdown(() =>
                         dropdownPairs(
                             getContracts(
-                                String(this.getFieldValue('TRADE_CATEGORY') || 'callput'),
-                                String(this.getFieldValue('TRADE_TYPE') || 'risefall')
+                                String(this.getPreviousBlock()?.getFieldValue('TRADETYPECAT_LIST') || 'callput'),
+                                String(this.getPreviousBlock()?.getFieldValue('TRADETYPE_LIST') || 'risefall')
                             )
                         )
                     ),
-                    'CONTRACT_TYPE'
+                    'TYPE_LIST'
                 );
+            this.setPreviousStatement(true);
+            this.setNextStatement(true);
+            this.setColour(COLOURS.trade);
+            this.setMovable(false);
+            this.setDeletable(false);
+        },
+    };
+
+    Blockly.Blocks.trade_definition_candleinterval = {
+        init() {
             this.appendDummyInput()
                 .appendField('Default candle interval:')
-                .appendField(field('CANDLE_INTERVAL', dropdownPairs(CANDLE_INTERVALS), '60'), 'CANDLE_INTERVAL');
-            this.appendDummyInput()
-                .appendField(new Blockly.FieldCheckbox('FALSE'), 'RESTART_ON_ERROR')
-                .appendField('Restart buy/sell on error');
-            this.appendDummyInput()
-                .appendField(new Blockly.FieldCheckbox('FALSE'), 'RESTART_LAST_TRADE')
-                .appendField('Restart last trade on error');
-            this.appendStatementInput('TRADE_OPTIONS').setCheck('TradeOptions').appendField('Trade options');
+                .appendField(field('CANDLEINTERVAL_LIST', dropdownPairs(CANDLE_INTERVALS), '60'), 'CANDLEINTERVAL_LIST');
+            this.setPreviousStatement(true);
+            this.setNextStatement(true);
             this.setColour(COLOURS.trade);
-            this.setTooltip('Defines market, trade type, and contract settings.');
-            this.setDeletable(false);
             this.setMovable(false);
+            this.setDeletable(false);
+        },
+    };
+
+    Blockly.Blocks.trade_definition_restartbuysell = {
+        init() {
+            this.appendDummyInput()
+                .appendField('Restart buy/sell on error (disable for better performance):')
+                .appendField(new Blockly.FieldCheckbox('FALSE'), 'TIME_MACHINE_ENABLED');
+            this.setPreviousStatement(true);
+            this.setNextStatement(true);
+            this.setColour(COLOURS.trade);
+            this.setMovable(false);
+            this.setDeletable(false);
+        },
+    };
+
+    Blockly.Blocks.trade_definition_restartonerror = {
+        init() {
+            this.appendDummyInput()
+                .appendField('Restart last trade on error (bot ignores the unsuccessful trade):')
+                .appendField(new Blockly.FieldCheckbox('TRUE'), 'RESTARTONERROR');
+            this.setPreviousStatement(true);
+            this.setColour(COLOURS.trade);
+            this.setMovable(false);
+            this.setDeletable(false);
+        },
+    };
+
+    Blockly.Blocks.trade_definition_tradeoptions = {
+        init() {
+            this.appendDummyInput()
+                .appendField('Duration:')
+                .appendField(field('DURATIONTYPE_LIST', dropdownPairs(DURATION_UNITS), 't'), 'DURATIONTYPE_LIST');
+            this.appendValueInput('DURATION').setCheck('Number');
+            this.appendDummyInput()
+                .appendField('Stake:')
+                .appendField(new Blockly.FieldDropdown([['USD', 'USD']]), 'CURRENCY_LIST');
+            this.appendValueInput('AMOUNT').setCheck('Number');
+            this.appendDummyInput().appendField('Prediction / barrier:');
+            this.appendValueInput('PREDICTION').setCheck('Number');
+            this.appendValueInput('BARRIER').setCheck('Number');
+            this.appendValueInput('SECOND_BARRIER').setCheck('Number');
+            this.setInputsInline(true);
+            this.setPreviousStatement(true);
+            this.setColour(COLOURS.trade);
+            this.setTooltip('Deriv-compatible trade duration, stake, prediction, and barrier options.');
+        },
+    };
+
+    Blockly.Blocks.trade_definition_accumulator = {
+        init() {
+            this.appendDummyInput()
+                .appendField('Growth rate:')
+                .appendField(
+                    new Blockly.FieldDropdown([
+                        ['1%', '0.01'],
+                        ['2%', '0.02'],
+                        ['3%', '0.03'],
+                        ['4%', '0.04'],
+                        ['5%', '0.05'],
+                    ]),
+                    'GROWTHRATE_LIST'
+                );
+            this.appendDummyInput().appendField('Stake:').appendField(new Blockly.FieldDropdown([['USD', 'USD']]), 'CURRENCY_LIST');
+            this.appendValueInput('AMOUNT').setCheck('Number');
+            this.appendDummyInput().appendField('Optional accumulator limits:');
+            this.appendStatementInput('ACCUMULATOR_PARAMS');
+            this.setPreviousStatement(true);
+            this.setColour(COLOURS.trade);
+            this.setTooltip('Accumulator stake, growth rate, and optional take-profit limit. Availability depends on the selected market.');
+        },
+    };
+
+    Blockly.Blocks.accumulator_take_profit = {
+        init() {
+            this.appendDummyInput().appendField('Take profit at');
+            this.appendValueInput('AMOUNT').setCheck('Number');
+            this.setPreviousStatement(true);
+            this.setColour(COLOURS.trade);
+            this.setTooltip('Sell an accumulator when its profit reaches this amount.');
+        },
+    };
+
+    Blockly.Blocks.trade_definition_multiplier = {
+        init() {
+            this.appendDummyInput()
+                .appendField('Multiplier:')
+                .appendField(
+                    new Blockly.FieldDropdown(['1', '2', '3', '5', '10', '20', '50', '100', '200', '500', '1000'].map(value => [value, value])),
+                    'MULTIPLIERTYPE_LIST'
+                );
+            this.appendDummyInput().appendField('Stake:').appendField(new Blockly.FieldDropdown([['USD', 'USD']]), 'CURRENCY_LIST');
+            this.appendValueInput('AMOUNT').setCheck('Number');
+            this.appendDummyInput().appendField('Optional limits:');
+            this.appendStatementInput('MULTIPLIER_PARAMS');
+            this.setPreviousStatement(true);
+            this.setColour(COLOURS.trade);
+            this.setTooltip('Multiplier size, stake, and optional stop-loss or take-profit limits.');
+        },
+    };
+
+    const registerMultiplierLimit = (type: 'multiplier_stop_loss' | 'multiplier_take_profit', label: string) => {
+        Blockly.Blocks[type] = {
+            init() {
+                this.appendDummyInput().appendField(label);
+                this.appendValueInput('AMOUNT').setCheck('Number');
+                this.setPreviousStatement(true);
+                this.setColour(COLOURS.trade);
+            },
+        };
+    };
+
+    registerMultiplierLimit('multiplier_stop_loss', 'Stop loss');
+    registerMultiplierLimit('multiplier_take_profit', 'Take profit');
+
+    Blockly.Blocks.math_number_positive = {
+        init() {
+            this.appendDummyInput().appendField(new Blockly.FieldNumber(1, 0), 'NUM');
+            this.setOutput(true, 'Number');
+            this.setColour('#5c68a6');
         },
     };
 
@@ -114,18 +268,55 @@ const registerTradeDefinition = () => {
         init() {
             this.appendDummyInput()
                 .appendField('Duration:')
-                .appendField(new Blockly.FieldNumber(1, 1, 1000), 'DURATION')
                 .appendField(field('DURATION_UNIT', dropdownPairs(DURATION_UNITS), 't'), 'DURATION_UNIT')
-                .appendField('  Stake:')
+                .appendField(new Blockly.FieldNumber(1, 1, 1000), 'DURATION')
+                .appendField('Stake:')
+                .appendField(new Blockly.FieldDropdown([['USD', 'USD']]), 'CURRENCY')
                 .appendField(new Blockly.FieldNumber(1, 0.35, 50000, 0.01), 'AMOUNT')
-                .appendField(new Blockly.FieldDropdown([['USD', 'USD']]), 'CURRENCY');
-            this.appendDummyInput()
-                .appendField('Barrier / prediction:')
+                .appendField('Prediction:')
                 .appendField(new Blockly.FieldTextInput(''), 'BARRIER');
             this.setPreviousStatement(true, 'TradeOptions');
             this.setNextStatement(true, 'TradeOptions');
             this.setColour(COLOURS.trade);
             this.setTooltip('Duration, stake and optional barrier or digit prediction.');
+        },
+    };
+};
+
+const registerDerivStrategyRoots = () => {
+    Blockly.Blocks.before_purchase = {
+        init() {
+            this.appendDummyInput().appendField('2. Purchase conditions');
+            this.appendStatementInput('BEFOREPURCHASE_STACK');
+            this.setColour(COLOURS.purchase);
+            this.setDeletable(false);
+        },
+    };
+
+    Blockly.Blocks.during_purchase = {
+        init() {
+            this.appendDummyInput().appendField('3. Sell conditions');
+            this.appendStatementInput('DURING_PURCHASE_STACK').appendField('if Sell is available then');
+            this.setColour(COLOURS.sell);
+            this.setDeletable(false);
+        },
+    };
+
+    Blockly.Blocks.check_sell = {
+        init() {
+            this.appendDummyInput().appendField('Sell is available');
+            this.setOutput(true, 'Boolean');
+            this.setColour(COLOURS.sell);
+            this.setTooltip('True only when Deriv says the open contract can be sold.');
+        },
+    };
+
+    Blockly.Blocks.after_purchase = {
+        init() {
+            this.appendDummyInput().appendField('4. Restart trading conditions');
+            this.appendStatementInput('AFTERPURCHASE_STACK');
+            this.setColour(COLOURS.restart);
+            this.setDeletable(false);
         },
     };
 };
@@ -145,7 +336,7 @@ const registerPurchase = () => {
         init() {
             this.appendDummyInput()
                 .appendField('Purchase')
-                .appendField(field('PURCHASE_TYPE', dropdownPairs(PURCHASE_CHOICES), 'CALL'), 'PURCHASE_TYPE');
+                .appendField(field('PURCHASE_LIST', dropdownPairs(PURCHASE_CHOICES), 'CALL'), 'PURCHASE_LIST');
             this.setPreviousStatement(true, null);
             this.setNextStatement(true, null);
             this.setColour(COLOURS.purchase);
@@ -217,6 +408,41 @@ const registerRestart = () => {
             this.setColour(COLOURS.restart);
         },
     };
+
+    Blockly.Blocks.contract_check_result = {
+        init() {
+            this.appendDummyInput()
+                .appendField('Last trade result is')
+                .appendField(new Blockly.FieldDropdown([['Win', 'win'], ['Loss', 'loss']]), 'CHECK_RESULT');
+            this.setOutput(true, 'Boolean');
+            this.setColour(COLOURS.restart);
+        },
+    };
+
+    Blockly.Blocks.read_details = {
+        init() {
+            this.appendDummyInput()
+                .appendField('Last contract detail')
+                .appendField(
+                    new Blockly.FieldDropdown([
+                        ['Deal reference', '1'],
+                        ['Purchase price', '2'],
+                        ['Payout', '3'],
+                        ['Profit', '4'],
+                        ['Contract type', '5'],
+                        ['Entry time', '6'],
+                        ['Entry spot', '7'],
+                        ['Exit time', '8'],
+                        ['Exit spot', '9'],
+                        ['Barrier', '10'],
+                        ['Result', '11'],
+                    ]),
+                    'DETAIL_INDEX'
+                );
+            this.setOutput(true, null);
+            this.setColour(COLOURS.restart);
+        },
+    };
 };
 
 const registerAnalysis = () => {
@@ -264,6 +490,59 @@ const registerAnalysis = () => {
         },
     };
 
+    Blockly.Blocks.tick = {
+        init() {
+            this.appendDummyInput().appendField('Last tick');
+            this.setOutput(true, 'Number');
+            this.setColour(COLOURS.analysis);
+        },
+    };
+
+    Blockly.Blocks.tick_string = {
+        init() {
+            this.appendDummyInput().appendField('Last tick as text');
+            this.setOutput(true, 'String');
+            this.setColour(COLOURS.analysis);
+        },
+    };
+
+    Blockly.Blocks.last_digit = {
+        init() {
+            this.appendDummyInput().appendField('Last digit');
+            this.setOutput(true, 'Number');
+            this.setColour(COLOURS.analysis);
+        },
+    };
+
+    Blockly.Blocks.check_direction = {
+        init() {
+            this.appendDummyInput()
+                .appendField('Direction is')
+                .appendField(
+                    new Blockly.FieldDropdown([['Rise', 'rise'], ['Fall', 'fall'], ['No change', '']]),
+                    'CHECK_DIRECTION'
+                );
+            this.setOutput(true, 'Boolean');
+            this.setColour(COLOURS.analysis);
+        },
+    };
+
+    Blockly.Blocks.ticks = {
+        init() {
+            this.appendDummyInput().appendField('Recent tick values');
+            this.setOutput(true, 'Array');
+            this.setColour(COLOURS.analysis);
+        },
+    };
+
+    Blockly.Blocks.ticks_string = {
+        init() {
+            this.appendDummyInput().appendField('Recent ticks as text');
+            this.setOutput(true, 'String');
+            this.setColour(COLOURS.analysis);
+        },
+    };
+
     Blockly.Blocks.virtual_hook = {
         init() {
             this.appendDummyInput()
@@ -297,5 +576,6 @@ export const registerBotBlocks = () => {
     registerSell();
     registerRestart();
     registerAnalysis();
+    registerDerivStrategyRoots();
     registered = true;
 };

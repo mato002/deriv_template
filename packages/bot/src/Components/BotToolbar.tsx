@@ -7,7 +7,9 @@ import { localize } from '@deriv-com/translations';
 
 import { DEFAULT_WORKSPACE_XML } from '../block-config/default-workspace';
 import { stackStrategyBlocks } from '../block-config/stack-blocks';
+import { normalizeWorkspaceXml, validateWorkspaceBlockTypes } from '../block-config/workspace-xml';
 import { WORKSPACE_STORAGE_KEY } from '../Constants';
+import { useBotStore } from '../Stores/bot-store-context';
 
 type TBotToolbarProps = {
     workspace: Blockly.WorkspaceSvg | null;
@@ -25,6 +27,7 @@ const downloadText = (filename: string, content: string) => {
 
 const BotToolbar = ({ workspace }: TBotToolbarProps) => {
     const file_input_ref = React.useRef<HTMLInputElement>(null);
+    const bot = useBotStore();
 
     const saveWorkspace = () => {
         if (!workspace) return;
@@ -36,12 +39,21 @@ const BotToolbar = ({ workspace }: TBotToolbarProps) => {
     };
 
     const loadWorkspace = (xml_text: string) => {
-        if (!workspace) return;
-        workspace.clear();
-        const xml = Blockly.utils.xml.textToDom(xml_text);
-        Blockly.Xml.domToWorkspace(xml, workspace);
-        stackStrategyBlocks(workspace);
-        localStorage.setItem(WORKSPACE_STORAGE_KEY, Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(workspace)));
+        if (!workspace) return false;
+        try {
+            const compatible_xml = normalizeWorkspaceXml(xml_text);
+            validateWorkspaceBlockTypes(compatible_xml);
+            const xml = Blockly.utils.xml.textToDom(compatible_xml);
+            workspace.clear();
+            Blockly.Xml.domToWorkspace(xml, workspace);
+            stackStrategyBlocks(workspace);
+            localStorage.setItem(WORKSPACE_STORAGE_KEY, Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(workspace)));
+            bot.setRunError('');
+            return true;
+        } catch (error) {
+            bot.setRunError(error instanceof Error ? error.message : 'Could not import this strategy.');
+            return false;
+        }
     };
 
     const resetWorkspace = () => {
@@ -54,8 +66,9 @@ const BotToolbar = ({ workspace }: TBotToolbarProps) => {
         const reader = new FileReader();
         reader.onload = () => {
             if (typeof reader.result === 'string') {
-                loadWorkspace(reader.result);
-                saveStrategy(file.name.replace(/\.xml$/i, '') || 'Imported strategy', reader.result);
+                if (loadWorkspace(reader.result)) {
+                    saveStrategy(file.name.replace(/\.xml$/i, '') || 'Imported strategy', reader.result);
+                }
             }
         };
         reader.readAsText(file);
