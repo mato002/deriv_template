@@ -189,6 +189,7 @@ const RunPanel = observer(() => {
     const bot = useBotStore();
     const { client, common } = useStore();
     const { is_logged_in } = client;
+    const open_contracts = bot.transactions.filter(tx => tx.status === 'open').length;
 
     const handleRun = () => {
         if (!is_logged_in) {
@@ -240,6 +241,20 @@ const RunPanel = observer(() => {
                     >
                         <span>{bot.is_running ? localize('Bot running') : localize('Bot status')}</span>
                         <strong>{bot.run_error || bot.run_status}</strong>
+                        <div className='run-panel__activity' aria-label={localize('Trade activity')}>
+                            <span>
+                                {localize('Runs')}: <b>{bot.stats.number_of_runs}</b>
+                            </span>
+                            <span>
+                                {localize('Open')}: <b>{open_contracts}</b>
+                            </span>
+                            <span>
+                                {localize('Won')}: <b>{bot.stats.contracts_won}</b>
+                            </span>
+                            <span>
+                                {localize('Lost')}: <b>{bot.stats.contracts_lost}</b>
+                            </span>
+                        </div>
                     </div>
                     <section className='run-panel__safety' aria-label={localize('Run mode and risk limits')}>
                         <div className='run-panel__mode-row'>
@@ -297,19 +312,21 @@ const RunPanel = observer(() => {
                     {bot.active_tab === 'summary' && <SummaryTab />}
                     {bot.active_tab === 'transactions' && <TransactionsTab />}
                     {bot.active_tab === 'journal' && <JournalTab />}
-                    <div className='run-panel__actions'>
-                        <Button
-                            primary={!bot.is_running}
-                            secondary={bot.is_running}
-                            onClick={handleRun}
-                            className='run-panel__run'
-                        >
-                            {bot.is_running ? localize('Stop') : localize('Run')}
-                        </Button>
-                        <Button tertiary small disabled={bot.is_running} onClick={() => bot.resetSession()}>
-                            {localize('Reset')}
-                        </Button>
-                    </div>
+                </div>
+            )}
+            {bot.is_drawer_open && (
+                <div className='run-panel__actions'>
+                    <Button
+                        primary={!bot.is_running}
+                        secondary={bot.is_running}
+                        onClick={handleRun}
+                        className='run-panel__run'
+                    >
+                        {bot.is_running ? localize('Stop') : localize('Run')}
+                    </Button>
+                    <Button tertiary small disabled={bot.is_running} onClick={() => bot.resetSession()}>
+                        {localize('Reset')}
+                    </Button>
                 </div>
             )}
         </aside>

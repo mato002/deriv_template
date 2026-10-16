@@ -682,11 +682,6 @@ export class BotEngine {
             throw new Error(contractResponse.error.message || `Could not load available contracts for ${symbol}.`);
         }
 
-        const activeSymbols = activeResponse?.active_symbols;
-        if (Array.isArray(activeSymbols) && !activeSymbols.some(item => item.symbol === symbol)) {
-            throw new Error(`${symbol} is not currently listed as an active Deriv market.`);
-        }
-
         const contracts = contractResponse?.contracts_for?.available;
         if (Array.isArray(contracts)) {
             this.available_contract_types = new Set(

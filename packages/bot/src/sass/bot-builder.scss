@@ -206,8 +206,8 @@
 }
 
 .run-panel {
-    width: 32rem;
-    min-width: 32rem;
+    width: 36rem;
+    min-width: 36rem;
     display: flex;
     flex-direction: column;
     background: #fff;
@@ -265,10 +265,7 @@
         min-height: 0;
         padding: 1.2rem;
         gap: 1.2rem;
-
-        @include mobile-screen {
-            overflow-y: auto;
-        }
+        overflow-y: auto;
     }
 
     &__hint {
@@ -391,8 +388,12 @@
 
     &__actions {
         display: flex;
+        flex-shrink: 0;
         gap: 0.8rem;
-        margin-top: auto;
+        padding: 1rem 1.2rem;
+        border-top: 1px solid var(--color-surface-border, #e6e9eb);
+        background: var(--color-surface-primary, #fff);
+        z-index: 2;
     }
 
     &__run {
@@ -400,9 +401,6 @@
     }
 
     @include mobile-screen {
-        width: 100%;
-        min-width: 0;
-        max-height: 42%;
         border-left: none;
         border-top: 1px solid #e6e9eb;
         border-top: 1px solid var(--color-surface-border, #e6e9eb);
@@ -412,10 +410,7 @@
         }
 
         &__actions {
-            position: sticky;
-            bottom: 0;
-            padding-top: 0.8rem;
-            background: var(--color-surface-primary, #fff);
+            position: relative;
         }
 
         &--collapsed {
@@ -423,6 +418,10 @@
             min-width: 0;
             max-height: 4.4rem;
         }
+
+        width: min(100%, 48rem);
+        min-width: 0;
+        max-height: 46%;
     }
 }
 .bot-control-bar {
@@ -553,6 +552,23 @@ html.dark .bot-workspace .blocklyToolboxDiv {
         strong {
             color: var(--color-text-primary);
             font-weight: 600;
+        }
+
+        .run-panel__activity {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0.4rem;
+            padding-top: 0.5rem;
+            border-top: 1px solid var(--color-surface-border, #e6e9eb);
+            font-size: 1rem;
+
+            span {
+                white-space: nowrap;
+            }
+
+            b {
+                color: var(--color-text-primary);
+            }
         }
 
         &--running {
