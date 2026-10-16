@@ -437,7 +437,10 @@ export class BotEngine {
                 engine.virtual_mode = engine.mode === 'paper' || value;
             },
             getLastTick: () => this.ticks[this.ticks.length - 1]?.quote ?? 0,
-            getLastDigit: () => lastDigitFromQuote(this.ticks[this.ticks.length - 1]?.quote ?? 0),
+            getLastDigit: () =>
+                lastDigitFromQuote(
+                    this.ticks[this.ticks.length - 1]?.quote_text ?? this.ticks[this.ticks.length - 1]?.quote ?? 0
+                ),
             getTickDirection: () => tickDirection(this.ticks),
             purchase: async (contract_type: string) => {
                 if (this.open_contract_id || this.paper_contract_open) return;
@@ -621,6 +624,7 @@ export class BotEngine {
             throw new Error('Paper trade quote did not include a valid payout.');
         }
         const profit = won ? payout - options.amount : -options.amount;
+        this.last_contract_result = won ? 'win' : 'loss';
         const id = `paper-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
         this.stats.number_of_runs += 1;
         this.stats.total_stake += options.amount;
@@ -837,7 +841,7 @@ export class BotEngine {
         const historyRequest = {
             ticks_history: symbol,
             adjust_start_time: 1,
-            count: 10,
+            count: 200,
             end: 'latest',
             style: 'ticks',
         };
@@ -854,6 +858,7 @@ export class BotEngine {
             this.ticks = history.history.prices.map((quote: number, index: number) => ({
                 epoch: times[index] || Date.now() / 1000,
                 quote: Number(quote),
+                quote_text: String(quote),
             }));
         }
 
@@ -870,6 +875,7 @@ export class BotEngine {
                 this.ticks.push({
                     epoch: Number(response.tick.epoch || Date.now() / 1000),
                     quote: Number(response.tick.quote),
+                    quote_text: String(response.tick.quote),
                 });
                 if (this.ticks.length > 200) this.ticks.shift();
                 this.flushTickWaiters();

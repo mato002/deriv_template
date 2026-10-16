@@ -5,6 +5,10 @@ DirectoryIndex index.html
     RewriteBase /
 
     RewriteRule ^index\.html$ - [L]
+    # `/bot` is an application route, while `/bot/` is also the physical
+    # directory used to serve Blockly assets. Route the exact app path before
+    # the directory bypass below so a refresh never shows an index listing.
+    RewriteRule ^bot/?$ /index.html [L]
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteRule . /index.html [L]

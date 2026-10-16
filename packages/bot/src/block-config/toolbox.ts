@@ -36,6 +36,7 @@ export const createBotToolbox = (): Blockly.utils.toolbox.ToolboxDefinition => (
                 { kind: 'block', type: 'trade_again' },
                 { kind: 'block', type: 'max_loss' },
                 { kind: 'block', type: 'max_trades' },
+                { kind: 'block', type: 'pause_after_loss' },
                 { kind: 'block', type: 'contract_check_result' },
                 { kind: 'block', type: 'read_details' },
             ],
@@ -47,6 +48,7 @@ export const createBotToolbox = (): Blockly.utils.toolbox.ToolboxDefinition => (
             contents: [
                 { kind: 'block', type: 'analysis_tick' },
                 { kind: 'block', type: 'analysis_last_digit' },
+                { kind: 'block', type: 'analysis_digit_frequency' },
                 { kind: 'block', type: 'analysis_tick_direction' },
                 { kind: 'block', type: 'tick' },
                 { kind: 'block', type: 'tick_string' },
@@ -69,6 +71,7 @@ export const createBotToolbox = (): Blockly.utils.toolbox.ToolboxDefinition => (
                     contents: [
                         { kind: 'block', type: 'analysis_tick' },
                         { kind: 'block', type: 'analysis_last_digit' },
+                        { kind: 'block', type: 'analysis_digit_frequency' },
                         { kind: 'block', type: 'analysis_tick_direction' },
                         { kind: 'block', type: 'tick' },
                         { kind: 'block', type: 'tick_string' },

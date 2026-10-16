@@ -428,6 +428,19 @@ const registerRestart = () => {
         },
     };
 
+    Blockly.Blocks.pause_after_loss = {
+        init() {
+            this.appendDummyInput()
+                .appendField('After a loss, wait')
+                .appendField(new Blockly.FieldNumber(10, 1, 1000, 1), 'COUNT')
+                .appendField('ticks');
+            this.setPreviousStatement(true, null);
+            this.setNextStatement(true, null);
+            this.setColour(COLOURS.restart);
+            this.setTooltip('Wait for the selected number of new market ticks only after the previous contract loses.');
+        },
+    };
+
     Blockly.Blocks.contract_check_result = {
         init() {
             this.appendDummyInput()
@@ -484,6 +497,22 @@ const registerAnalysis = () => {
             this.appendDummyInput().appendField('Last digit');
             this.setOutput(true, 'Number');
             this.setColour(COLOURS.analysis);
+        },
+    };
+
+    Blockly.Blocks.analysis_digit_frequency = {
+        init() {
+            this.appendDummyInput()
+                .appendField('Digit')
+                .appendField(new Blockly.FieldNumber(6, 0, 9, 1), 'DIGIT')
+                .appendField('frequency over last')
+                .appendField(new Blockly.FieldNumber(100, 1, 200, 1), 'WINDOW')
+                .appendField('ticks (%)');
+            this.setOutput(true, 'Number');
+            this.setColour(COLOURS.analysis);
+            this.setTooltip(
+                'Percentage of the most recent ticks whose last digit matches the selected digit. Uses available ticks up to the window size.'
+            );
         },
     };
 

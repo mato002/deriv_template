@@ -82,9 +82,9 @@ export const extractTradeOptions = (trade_block: TBlockLike | null, fallback_cur
     const prediction = options_block ? numberInput(options_block, 'PREDICTION', 0) : 0;
     const barrier = options_block ? numberInput(options_block, 'BARRIER', 0) : 0;
     const limit_stack = is_accumulator
-        ? official_trade_options?.getInputTargetBlock('ACCUMULATOR_PARAMS') ?? null
+        ? (official_trade_options?.getInputTargetBlock('ACCUMULATOR_PARAMS') ?? null)
         : is_multiplier
-          ? official_trade_options?.getInputTargetBlock('MULTIPLIER_PARAMS') ?? null
+          ? (official_trade_options?.getInputTargetBlock('MULTIPLIER_PARAMS') ?? null)
           : null;
     const accumulator_take_profit = findBlockInStack(limit_stack, 'accumulator_take_profit');
     const multiplier_take_profit = findBlockInStack(limit_stack, 'multiplier_take_profit');
@@ -209,6 +209,14 @@ export const evaluateValue = async (block: TBlockLike | null, ctx: TRuntimeConte
         case 'analysis_last_digit':
         case 'last_digit':
             return ctx.getLastDigit();
+        case 'analysis_digit_frequency': {
+            const digit = Math.max(0, Math.min(9, Math.trunc(fieldNumber(block, 'DIGIT', 6))));
+            const window_size = Math.max(1, Math.trunc(fieldNumber(block, 'WINDOW', 100)));
+            const sample = ctx.ticks.slice(-window_size);
+            if (!sample.length) return 0;
+            const matches = sample.filter(tick => lastDigitFromQuote(tick.quote_text ?? tick.quote) === digit).length;
+            return (matches / sample.length) * 100;
+        }
         case 'analysis_tick_direction':
         case 'check_direction': {
             const direction = fieldString(block, 'CHECK_DIRECTION', fieldString(block, 'DIRECTION', 'rise'));
@@ -419,13 +427,18 @@ export const evaluateStatements = async (block: TBlockLike | null, ctx: TRuntime
     while (current && ctx.isRunning()) {
         switch (current.type) {
             case 'purchase':
-                await ctx.purchase(fieldString(current, 'PURCHASE_LIST', fieldString(current, 'PURCHASE_TYPE', 'CALL')));
+                await ctx.purchase(
+                    fieldString(current, 'PURCHASE_LIST', fieldString(current, 'PURCHASE_TYPE', 'CALL'))
+                );
                 break;
             case 'sell_at_market':
                 await ctx.sellAtMarket();
                 break;
             case 'wait_ticks':
                 await ctx.waitTicks(fieldNumber(current, 'COUNT', 1));
+                break;
+            case 'pause_after_loss':
+                if (ctx.isLastResult?.('loss')) await ctx.waitTicks(fieldNumber(current, 'COUNT', 10));
                 break;
             case 'custom_notification':
                 ctx.notify(fieldString(current, 'MESSAGE', 'Notification'));
@@ -482,7 +495,7 @@ export const evaluateStatements = async (block: TBlockLike | null, ctx: TRuntime
     }
 };
 
-export const lastDigitFromQuote = (quote: number): number => {
+export const lastDigitFromQuote = (quote: number | string): number => {
     const text = String(quote);
     const digits = text.replace(/\D/g, '');
     return Number(digits[digits.length - 1] ?? 0);

@@ -242,5 +242,24 @@ export const getContracts = (category: string, trade_type: string) => {
     return types.find(t => t.value === trade_type)?.contracts ?? types[0].contracts;
 };
 
-export const dropdownPairs = (items: { text?: string; name?: string; value: string }[]): [string, string][] =>
-    items.map(item => [item.text || item.name || item.value, item.value]);
+export const dropdownPairs = (items: { text?: string; name?: string; value: string }[]): [string, string][] => {
+    const seen = new Set<string>();
+    const options: [string, string][] = [];
+
+    items.forEach(item => {
+        const value = typeof item?.value === 'string' ? item.value.trim() : '';
+        const text =
+            typeof item?.text === 'string'
+                ? item.text.trim()
+                : typeof item?.name === 'string'
+                  ? item.name.trim()
+                  : value;
+        if (!value || !text || seen.has(value)) return;
+
+        seen.add(value);
+        options.push([text, value]);
+    });
+
+    // Blockly requires every dropdown option to have non-empty, unique values.
+    return options.length ? options : [['Unavailable', '__unavailable__']];
+};

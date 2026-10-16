@@ -81,6 +81,7 @@ export type TBotRiskLimits = {
 export type TTick = {
     epoch: number;
     quote: number;
+    quote_text?: string;
 };
 
 export type TBlockLike = {

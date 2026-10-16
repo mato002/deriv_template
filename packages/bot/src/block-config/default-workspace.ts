@@ -66,7 +66,12 @@ export const DEFAULT_WORKSPACE_XML = `
   <block type="during_purchase" id="sell_root" x="40" y="860" deletable="false"></block>
   <block type="after_purchase" id="restart_root" x="40" y="1040" deletable="false">
     <statement name="AFTERPURCHASE_STACK">
-      <block type="trade_again" id="trade_again_1"></block>
+      <block type="pause_after_loss" id="pause_after_loss_1">
+        <field name="COUNT">10</field>
+        <next>
+          <block type="trade_again" id="trade_again_1"></block>
+        </next>
+      </block>
     </statement>
   </block>
 </xml>
