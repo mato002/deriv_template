@@ -537,6 +537,38 @@ html.dark .bot-workspace .blocklyToolboxDiv {
 
 /* stylelint-disable no-duplicate-selectors -- Appended run-panel styles are kept together by feature. */
 .run-panel {
+    &__status-message {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+        padding: 0.9rem 1rem;
+        border-left: 0.3rem solid #6c8291;
+        border-radius: 0.4rem;
+        background: var(--color-surface-section, #f5f7fa);
+        color: var(--color-text-secondary);
+        font-size: 1.1rem;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+
+        strong {
+            color: var(--color-text-primary);
+            font-weight: 600;
+        }
+
+        &--running {
+            border-left-color: #00c39a;
+        }
+
+        &--error {
+            border-left-color: #e34b4b;
+            background: rgba(227, 75, 75, 0.08);
+
+            strong {
+                color: #b42318;
+            }
+        }
+    }
+
     &__safety {
         padding: 1rem;
         border: 1px solid var(--color-surface-border, #e6e9eb);

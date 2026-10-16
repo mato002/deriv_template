@@ -254,6 +254,7 @@ export class BotEngine {
         try {
             await this.validateMarketSelection(options.symbol);
             await this.subscribeTicks(options.symbol);
+            this.log('info', `Market feed connected for ${options.symbol}; waiting for the next tick`);
             if (!this.ticks.length) await this.waitForTick();
 
             const initialization = trade_block?.getInputTargetBlock('INITIALIZATION') ?? null;
@@ -331,6 +332,7 @@ export class BotEngine {
         restart_block: TBlockLike | null
     ) {
         await this.waitForTick();
+        this.log('info', `Market tick received for ${options.symbol}; checking purchase conditions`);
         const runs_before_purchase = this.stats.number_of_runs;
         const ctx = this.createContext(options);
         await this.resolveTradeOptions(trade_block, options, ctx);
@@ -448,7 +450,9 @@ export class BotEngine {
                     throw new Error('The calculated contract duration must be greater than zero.');
                 }
                 if (this.risk_limits.max_stake > 0 && options.amount > this.risk_limits.max_stake) {
-                    throw new Error(`Calculated stake ${options.amount} exceeds the stake limit ${this.risk_limits.max_stake}.`);
+                    throw new Error(
+                        `Calculated stake ${options.amount} exceeds the stake limit ${this.risk_limits.max_stake}.`
+                    );
                 }
                 const selected_contracts = getContracts(options.trade_category, options.trade_type)
                     .map(contract => contract.value)
@@ -488,6 +492,7 @@ export class BotEngine {
         if (this.virtual_mode) {
             this.paper_contract_open = true;
             try {
+                this.log('info', `Paper quote requested for ${contract_type}; no Deriv contract will be bought`);
                 await this.simulateContract(options, contract_type);
             } finally {
                 this.paper_contract_open = false;
@@ -503,6 +508,7 @@ export class BotEngine {
             this.log('info', 'Stop requested before purchase; proposal was not bought');
             return;
         }
+        this.log('info', `Live quote received for ${contract_type}; sending buy request`);
 
         const buySocket = typeof this.WS.authorized?.buy === 'function' ? this.WS.authorized : this.WS;
         const sendBuy = buySocket.buy;
@@ -541,7 +547,9 @@ export class BotEngine {
 
     private async simulateContract(options: TTradeOptions, contract_type: string) {
         if (['ACCU', 'MULTUP', 'MULTDOWN'].includes(contract_type)) {
-            throw new Error(`${contract_type} contracts are available in live trading only; paper mode does not simulate their lifecycle.`);
+            throw new Error(
+                `${contract_type} contracts are available in live trading only; paper mode does not simulate their lifecycle.`
+            );
         }
         if (this.risk_limits.max_stake > 0 && options.amount > this.risk_limits.max_stake) {
             throw new Error(
@@ -553,6 +561,7 @@ export class BotEngine {
             throw new Error(proposal.error?.message || 'Could not price paper trade');
         const start = this.ticks[this.ticks.length - 1]?.quote ?? Number(proposal.proposal.spot ?? 0);
         const required_ticks = options.duration_unit === 't' ? Math.max(1, Math.floor(options.duration)) : 1;
+        this.log('info', `Paper contract is open; waiting for ${required_ticks} tick(s) to settle`);
         const start_epoch = this.ticks[this.ticks.length - 1]?.epoch ?? Date.now() / 1000;
         let end = start;
         let end_epoch = start_epoch;

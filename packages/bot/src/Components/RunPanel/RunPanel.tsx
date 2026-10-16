@@ -230,6 +230,17 @@ const RunPanel = observer(() => {
             </div>
             {bot.is_drawer_open && (
                 <div className='run-panel__body'>
+                    <div
+                        className={classNames('run-panel__status-message', {
+                            'run-panel__status-message--error': Boolean(bot.run_error),
+                            'run-panel__status-message--running': bot.is_running,
+                        })}
+                        role='status'
+                        aria-live='polite'
+                    >
+                        <span>{bot.is_running ? localize('Bot running') : localize('Bot status')}</span>
+                        <strong>{bot.run_error || bot.run_status}</strong>
+                    </div>
                     <section className='run-panel__safety' aria-label={localize('Run mode and risk limits')}>
                         <div className='run-panel__mode-row'>
                             <span>{localize('Run mode')}</span>
@@ -286,11 +297,6 @@ const RunPanel = observer(() => {
                     {bot.active_tab === 'summary' && <SummaryTab />}
                     {bot.active_tab === 'transactions' && <TransactionsTab />}
                     {bot.active_tab === 'journal' && <JournalTab />}
-                    {bot.run_error && (
-                        <Text size='xxs' className='run-panel__error'>
-                            {bot.run_error}
-                        </Text>
-                    )}
                     <div className='run-panel__actions'>
                         <Button
                             primary={!bot.is_running}

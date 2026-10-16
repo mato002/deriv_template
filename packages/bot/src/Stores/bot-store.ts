@@ -56,6 +56,7 @@ export class BotStore {
     currency = 'USD';
     storage_account_id = 'guest';
     run_error = '';
+    run_status = 'Ready';
 
     constructor() {
         makeObservable(this, {
@@ -69,6 +70,7 @@ export class BotStore {
             transactions: observable,
             journal: observable,
             run_error: observable,
+            run_status: observable,
             attachSocket: action.bound,
             setWorkspace: action.bound,
             setSpeed: action.bound,
@@ -157,6 +159,7 @@ export class BotStore {
 
     addJournal(entry: TJournalEntry) {
         this.journal = [entry, ...this.journal].slice(0, 300);
+        this.run_status = entry.message;
         persistList(`${STORAGE_KEY_PREFIX}_${encodeURIComponent(this.storage_account_id)}_journal`, this.journal);
     }
 
@@ -189,6 +192,7 @@ export class BotStore {
             // Storage is optional; the in-memory session has still been reset.
         }
         this.run_error = '';
+        this.run_status = 'Ready';
         this.engine?.resetStats();
     }
 
@@ -198,6 +202,7 @@ export class BotStore {
 
     setRunError(message: string) {
         this.run_error = message;
+        if (message) this.run_status = `Error: ${message}`;
     }
 
     async start() {
@@ -211,6 +216,7 @@ export class BotStore {
             return;
         }
         this.run_error = '';
+        this.run_status = `Starting ${this.run_mode === 'paper' ? 'paper simulation' : 'live trading'}…`;
         this.engine = new BotEngine(
             this.WS,
             {
