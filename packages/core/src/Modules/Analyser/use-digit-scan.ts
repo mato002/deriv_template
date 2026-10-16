@@ -52,7 +52,7 @@ const useDigitScan = (symbol: string, barrier: number, match_digit: number) => {
                 const history = (await requestHistory?.call(WS, {
                     ticks_history: symbol,
                     adjust_start_time: 1,
-                    count: 1000,
+                    count: 100,
                     end: 'latest',
                     style: 'ticks',
                 })) as TTickHistoryResponse;
@@ -61,7 +61,7 @@ const useDigitScan = (symbol: string, barrier: number, match_digit: number) => {
                 if (history?.error?.message) {
                     setError(history.error.message);
                 } else {
-                    const prices = (history?.history?.prices || []).map(price => Number(price));
+                    const prices = (history?.history?.prices || []).map(price => Number(price)).slice(-100);
                     setQuotes(prices);
                 }
             } catch (err) {
@@ -87,7 +87,7 @@ const useDigitScan = (symbol: string, barrier: number, match_digit: number) => {
                     (response: TTickStreamResponse) => {
                         if (!is_mounted || response?.tick?.quote == null) return;
                         const quote = Number(response.tick.quote);
-                        setQuotes(previous => [...previous.slice(-999), quote]);
+                        setQuotes(previous => [...previous.slice(-99), quote]);
                     }
                 );
                 unsubscribe = () => subscription?.unsubscribe?.();

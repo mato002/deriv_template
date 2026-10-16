@@ -23,17 +23,8 @@ const COLOURS = {
     notify: '#e67e22',
 };
 
-class BotDropdownField extends Blockly.FieldDropdown {
-    protected onMouseDown_(event: PointerEvent) {
-        // The workspace interprets pointer movement over a block as drag. Keep
-        // dropdown presses local so moving the pointer cannot pick up the stack.
-        event.stopPropagation();
-        super.onMouseDown_(event);
-    }
-}
-
 const field = (name: string, options: [string, string][], default_value?: string) => {
-    const dropdown = new BotDropdownField(() => options);
+    const dropdown = new Blockly.FieldDropdown(() => options);
     if (default_value) dropdown.setValue(default_value);
     return dropdown;
 };
@@ -63,14 +54,14 @@ const registerTradeDefinition = () => {
                 .appendField(field('MARKET_LIST', dropdownPairs(MARKETS), 'synthetic_index'), 'MARKET_LIST')
                 .appendField('>')
                 .appendField(
-                    new BotDropdownField(() =>
+                    new Blockly.FieldDropdown(() =>
                         dropdownPairs(getSubmarkets(String(this.getFieldValue('MARKET_LIST') || 'synthetic_index')))
                     ),
                     'SUBMARKET_LIST'
                 )
                 .appendField('>')
                 .appendField(
-                    new BotDropdownField(() =>
+                    new Blockly.FieldDropdown(() =>
                         dropdownPairs(
                             getSymbols(
                                 String(this.getFieldValue('MARKET_LIST') || 'synthetic_index'),
@@ -98,7 +89,7 @@ const registerTradeDefinition = () => {
                 )
                 .appendField('>')
                 .appendField(
-                    new BotDropdownField(() =>
+                    new Blockly.FieldDropdown(() =>
                         dropdownPairs(
                             getTradeTypes(String(this.getFieldValue('TRADETYPECAT_LIST') || 'callput')).map(item => ({
                                 text: item.text,
@@ -121,7 +112,7 @@ const registerTradeDefinition = () => {
             this.appendDummyInput()
                 .appendField('Contract Type:')
                 .appendField(
-                    new BotDropdownField(() =>
+                    new Blockly.FieldDropdown(() =>
                         dropdownPairs(
                             getContracts(
                                 String(this.getPreviousBlock()?.getFieldValue('TRADETYPECAT_LIST') || 'callput'),
@@ -188,7 +179,7 @@ const registerTradeDefinition = () => {
             this.appendValueInput('DURATION').setCheck('Number');
             this.appendDummyInput()
                 .appendField('Stake:')
-                .appendField(new BotDropdownField([['USD', 'USD']]), 'CURRENCY_LIST');
+                .appendField(new Blockly.FieldDropdown([['USD', 'USD']]), 'CURRENCY_LIST');
             this.appendValueInput('AMOUNT').setCheck('Number');
             this.appendDummyInput().appendField('Prediction / barrier:');
             this.appendValueInput('PREDICTION').setCheck('Number');
@@ -206,7 +197,7 @@ const registerTradeDefinition = () => {
             this.appendDummyInput()
                 .appendField('Growth rate:')
                 .appendField(
-                    new BotDropdownField([
+                    new Blockly.FieldDropdown([
                         ['1%', '0.01'],
                         ['2%', '0.02'],
                         ['3%', '0.03'],
@@ -217,7 +208,7 @@ const registerTradeDefinition = () => {
                 );
             this.appendDummyInput()
                 .appendField('Stake:')
-                .appendField(new BotDropdownField([['USD', 'USD']]), 'CURRENCY_LIST');
+                .appendField(new Blockly.FieldDropdown([['USD', 'USD']]), 'CURRENCY_LIST');
             this.appendValueInput('AMOUNT').setCheck('Number');
             this.appendDummyInput().appendField('Optional accumulator limits:');
             this.appendStatementInput('ACCUMULATOR_PARAMS');
@@ -244,14 +235,14 @@ const registerTradeDefinition = () => {
             this.appendDummyInput()
                 .appendField('Multiplier:')
                 .appendField(
-                    new BotDropdownField(
+                    new Blockly.FieldDropdown(
                         ['1', '2', '3', '5', '10', '20', '50', '100', '200', '500', '1000'].map(value => [value, value])
                     ),
                     'MULTIPLIERTYPE_LIST'
                 );
             this.appendDummyInput()
                 .appendField('Stake:')
-                .appendField(new BotDropdownField([['USD', 'USD']]), 'CURRENCY_LIST');
+                .appendField(new Blockly.FieldDropdown([['USD', 'USD']]), 'CURRENCY_LIST');
             this.appendValueInput('AMOUNT').setCheck('Number');
             this.appendDummyInput().appendField('Optional limits:');
             this.appendStatementInput('MULTIPLIER_PARAMS');
@@ -290,7 +281,7 @@ const registerTradeDefinition = () => {
                 .appendField(field('DURATION_UNIT', dropdownPairs(DURATION_UNITS), 't'), 'DURATION_UNIT')
                 .appendField(new Blockly.FieldNumber(1, 1, 1000), 'DURATION')
                 .appendField('Stake:')
-                .appendField(new BotDropdownField([['USD', 'USD']]), 'CURRENCY')
+                .appendField(new Blockly.FieldDropdown([['USD', 'USD']]), 'CURRENCY')
                 .appendField(new Blockly.FieldNumber(1, 0.35, 50000, 0.01), 'AMOUNT')
                 .appendField('Prediction:')
                 .appendField(new Blockly.FieldTextInput(''), 'BARRIER');
@@ -446,7 +437,7 @@ const registerRestart = () => {
             this.appendDummyInput()
                 .appendField('Last trade result is')
                 .appendField(
-                    new BotDropdownField([
+                    new Blockly.FieldDropdown([
                         ['Win', 'win'],
                         ['Loss', 'loss'],
                     ]),
@@ -462,7 +453,7 @@ const registerRestart = () => {
             this.appendDummyInput()
                 .appendField('Last contract detail')
                 .appendField(
-                    new BotDropdownField([
+                    new Blockly.FieldDropdown([
                         ['Deal reference', '1'],
                         ['Purchase price', '2'],
                         ['Payout', '3'],
@@ -521,7 +512,7 @@ const registerAnalysis = () => {
             this.appendDummyInput()
                 .appendField('Last tick is')
                 .appendField(
-                    new BotDropdownField([
+                    new Blockly.FieldDropdown([
                         ['Rise', 'rise'],
                         ['Fall', 'fall'],
                     ]),
@@ -573,7 +564,7 @@ const registerAnalysis = () => {
             this.appendDummyInput()
                 .appendField('Direction is')
                 .appendField(
-                    new BotDropdownField([
+                    new Blockly.FieldDropdown([
                         ['Rise', 'rise'],
                         ['Fall', 'fall'],
                         ['No change', ''],

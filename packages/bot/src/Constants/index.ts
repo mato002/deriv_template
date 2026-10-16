@@ -229,7 +229,7 @@ export const getSymbols = (market: string, submarket: string) => {
         const available = deriv_symbol_catalog
             .filter(symbol => symbol.market === market && symbol.submarket === submarket)
             .map(symbol => ({ text: symbol.display_name || symbol.symbol, value: symbol.symbol }));
-        return available.length > 0 ? available : [{ text: 'No active symbols', value: '__none__' }];
+        if (available.length > 0) return available;
     }
     const group = MARKETS.find(m => m.value === market) ?? MARKETS[0];
     return group.submarkets.find(s => s.value === submarket)?.symbols ?? group.submarkets[0].symbols;

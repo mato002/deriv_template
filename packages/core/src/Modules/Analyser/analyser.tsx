@@ -27,6 +27,15 @@ const MARKETS = [
 
 type TTradeFocus = 'even_odd' | 'over_under' | 'match_diff';
 
+type TSignalCard = {
+    type: 'OVER' | 'UNDER';
+    barrier: number;
+    state: 'buy' | 'danger' | 'neutral';
+    risk_pct: number;
+    win_pct: number;
+    msg: string;
+};
+
 const Analyser = observer(() => {
     const history = useHistory();
     const [symbol, setSymbol] = React.useState('1HZ100V');
@@ -45,6 +54,88 @@ const Analyser = observer(() => {
     const under_pct = pct(scan.under, scan.sample_size);
     const match_pct = pct(scan.matches, scan.sample_size);
     const max_count = Math.max(...scan.counts, 1);
+
+    const signal_cards = React.useMemo(() => {
+        const cards: TSignalCard[] = [];
+        const total = scan.sample_size;
+        const counts = scan.counts;
+        if (!total) return cards;
+
+        for (let barrier_value = 0; barrier_value <= 8; barrier_value++) {
+            const losing_count = counts.slice(0, barrier_value + 1).reduce((sum, count) => sum + count, 0);
+            const risk_pct = (losing_count / total) * 100;
+            const expected = ((barrier_value + 1) / 10) * 100;
+            const state =
+                total < 100
+                    ? 'neutral'
+                    : risk_pct > expected + 3
+                      ? 'danger'
+                      : risk_pct < expected - 2.5
+                        ? 'buy'
+                        : 'neutral';
+            cards.push({
+                type: 'OVER',
+                barrier: barrier_value,
+                state,
+                risk_pct,
+                win_pct: 100 - risk_pct,
+                msg:
+                    total < 100
+                        ? 'Collecting a full 100-tick sample'
+                        : state === 'danger'
+                          ? 'Losing digits are unusually frequent'
+                          : state === 'buy'
+                            ? 'Losing digits are below baseline'
+                            : 'Within expected sample range',
+            });
+        }
+        for (let barrier_value = 1; barrier_value <= 9; barrier_value++) {
+            const losing_count = counts.slice(barrier_value).reduce((sum, count) => sum + count, 0);
+            const risk_pct = (losing_count / total) * 100;
+            const expected = ((10 - barrier_value) / 10) * 100;
+            const state =
+                total < 100
+                    ? 'neutral'
+                    : risk_pct > expected + 3
+                      ? 'danger'
+                      : risk_pct < expected - 2.5
+                        ? 'buy'
+                        : 'neutral';
+            cards.push({
+                type: 'UNDER',
+                barrier: barrier_value,
+                state,
+                risk_pct,
+                win_pct: 100 - risk_pct,
+                msg:
+                    total < 100
+                        ? 'Collecting a full 100-tick sample'
+                        : state === 'danger'
+                          ? 'Losing digits are unusually frequent'
+                          : state === 'buy'
+                            ? 'Losing digits are below baseline'
+                            : 'Within expected sample range',
+            });
+        }
+        return cards;
+    }, [scan.counts, scan.sample_size]);
+
+    React.useEffect(() => {
+        signal_cards.forEach(card => {
+            if (card.state !== 'danger') return;
+            window.dispatchEvent(
+                new CustomEvent('marketRiskAlert', {
+                    detail: {
+                        symbol,
+                        barrierType: card.type,
+                        barrierValue: card.barrier,
+                        riskLevel: 'HIGH',
+                        riskPct: Number(card.risk_pct.toFixed(1)),
+                    },
+                })
+            );
+        });
+    }, [signal_cards, symbol]);
 
     const lean =
         focus === 'even_odd'
@@ -162,7 +253,7 @@ const Analyser = observer(() => {
                     )}
                     {is_loading && !scan.sample_size ? (
                         <Text size='xs'>
-                            <Localize i18n_default_text='Loading last 1000 ticks…' />
+                            <Localize i18n_default_text='Loading the last 100 ticks…' />
                         </Text>
                     ) : (
                         <>
@@ -230,6 +321,50 @@ const Analyser = observer(() => {
                             </div>
                         </>
                     )}
+                </section>
+
+                <section className='dt-analyser__panel dt-analyser__signals'>
+                    <div className='dt-analyser__signals-heading'>
+                        <div>
+                            <Text as='h2' size='xs' weight='bold'>
+                                <Localize i18n_default_text='Over / Under risk monitor' />
+                            </Text>
+                            <Text as='p' size='xxs' className='dt-analyser__note'>
+                                <Localize i18n_default_text='All 18 barriers evaluated against the current last-digit sample.' />
+                            </Text>
+                        </div>
+                        <span className='dt-analyser__sample-count'>{scan.sample_size}/100 ticks</span>
+                    </div>
+                    <div className='dt-analyser__signal-grid'>
+                        {signal_cards.map(card => (
+                            <article
+                                key={`${card.type}-${card.barrier}`}
+                                className={`dt-analyser__signal-card dt-analyser__signal-card--${card.state}`}
+                            >
+                                <div className='dt-analyser__signal-top'>
+                                    <Text as='h3' size='xs' weight='bold'>
+                                        {card.type} {card.barrier}
+                                    </Text>
+                                    <span className='dt-analyser__signal-state'>
+                                        {card.state === 'buy'
+                                            ? 'ENTRY'
+                                            : card.state === 'danger'
+                                              ? 'HIGH RISK'
+                                              : 'SCANNING'}
+                                    </span>
+                                </div>
+                                <Text as='p' size='xxs' className='dt-analyser__signal-message'>
+                                    {card.msg}
+                                </Text>
+                                <div className='dt-analyser__signal-metrics'>
+                                    <span>Est. win frequency</span>
+                                    <strong>{card.win_pct.toFixed(1)}%</strong>
+                                    <span>Observed loss frequency</span>
+                                    <strong>{card.risk_pct.toFixed(1)}%</strong>
+                                </div>
+                            </article>
+                        ))}
+                    </div>
                 </section>
 
                 <section className='dt-analyser__panel'>

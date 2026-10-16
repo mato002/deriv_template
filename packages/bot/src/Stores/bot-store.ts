@@ -91,10 +91,10 @@ export class BotStore {
     }
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    attachSocket(WS: Record<string, any>, currency: string, account_id = 'guest') {
-        this.WS = WS;
+    attachSocket(WS: Record<string, any> | null | undefined, currency: string, account_id = 'guest') {
+        this.WS = WS ?? null;
         this.currency = currency;
-        const activeSymbolsSocket = typeof WS.activeSymbols === 'function' ? WS : WS.authorized;
+        const activeSymbolsSocket = WS ? (typeof WS.activeSymbols === 'function' ? WS : WS.authorized) : undefined;
         const activeSymbolsApi = activeSymbolsSocket?.activeSymbols;
         if (typeof activeSymbolsApi === 'function') {
             activeSymbolsApi

@@ -33,6 +33,15 @@ type TEngineCallbacks = {
 
 const BARRIER_CONTRACTS = ['DIGITMATCH', 'DIGITDIFF', 'DIGITOVER', 'DIGITUNDER'];
 const DURATION_SECONDS: Record<TDurationUnit, number> = { t: 1, s: 1, m: 60, h: 3600, d: 86400 };
+const MARKET_RISK_TTL_MS = 5000;
+
+type TMarketRiskAlert = {
+    symbol?: string;
+    barrierType?: string;
+    barrierValue?: number | string;
+    riskLevel?: string;
+    riskPct?: number;
+};
 
 /** The trading API rejects `symbol` on proposal. The market belongs in `underlying_symbol`. */
 export const buildProposalPayload = (options: TTradeOptions, contract_type: string, fallback_currency = 'USD') => {
@@ -157,6 +166,8 @@ export class BotEngine {
     private consecutive_losses = 0;
     private resume_trade: TBotTransaction | null;
     private available_contract_types: Set<string> | null = null;
+    private activeRiskLedger = new Map<string, number>();
+    private riskAlertListener: ((event: Event) => void) | null = null;
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     constructor(
@@ -252,6 +263,7 @@ export class BotEngine {
             );
         }
 
+        this.startRiskAlertTracking();
         try {
             await this.validateMarketSelection(options.symbol);
             await this.subscribeTicks(options.symbol);
@@ -319,6 +331,7 @@ export class BotEngine {
             throw error;
         } finally {
             this.running = false;
+            this.stopRiskAlertTracking();
             this.cleanupTickSubscription();
             if (!this.open_contract_id) this.cleanupContractSubscription();
             this.log('info', 'Bot finished');
@@ -468,6 +481,7 @@ export class BotEngine {
                         `${contract_type} does not match the selected ${options.trade_type} trade parameters.`
                     );
                 }
+                if (!this.verifySafetyBeforePurchase(options, contract_type)) return;
                 await this.buyContract(options, contract_type);
             },
             sellAtMarket: async () => {
@@ -490,6 +504,7 @@ export class BotEngine {
     }
 
     private async buyContract(options: TTradeOptions, contract_type: string) {
+        if (!this.verifySafetyBeforePurchase(options, contract_type)) return;
         if (this.available_contract_types && !this.available_contract_types.has(contract_type)) {
             throw new Error(`${contract_type} is not currently available for ${options.symbol} on this Deriv account.`);
         }
@@ -512,6 +527,7 @@ export class BotEngine {
             this.log('info', 'Stop requested before purchase; proposal was not bought');
             return;
         }
+        if (!this.verifySafetyBeforePurchase(options, contract_type)) return;
         this.log('info', `Live quote received for ${contract_type}; sending buy request`);
 
         const buySocket = typeof this.WS.authorized?.buy === 'function' ? this.WS.authorized : this.WS;
@@ -901,6 +917,67 @@ export class BotEngine {
     private flushTickWaiters() {
         const waiters = this.tickWaiters.splice(0);
         waiters.forEach(resolve => resolve());
+    }
+
+    private startRiskAlertTracking() {
+        if (typeof window === 'undefined' || this.riskAlertListener) return;
+        this.activeRiskLedger.clear();
+        this.riskAlertListener = event => {
+            const alert = (event as CustomEvent<TMarketRiskAlert>).detail;
+            if (!alert || alert.riskLevel !== 'HIGH' || !alert.barrierType || alert.barrierValue === undefined) return;
+            const type = alert.barrierType.toUpperCase().replace(/^DIGIT/, '');
+            if (type !== 'OVER' && type !== 'UNDER') return;
+            const barrier = String(alert.barrierValue);
+            const symbol = alert.symbol || '*';
+            this.activeRiskLedger.set(`${symbol}:${type}:${barrier}`, Date.now() + MARKET_RISK_TTL_MS);
+        };
+        window.addEventListener('marketRiskAlert', this.riskAlertListener);
+    }
+
+    private stopRiskAlertTracking() {
+        if (typeof window !== 'undefined' && this.riskAlertListener) {
+            window.removeEventListener('marketRiskAlert', this.riskAlertListener);
+        }
+        this.riskAlertListener = null;
+        this.activeRiskLedger.clear();
+    }
+
+    private verifySafetyBeforePurchase(options: TTradeOptions, contract_type: string) {
+        const normalized_type = contract_type.toUpperCase().replace(/^DIGIT/, '');
+        if (normalized_type !== 'OVER' && normalized_type !== 'UNDER') return true;
+        const barrier = String(Number(options.barrier || options.prediction || 0));
+        const now = Date.now();
+        // Keep the purchase gate effective even when the analyser page is not mounted.
+        // The bot has its own rolling tick feed and applies the same structural threshold.
+        const recent_ticks = this.ticks.slice(-100);
+        if (recent_ticks.length === 100) {
+            const barrier_value = Number(barrier);
+            const losing_count = recent_ticks.filter(tick => {
+                const digit = lastDigitFromQuote(tick.quote_text ?? tick.quote);
+                return normalized_type === 'OVER' ? digit <= barrier_value : digit >= barrier_value;
+            }).length;
+            const risk_pct = (losing_count / recent_ticks.length) * 100;
+            const expected = (normalized_type === 'OVER' ? barrier_value + 1 : 10 - barrier_value) * 10;
+            if (risk_pct > expected + 3) {
+                this.activeRiskLedger.set(`${options.symbol}:${normalized_type}:${barrier}`, now + MARKET_RISK_TTL_MS);
+            }
+        }
+        const is_blocked = [`${options.symbol}:${normalized_type}:${barrier}`, `*:${normalized_type}:${barrier}`].some(
+            key => {
+                const expires_at = this.activeRiskLedger.get(key);
+                if (!expires_at) return false;
+                if (expires_at <= now) {
+                    this.activeRiskLedger.delete(key);
+                    return false;
+                }
+                this.log(
+                    'notify',
+                    `Bot skipped ${contract_type} ${barrier} on ${options.symbol}: the analyser marked this market barrier high risk. Try again after the 5-second safety window.`
+                );
+                return true;
+            }
+        );
+        return !is_blocked;
     }
 
     private cleanupTickSubscription() {
