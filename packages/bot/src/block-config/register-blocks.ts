@@ -40,6 +40,9 @@ const registerTradeDefinition = () => {
             this.appendStatementInput('SUBMARKET');
             this.setColour(COLOURS.trade);
             this.setTooltip('Defines market, trade type, and contract settings.');
+            // This is the fixed settings container. Leaving it movable means an
+            // imperfect field click can drag the entire connected parameter stack.
+            this.setMovable(false);
             this.setDeletable(false);
         },
     };

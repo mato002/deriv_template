@@ -170,6 +170,11 @@
         stroke: none;
     }
 
+    // Make field controls read as interactive instead of draggable block surface.
+    .blocklyFieldDropdown {
+        cursor: pointer !important;
+    }
+
     .blocklyScrollbarHandle {
         fill: #c0c6cc;
     }
