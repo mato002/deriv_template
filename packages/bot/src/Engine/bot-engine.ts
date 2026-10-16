@@ -111,6 +111,7 @@ type TPocResponse = {
         transaction_ids?: { buy?: number };
         date_start?: number;
         date_expiry?: number;
+        tick_count?: number;
         exit_tick_time?: number;
         barrier?: string | number;
     };
@@ -535,6 +536,12 @@ export class BotEngine {
             contract_id: buy.buy.contract_id,
             reference: String(buy.buy.transaction_id || buy.buy.contract_id),
             trade_type: contract_type,
+            contract_type,
+            symbol: options.symbol,
+            currency: options.currency || this.currency,
+            duration: options.duration,
+            duration_unit: options.duration_unit,
+            started_at: Date.now(),
             entry_spot: proposal.proposal.spot,
             buy_price: Number(buy.buy.buy_price),
             payout: Number(buy.buy.payout || 0),
@@ -737,6 +744,16 @@ export class BotEngine {
 
         this.can_sell = Boolean(poc.is_valid_to_sell);
 
+        if (!poc.is_sold && !['sold', 'won', 'lost'].includes(poc.status || '')) {
+            this.callbacks.onTransactionUpdate(this.open_tx_id, {
+                current_value: Number(poc.bid_price ?? poc.buy_price ?? 0),
+                profit: Number(poc.profit || 0),
+                can_sell: this.can_sell,
+                entry_spot: poc.entry_spot_display_value || poc.entry_spot,
+                ticks_elapsed: Number(poc.tick_count || 0),
+            });
+        }
+
         if (poc.is_sold || poc.status === 'sold' || poc.status === 'won' || poc.status === 'lost') {
             const profit = Number(poc.profit || 0);
             const won = profit >= 0;
@@ -769,6 +786,8 @@ export class BotEngine {
                 entry_spot: poc.entry_spot_display_value || poc.entry_spot,
                 exit_spot: poc.exit_tick_display_value || poc.exit_tick,
                 payout: Number(poc.payout || 0),
+                current_value: Number(poc.bid_price || 0),
+                can_sell: Boolean(poc.is_valid_to_sell),
             });
             this.log(won ? 'success' : 'error', `Contract ${won ? 'won' : 'lost'} · P/L ${profit.toFixed(2)}`);
             this.open_contract_id = null;

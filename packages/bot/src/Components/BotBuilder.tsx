@@ -11,6 +11,7 @@ import BotToolbar from './BotToolbar';
 import BotWorkspace from './BotWorkspace';
 import ControlBar from './ControlBar';
 import RunPanel from './RunPanel/RunPanel';
+import RunSettingsFooter from './RunSettingsFooter';
 import { useBotStore } from '../Stores/bot-store-context';
 
 const BotBuilder = observer(() => {
@@ -37,6 +38,7 @@ const BotBuilder = observer(() => {
                 <div className='bot-builder__workspace-wrap'>
                     <BotToolbar workspace={workspace} />
                     <BotWorkspace onReady={setWorkspace} />
+                    <RunSettingsFooter />
                 </div>
                 <RunPanel />
             </div>

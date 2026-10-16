@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import classNames from 'classnames';
 import { observer } from 'mobx-react-lite';
 
@@ -8,9 +8,9 @@ import { useStore } from '@deriv/stores';
 import { Localize, localize } from '@deriv-com/translations';
 
 import { useBotStore } from '../../Stores/bot-store-context';
+import { TBotTransaction, TJournalEntry } from '../../Types';
 
-const formatTime = (time: number) =>
-    new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const money = (currency: string, value?: number) => formatMoney(currency, Number(value || 0), true);
 
 const downloadCsv = (filename: string, rows: unknown[][]) => {
     const csv = rows
@@ -32,42 +32,35 @@ const downloadCsv = (filename: string, rows: unknown[][]) => {
     URL.revokeObjectURL(url);
 };
 
-const SummaryTab = observer(() => {
-    const { stats, is_running } = useBotStore();
+const PerformanceFooter = observer(() => {
+    const { stats } = useBotStore();
     const { client } = useStore();
-    const rows = [
-        { label: localize('Total stake'), value: formatMoney(client.currency, stats.total_stake, true) },
-        { label: localize('Total payout'), value: formatMoney(client.currency, stats.total_payout, true) },
-        { label: localize('Number of runs'), value: String(stats.number_of_runs) },
-        { label: localize('Contracts lost'), value: String(stats.contracts_lost) },
-        { label: localize('Contracts won'), value: String(stats.contracts_won) },
-        {
-            label: localize('Total profit/loss'),
-            value: formatMoney(client.currency, stats.profit, true),
-            profit: stats.profit,
-        },
+    const entries = [
+        [localize('Total stake'), money(client.currency, stats.total_stake)],
+        [localize('Total payout'), money(client.currency, stats.total_payout)],
+        [localize('No. of runs'), String(stats.number_of_runs)],
+        [localize('Contracts lost'), String(stats.contracts_lost)],
+        [localize('Contracts won'), String(stats.contracts_won)],
+        [localize('Total profit/loss'), money(client.currency, stats.profit)],
     ];
-
     return (
-        <div className='run-panel__summary'>
-            {!is_running && stats.number_of_runs === 0 && (
-                <Text size='xxs' className='run-panel__hint'>
-                    <Localize i18n_default_text="When you're ready to trade, hit Run. You'll be able to track your bot's performance here." />
-                </Text>
-            )}
-            <div className='run-panel__stats'>
-                {rows.map(row => (
-                    <div key={row.label} className='run-panel__stat'>
-                        <Text size='xxs'>{row.label}</Text>
+        <div className='run-panel__performance-footer'>
+            <span className='run-panel__whats-this'>{localize("What's this?")}</span>
+            <div className='run-panel__performance-grid'>
+                {entries.map(([label, value], index) => (
+                    <div key={label}>
+                        <Text size='xxs' weight='bold'>
+                            {label}
+                        </Text>
                         <Text
-                            size='xs'
+                            size='xxs'
                             weight='bold'
                             className={classNames({
-                                'run-panel__stat--profit': typeof row.profit === 'number' && row.profit > 0,
-                                'run-panel__stat--loss': typeof row.profit === 'number' && row.profit < 0,
+                                'run-panel__stat--profit': index === 5 && stats.profit > 0,
+                                'run-panel__stat--loss': index === 5 && stats.profit < 0,
                             })}
                         >
-                            {row.value}
+                            {value}
                         </Text>
                     </div>
                 ))}
@@ -76,111 +69,327 @@ const SummaryTab = observer(() => {
     );
 });
 
+const ContractCard = ({ tx, closed = false }: { tx: TBotTransaction; closed?: boolean }) => {
+    const { client } = useStore();
+    const rising = /CALL|MULTUP|RISE|HIGHER/.test(`${tx.trade_type} ${tx.contract_type}`.toUpperCase());
+    const duration = tx.duration
+        ? `${tx.duration} ${tx.duration_unit === 't' ? 'ticks' : tx.duration_unit || 'ticks'}`
+        : localize('Contract');
+    const progress =
+        tx.duration && tx.duration_unit === 't'
+            ? Math.min(100, Math.max(5, ((tx.ticks_elapsed || 0) / tx.duration) * 100))
+            : tx.started_at && tx.expires_at
+              ? Math.min(
+                    100,
+                    Math.max(
+                        5,
+                        ((Date.now() - tx.started_at) / Math.max((tx.expires_at - tx.started_at) * 1000, 1000)) * 100
+                    )
+                )
+              : 40;
+    return (
+        <div
+            className={classNames('run-panel__contract-card', {
+                'run-panel__contract-card--closed': closed,
+                'run-panel__contract-card--loss': closed && (tx.profit || 0) < 0,
+            })}
+        >
+            <div className='run-panel__contract-heading'>
+                <strong>{tx.symbol || localize('Deriv market')}</strong>
+                <span>{closed ? localize('Closed') : `${rising ? '↗' : '↘'} ${tx.trade_type}`}</span>
+            </div>
+            {!closed && (
+                <>
+                    <div className='run-panel__contract-progress'>
+                        <span>{duration}</span>
+                        <div>
+                            <i style={{ width: `${progress}%` }} />
+                        </div>
+                    </div>
+                    <div className='run-panel__contract-metrics'>
+                        <span>
+                            {localize('Total profit/loss')}
+                            <b
+                                className={classNames({
+                                    'run-panel__stat--profit': (tx.profit || 0) > 0,
+                                    'run-panel__stat--loss': (tx.profit || 0) < 0,
+                                })}
+                            >
+                                {money(
+                                    tx.currency || client.currency,
+                                    tx.profit ??
+                                        (tx.current_value !== undefined ? tx.current_value - tx.buy_price : undefined)
+                                )}
+                            </b>
+                        </span>
+                        <span>
+                            {localize('Contract value')}
+                            <b>{money(tx.currency || client.currency, tx.current_value)}</b>
+                        </span>
+                        <span>
+                            {localize('Stake')}
+                            <b>{money(tx.currency || client.currency, tx.buy_price)}</b>
+                        </span>
+                        <span>
+                            {localize('Potential payout')}
+                            <b>{money(tx.currency || client.currency, tx.payout)}</b>
+                        </span>
+                    </div>
+                    <div className='run-panel__resale'>
+                        {tx.can_sell ? localize('Resale available') : localize('Resale not offered')}
+                    </div>
+                </>
+            )}
+            {closed && (
+                <strong
+                    className={classNames('run-panel__closed-result', {
+                        'run-panel__stat--profit': (tx.profit || 0) >= 0,
+                        'run-panel__stat--loss': (tx.profit || 0) < 0,
+                    })}
+                >
+                    {money(tx.currency || client.currency, tx.profit)}
+                </strong>
+            )}
+        </div>
+    );
+};
+
+const SummaryTab = observer(() => {
+    const { stats, transactions, is_running } = useBotStore();
+    const active = transactions.find(tx => tx.status === 'open');
+    const latest = transactions[0];
+    return (
+        <div className='run-panel__summary'>
+            {active ? (
+                <ContractCard tx={active} />
+            ) : latest && latest.status !== 'open' ? (
+                <ContractCard tx={latest} closed />
+            ) : (
+                <div className='run-panel__empty'>
+                    <Text size='xs'>
+                        <Localize i18n_default_text="When you're ready to trade, hit Run. You'll be able to track your bot's performance here." />
+                    </Text>
+                </div>
+            )}
+            {!is_running && stats.number_of_runs > 0 && !active && (
+                <Text size='xxs' className='run-panel__hint'>
+                    {localize('Bot is stopped. Your latest contract result is shown above.')}
+                </Text>
+            )}
+        </div>
+    );
+});
+
 const TransactionsTab = observer(() => {
     const { transactions } = useBotStore();
     const { client } = useStore();
-
-    if (!transactions.length) {
-        return (
-            <Text size='xxs' className='run-panel__hint'>
-                <Localize i18n_default_text='No transactions yet. Run the bot to see purchased contracts here.' />
-            </Text>
-        );
-    }
-
+    const [selected, setSelected] = useState<string | null>(null);
+    const selectedTx = transactions.find(tx => tx.id === selected);
     return (
         <div className='run-panel__table-section'>
-            <button
-                type='button'
-                className='run-panel__export'
-                onClick={() =>
-                    downloadCsv('bot-trades.csv', [
-                        ['Time', 'Reference', 'Trade type', 'Entry', 'Exit', 'Stake', 'Payout', 'Profit', 'Status'],
-                        ...transactions.map(tx => [
-                            new Date(tx.time).toISOString(),
-                            tx.reference || tx.id,
-                            tx.trade_type,
-                            tx.entry_spot,
-                            tx.exit_spot,
-                            tx.buy_price,
-                            tx.payout,
-                            tx.profit,
-                            tx.status,
-                        ]),
-                    ])
-                }
-            >
-                {localize('Export CSV')}
-            </button>
-            <div className='run-panel__table-wrap'>
-                <table className='run-panel__table'>
-                    <thead>
-                        <tr>
-                            <th>{localize('Ref.')}</th>
-                            <th>{localize('Trade type')}</th>
-                            <th>{localize('Entry')}</th>
-                            <th>{localize('Exit')}</th>
-                            <th>{localize('P/L')}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {transactions.map(tx => (
-                            <tr key={tx.id}>
-                                <td>{tx.reference || tx.id}</td>
-                                <td>{tx.trade_type}</td>
-                                <td>{tx.entry_spot ?? '—'}</td>
-                                <td>{tx.exit_spot ?? '—'}</td>
-                                <td
-                                    className={classNames({
-                                        'run-panel__stat--profit': (tx.profit || 0) > 0,
-                                        'run-panel__stat--loss': (tx.profit || 0) < 0,
-                                    })}
-                                >
-                                    {typeof tx.profit === 'number'
-                                        ? formatMoney(client.currency, tx.profit, true)
-                                        : tx.status}
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+            <div className='run-panel__table-actions'>
+                <button
+                    type='button'
+                    className='run-panel__export'
+                    disabled={!transactions.length}
+                    onClick={() =>
+                        downloadCsv('bot-trades.csv', [
+                            [
+                                'Time',
+                                'Reference',
+                                'Market',
+                                'Trade type',
+                                'Entry',
+                                'Exit',
+                                'Buy price',
+                                'Payout',
+                                'Profit',
+                                'Status',
+                            ],
+                            ...transactions.map(tx => [
+                                new Date(tx.time).toISOString(),
+                                tx.reference || tx.id,
+                                tx.symbol,
+                                tx.trade_type,
+                                tx.entry_spot,
+                                tx.exit_spot,
+                                tx.buy_price,
+                                tx.payout,
+                                tx.profit,
+                                tx.status,
+                            ]),
+                        ])
+                    }
+                >
+                    {localize('Download CSV')}
+                </button>
+                <button
+                    type='button'
+                    className='run-panel__export'
+                    disabled={!selectedTx}
+                    onClick={() => selectedTx && setSelected(selectedTx.id)}
+                >
+                    {localize('View detail')}
+                </button>
             </div>
+            {!transactions.length ? (
+                <Text size='xxs' className='run-panel__hint'>
+                    {localize('No transactions yet. Run the bot to see purchased contracts here.')}
+                </Text>
+            ) : (
+                <div className='run-panel__table-wrap'>
+                    <table className='run-panel__table'>
+                        <thead>
+                            <tr>
+                                <th>{localize('Type')}</th>
+                                <th>{localize('Entry/Exit spot')}</th>
+                                <th>{localize('Buy price and P/L')}</th>
+                                <th aria-label={localize('Details')} />
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {transactions.map(tx => (
+                                <tr
+                                    key={tx.id}
+                                    className={selected === tx.id ? 'is-selected' : ''}
+                                    onClick={() => setSelected(tx.id)}
+                                >
+                                    <td>
+                                        <strong>{tx.trade_type}</strong>
+                                        <small>{tx.symbol || tx.reference || tx.id}</small>
+                                    </td>
+                                    <td>
+                                        {tx.entry_spot ?? '—'}
+                                        <small>{tx.exit_spot ?? (tx.status === 'open' ? localize('Open') : '—')}</small>
+                                    </td>
+                                    <td>
+                                        {money(tx.currency || client.currency, tx.buy_price)}
+                                        <small
+                                            className={classNames({
+                                                'run-panel__stat--profit': (tx.profit || 0) > 0,
+                                                'run-panel__stat--loss': (tx.profit || 0) < 0,
+                                            })}
+                                        >
+                                            {typeof tx.profit === 'number'
+                                                ? money(tx.currency || client.currency, tx.profit)
+                                                : localize('Open')}
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <button
+                                            type='button'
+                                            className='run-panel__detail-link'
+                                            onClick={event => {
+                                                event.stopPropagation();
+                                                setSelected(tx.id);
+                                            }}
+                                        >
+                                            {localize('View')}
+                                        </button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                    {selectedTx && (
+                        <div className='run-panel__detail-card'>
+                            <button
+                                type='button'
+                                onClick={() => setSelected(null)}
+                                aria-label={localize('Close details')}
+                            >
+                                ×
+                            </button>
+                            <strong>
+                                {selectedTx.trade_type} · {selectedTx.status}
+                            </strong>
+                            <span>
+                                {localize('Contract ID')}: {selectedTx.contract_id || selectedTx.id}
+                            </span>
+                            <span>
+                                {localize('Purchased')}: {new Date(selectedTx.time).toLocaleString()}
+                            </span>
+                            <span>
+                                {localize('Stake')}:{' '}
+                                {money(selectedTx.currency || client.currency, selectedTx.buy_price)}
+                            </span>
+                            <span>
+                                {localize('Potential payout')}:{' '}
+                                {money(selectedTx.currency || client.currency, selectedTx.payout)}
+                            </span>
+                        </div>
+                    )}
+                </div>
+            )}
         </div>
     );
 });
 
 const JournalTab = observer(() => {
     const { journal } = useBotStore();
-    if (!journal.length) {
-        return (
-            <Text size='xxs' className='run-panel__hint'>
-                <Localize i18n_default_text='The journal will show bot messages, notifications and errors.' />
-            </Text>
-        );
-    }
-
+    const [filter, setFilter] = useState('all');
+    const filtered = journal.filter(entry => {
+        const message = entry.message.toLowerCase();
+        if (filter === 'bought') return message.includes('purchased') || message.includes('bought');
+        if (filter === 'wins') return message.includes('won');
+        if (filter === 'losses') return message.includes('lost') || message.includes('loss');
+        if (filter === 'errors') return entry.type === 'error';
+        return true;
+    });
     return (
         <div className='run-panel__journal-section'>
-            <button
-                type='button'
-                className='run-panel__export'
-                onClick={() =>
-                    downloadCsv('bot-journal.csv', [
-                        ['Time', 'Type', 'Message'],
-                        ...journal.map(entry => [new Date(entry.time).toISOString(), entry.type, entry.message]),
-                    ])
-                }
-            >
-                {localize('Export CSV')}
-            </button>
-            <ul className='run-panel__journal'>
-                {journal.map(entry => (
-                    <li key={entry.id} className={`run-panel__journal-item run-panel__journal-item--${entry.type}`}>
-                        <span>{formatTime(entry.time)}</span>
-                        <span>{entry.message}</span>
-                    </li>
-                ))}
-            </ul>
+            <div className='run-panel__table-actions'>
+                <label className='run-panel__filter'>
+                    {localize('Filters')}
+                    <select value={filter} onChange={event => setFilter(event.target.value)}>
+                        <option value='all'>{localize('All events')}</option>
+                        <option value='bought'>{localize('Bought')}</option>
+                        <option value='wins'>{localize('Wins')}</option>
+                        <option value='losses'>{localize('Losses')}</option>
+                        <option value='errors'>{localize('Errors')}</option>
+                    </select>
+                </label>
+                <button
+                    type='button'
+                    className='run-panel__export'
+                    disabled={!journal.length}
+                    onClick={() =>
+                        downloadCsv('bot-journal.csv', [
+                            ['Time', 'Type', 'Message'],
+                            ...filtered.map(entry => [new Date(entry.time).toISOString(), entry.type, entry.message]),
+                        ])
+                    }
+                >
+                    {localize('Download CSV')}
+                </button>
+            </div>
+            {!filtered.length ? (
+                <Text size='xxs' className='run-panel__hint'>
+                    {localize('No journal events match this filter.')}
+                </Text>
+            ) : (
+                <ul className='run-panel__journal'>
+                    {filtered.map((entry: TJournalEntry) => (
+                        <li key={entry.id} className={`run-panel__journal-item run-panel__journal-item--${entry.type}`}>
+                            <span>
+                                {/purchased|bought/i.test(entry.message)
+                                    ? localize('Bought')
+                                    : entry.type === 'error'
+                                      ? localize('Error')
+                                      : /won/i.test(entry.message)
+                                        ? localize('Win')
+                                        : /lost|loss/i.test(entry.message)
+                                          ? localize('Loss')
+                                          : localize('Info')}
+                            </span>
+                            <div>
+                                <strong>{entry.message}</strong>
+                                <small>{new Date(entry.time).toLocaleString()}</small>
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+            )}
         </div>
     );
 });
@@ -188,11 +397,9 @@ const JournalTab = observer(() => {
 const RunPanel = observer(() => {
     const bot = useBotStore();
     const { client, common } = useStore();
-    const { is_logged_in } = client;
     const open_contracts = bot.transactions.filter(tx => tx.status === 'open').length;
-
     const handleRun = () => {
-        if (!is_logged_in) {
+        if (!client.is_logged_in) {
             redirectToLogin(common.current_language);
             return;
         }
@@ -200,122 +407,13 @@ const RunPanel = observer(() => {
         else if (
             bot.run_mode !== 'live' ||
             window.confirm('Start LIVE trading? This can place real trades and lose money.')
-        ) {
+        )
             bot.start();
-        }
     };
-
     return (
         <aside className={classNames('run-panel', { 'run-panel--collapsed': !bot.is_drawer_open })}>
-            <div className='run-panel__tabs'>
-                {(['summary', 'transactions', 'journal'] as const).map(tab => (
-                    <button
-                        key={tab}
-                        type='button'
-                        className={classNames('run-panel__tab', { 'run-panel__tab--active': bot.active_tab === tab })}
-                        onClick={() => bot.setTab(tab)}
-                    >
-                        {tab === 'summary' && localize('Summary')}
-                        {tab === 'transactions' && localize('Transactions')}
-                        {tab === 'journal' && localize('Journal')}
-                    </button>
-                ))}
-                <button
-                    type='button'
-                    className='run-panel__toggle'
-                    onClick={bot.toggleDrawer}
-                    aria-label='Toggle panel'
-                >
-                    {bot.is_drawer_open ? '⟩' : '⟨'}
-                </button>
-            </div>
             {bot.is_drawer_open && (
-                <div className='run-panel__body'>
-                    <div
-                        className={classNames('run-panel__status-message', {
-                            'run-panel__status-message--error': Boolean(bot.run_error),
-                            'run-panel__status-message--running': bot.is_running,
-                        })}
-                        role='status'
-                        aria-live='polite'
-                    >
-                        <span>{bot.is_running ? localize('Bot running') : localize('Bot status')}</span>
-                        <strong>{bot.run_error || bot.run_status}</strong>
-                        <div className='run-panel__activity' aria-label={localize('Trade activity')}>
-                            <span>
-                                {localize('Runs')}: <b>{bot.stats.number_of_runs}</b>
-                            </span>
-                            <span>
-                                {localize('Open')}: <b>{open_contracts}</b>
-                            </span>
-                            <span>
-                                {localize('Won')}: <b>{bot.stats.contracts_won}</b>
-                            </span>
-                            <span>
-                                {localize('Lost')}: <b>{bot.stats.contracts_lost}</b>
-                            </span>
-                        </div>
-                    </div>
-                    <section className='run-panel__safety' aria-label={localize('Run mode and risk limits')}>
-                        <div className='run-panel__mode-row'>
-                            <span>{localize('Run mode')}</span>
-                            <div role='group' aria-label={localize('Run mode')}>
-                                <button
-                                    type='button'
-                                    disabled={bot.is_running}
-                                    className={bot.run_mode === 'paper' ? 'is-selected' : ''}
-                                    onClick={() => bot.setRunMode('paper')}
-                                >
-                                    {localize('Paper')}
-                                </button>
-                                <button
-                                    type='button'
-                                    disabled={bot.is_running}
-                                    className={bot.run_mode === 'live' ? 'is-selected' : ''}
-                                    onClick={() => bot.setRunMode('live')}
-                                >
-                                    {localize('Live')}
-                                </button>
-                            </div>
-                        </div>
-                        <p>
-                            {bot.run_mode === 'paper'
-                                ? localize('Paper mode uses live market ticks but does not buy contracts.')
-                                : localize('Live mode can place real trades. Limits below apply per run.')}
-                        </p>
-                        <div className='run-panel__limits'>
-                            {(
-                                [
-                                    ['max_stake', localize('Max stake')],
-                                    ['max_session_loss', localize('Stop at run loss')],
-                                    ['max_trades', localize('Max trades')],
-                                    ['max_consecutive_losses', localize('Max losses in a row')],
-                                ] as const
-                            ).map(([key, label]) => (
-                                <label key={key}>
-                                    <span>{label}</span>
-                                    <input
-                                        type='number'
-                                        min='0'
-                                        step={key === 'max_trades' || key === 'max_consecutive_losses' ? '1' : '0.01'}
-                                        value={bot.risk_limits[key]}
-                                        disabled={bot.is_running}
-                                        onChange={event => bot.setRiskLimit(key, Number(event.target.value))}
-                                    />
-                                </label>
-                            ))}
-                        </div>
-                        <small>
-                            {localize('Set a limit to 0 to disable it. Run limits reset each time you start the bot.')}
-                        </small>
-                    </section>
-                    {bot.active_tab === 'summary' && <SummaryTab />}
-                    {bot.active_tab === 'transactions' && <TransactionsTab />}
-                    {bot.active_tab === 'journal' && <JournalTab />}
-                </div>
-            )}
-            {bot.is_drawer_open && (
-                <div className='run-panel__actions'>
+                <div className='run-panel__runbar'>
                     <Button
                         primary={!bot.is_running}
                         secondary={bot.is_running}
@@ -324,10 +422,55 @@ const RunPanel = observer(() => {
                     >
                         {bot.is_running ? localize('Stop') : localize('Run')}
                     </Button>
-                    <Button tertiary small disabled={bot.is_running} onClick={() => bot.resetSession()}>
-                        {localize('Reset')}
-                    </Button>
+                    <div className='run-panel__run-status' role='status' aria-live='polite'>
+                        <strong>{bot.run_error || bot.run_status}</strong>
+                        <div className='run-panel__progress'>
+                            <i className={bot.is_running ? 'is-running' : ''} />
+                        </div>
+                    </div>
                 </div>
+            )}
+            <div className='run-panel__tabs'>
+                {(['summary', 'transactions', 'journal'] as const).map(tab => (
+                    <button
+                        key={tab}
+                        type='button'
+                        className={classNames('run-panel__tab', { 'run-panel__tab--active': bot.active_tab === tab })}
+                        onClick={() => bot.setTab(tab)}
+                    >
+                        {tab === 'summary'
+                            ? localize('Summary')
+                            : tab === 'transactions'
+                              ? localize('Transactions')
+                              : localize('Journal')}
+                        {tab === 'transactions' && open_contracts > 0 && (
+                            <b className='run-panel__count'>{open_contracts}</b>
+                        )}
+                    </button>
+                ))}
+                <button
+                    type='button'
+                    className='run-panel__toggle'
+                    onClick={bot.toggleDrawer}
+                    aria-label={localize('Toggle panel')}
+                >
+                    {bot.is_drawer_open ? '⟩' : '⟨'}
+                </button>
+            </div>
+            {bot.is_drawer_open && (
+                <>
+                    <div className='run-panel__body'>
+                        {bot.active_tab === 'summary' && <SummaryTab />}
+                        {bot.active_tab === 'transactions' && <TransactionsTab />}
+                        {bot.active_tab === 'journal' && <JournalTab />}
+                    </div>
+                    <PerformanceFooter />
+                    <div className='run-panel__actions'>
+                        <Button tertiary small disabled={bot.is_running} onClick={() => bot.resetSession()}>
+                            {localize('Reset')}
+                        </Button>
+                    </div>
+                </>
             )}
         </aside>
     );

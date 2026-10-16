@@ -40,6 +40,16 @@ export type TBotTransaction = {
     contract_id?: number;
     reference?: string;
     trade_type: string;
+    symbol?: string;
+    currency?: string;
+    contract_type?: string;
+    current_value?: number;
+    duration?: number;
+    duration_unit?: TDurationUnit;
+    can_sell?: boolean;
+    started_at?: number;
+    expires_at?: number;
+    ticks_elapsed?: number;
     entry_spot?: number | string;
     exit_spot?: number | string;
     buy_price: number;
