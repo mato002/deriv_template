@@ -26,6 +26,23 @@ function refreshOnUpdate() {
 export default function register() {
     // Register the service worker
     if (/* process.env.NODE_ENV === 'production' && */ 'serviceWorker' in navigator) {
+        // A newly activated worker can serve a different set of hashed bundles.
+        // Reload controlled tabs when it takes over so lazy routes never request
+        // chunks from the previous deployment after those files have been rotated.
+        const already_controlled = Boolean(navigator.serviceWorker.controller);
+        if (already_controlled) {
+            let is_reloading = false;
+            navigator.serviceWorker.addEventListener(
+                'controllerchange',
+                () => {
+                    if (is_reloading) return;
+                    is_reloading = true;
+                    window.location.reload();
+                },
+                { once: true }
+            );
+        }
+
         window.addEventListener('load', () => {
             const sw_url = `${window.location.origin}${getUrlBase('/service-worker.js')}`;
             navigator.serviceWorker
