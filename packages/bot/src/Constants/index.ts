@@ -225,14 +225,21 @@ export const getSubmarkets = (market: string) =>
     MARKETS.find(m => m.value === market)?.submarkets ?? MARKETS[0].submarkets;
 
 export const getSymbols = (market: string, submarket: string) => {
-    if (deriv_symbol_catalog) {
-        const available = deriv_symbol_catalog
-            .filter(symbol => symbol.market === market && symbol.submarket === submarket)
-            .map(symbol => ({ text: symbol.display_name || symbol.symbol, value: symbol.symbol }));
-        if (available.length > 0) return available;
-    }
     const group = MARKETS.find(m => m.value === market) ?? MARKETS[0];
-    return group.submarkets.find(s => s.value === submarket)?.symbols ?? group.submarkets[0].symbols;
+    const configured_symbols =
+        group.submarkets.find(s => s.value === submarket)?.symbols ?? group.submarkets[0].symbols;
+    const live_symbols = (deriv_symbol_catalog ?? [])
+        .filter(symbol => symbol.market === market && symbol.submarket === submarket)
+        .map(symbol => ({ text: symbol.display_name || symbol.symbol, value: symbol.symbol }));
+
+    // Deriv's active-symbol response can be partial during startup or account
+    // changes. Keep configured symbols visible and merge in any live symbols.
+    const symbols_by_code = new Map(configured_symbols.map(symbol => [symbol.value, symbol]));
+    live_symbols.forEach(symbol => {
+        if (symbol.value && !symbols_by_code.has(symbol.value)) symbols_by_code.set(symbol.value, symbol);
+    });
+
+    return Array.from(symbols_by_code.values());
 };
 
 export const getTradeTypes = (category: string) => TRADE_TYPES[category] ?? TRADE_TYPES.callput;
