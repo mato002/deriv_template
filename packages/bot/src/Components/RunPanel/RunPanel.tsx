@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 import { observer } from 'mobx-react-lite';
 
@@ -69,7 +69,15 @@ const PerformanceFooter = observer(() => {
     );
 });
 
-const ContractCard = ({ tx, closed = false }: { tx: TBotTransaction; closed?: boolean }) => {
+const ContractCard = ({
+    tx,
+    closed = false,
+    onDismiss,
+}: {
+    tx: TBotTransaction;
+    closed?: boolean;
+    onDismiss?: (id: string) => void;
+}) => {
     const { client } = useStore();
     const rising = /CALL|MULTUP|RISE|HIGHER/.test(`${tx.trade_type} ${tx.contract_type}`.toUpperCase());
     const duration = tx.duration
@@ -111,6 +119,17 @@ const ContractCard = ({ tx, closed = false }: { tx: TBotTransaction; closed?: bo
                               : `⚠ ${localize('Stopped')}`
                         : `${rising ? '↗' : '↘'} ${tx.trade_type}`}
                 </span>
+                {closed && onDismiss && (
+                    <button
+                        type='button'
+                        className='run-panel__contract-dismiss'
+                        aria-label={localize('Dismiss trade result')}
+                        title={localize('Dismiss')}
+                        onClick={() => onDismiss(tx.id)}
+                    >
+                        ×
+                    </button>
+                )}
             </div>
             {!closed && (
                 <>
@@ -174,14 +193,45 @@ const ContractCard = ({ tx, closed = false }: { tx: TBotTransaction; closed?: bo
 
 const SummaryTab = observer(() => {
     const { transactions } = useBotStore();
+    const [dismissed, setDismissed] = useState<Set<string>>(() => new Set());
+    const timers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
     const active = transactions.find(tx => tx.status === 'open');
-    const recent = (active ? [active, ...transactions.filter(tx => tx.id !== active.id)] : transactions).slice(0, 8);
+    useEffect(() => {
+        transactions.forEach(tx => {
+            if (tx.status === 'open' || dismissed.has(tx.id) || timers.current.has(tx.id)) return;
+            const timer = setTimeout(() => {
+                timers.current.delete(tx.id);
+                setDismissed(current => new Set(current).add(tx.id));
+            }, 5000);
+            timers.current.set(tx.id, timer);
+        });
+    }, [transactions, dismissed]);
+    useEffect(
+        () => () => {
+            timers.current.forEach(timer => clearTimeout(timer));
+            timers.current.clear();
+        },
+        []
+    );
+    const recent = (
+        active
+            ? [active, ...transactions.filter(tx => tx.id !== active.id && !dismissed.has(tx.id))]
+            : transactions.filter(tx => !dismissed.has(tx.id))
+    ).slice(0, 8);
+
+    const dismiss = (id: string) => {
+        const timer = timers.current.get(id);
+        if (timer) clearTimeout(timer);
+        timers.current.delete(id);
+        setDismissed(current => new Set(current).add(id));
+    };
+
     return (
         <div className='run-panel__summary'>
             {recent.length ? (
                 <div className='run-panel__contract-list' aria-label={localize('Recent contract results')}>
                     {recent.map(tx => (
-                        <ContractCard key={tx.id} tx={tx} closed={tx.status !== 'open'} />
+                        <ContractCard key={tx.id} tx={tx} closed={tx.status !== 'open'} onDismiss={dismiss} />
                     ))}
                 </div>
             ) : (
