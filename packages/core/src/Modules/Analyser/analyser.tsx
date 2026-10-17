@@ -120,6 +120,7 @@ const SignalCardGrid = ({ cards, sample_size }: { cards: TSignalCard[]; sample_s
 const DigitRadar = ({ counts, sample_size, hottest }: { counts: number[]; sample_size: number; hottest: number }) => {
     const percentages = counts.map(count => (sample_size ? (count / sample_size) * 100 : 0));
     const maximum = percentages[hottest] || 0;
+    const spike_observed = sample_size >= 100 && maximum >= 12.5;
     const point = (radius: number, digit: number) => {
         const angle = ((digit * 36 - 90) * Math.PI) / 180;
         return { x: 150 + radius * Math.cos(angle), y: 150 + radius * Math.sin(angle) };
@@ -127,58 +128,73 @@ const DigitRadar = ({ counts, sample_size, hottest }: { counts: number[]; sample
 
     return (
         <div className='dt-analyser__radar-wrap'>
-            <svg
-                className='dt-analyser__radar'
-                viewBox='0 0 300 300'
-                role='img'
-                aria-label='Live digit frequency radar'
-            >
-                <circle cx='150' cy='150' r='112' />
-                <circle cx='150' cy='150' r='76' />
-                <circle cx='150' cy='150' r='40' />
+            <div className='dt-analyser__radar-face'>
+                <svg
+                    className='dt-analyser__radar'
+                    viewBox='0 0 300 300'
+                    role='img'
+                    aria-label='Live digit frequency radar'
+                >
+                    <circle cx='150' cy='150' r='112' />
+                    <circle cx='150' cy='150' r='76' />
+                    <circle cx='150' cy='150' r='40' />
+                    {percentages.map((value, digit) => {
+                        const start = point(40, digit);
+                        const end = point(48 + (Math.min(value, 20) / 20) * 62, digit);
+                        return (
+                            <line
+                                key={digit}
+                                className={`dt-analyser__radar-ray${digit === hottest ? ' dt-analyser__radar-ray--hot' : ''}`}
+                                x1={start.x}
+                                y1={start.y}
+                                x2={end.x}
+                                y2={end.y}
+                            />
+                        );
+                    })}
+                    <line
+                        className='dt-analyser__radar-needle'
+                        x1='150'
+                        y1='150'
+                        x2='150'
+                        y2='48'
+                        transform={`rotate(${hottest * 36} 150 150)`}
+                    />
+                    <circle className='dt-analyser__radar-hub' cx='150' cy='150' r='6' />
+                </svg>
                 {percentages.map((value, digit) => {
-                    const start = point(40, digit);
-                    const end = point(48 + (Math.min(value, 20) / 20) * 62, digit);
+                    const position = point(132, digit);
                     return (
-                        <line
+                        <span
                             key={digit}
-                            className={`dt-analyser__radar-ray${digit === hottest ? ' dt-analyser__radar-ray--hot' : ''}`}
-                            x1={start.x}
-                            y1={start.y}
-                            x2={end.x}
-                            y2={end.y}
-                        />
+                            className={`dt-analyser__radar-label${digit === hottest ? ' dt-analyser__radar-label--hot' : ''}`}
+                            style={{ left: `${(position.x / 300) * 100}%`, top: `${(position.y / 300) * 100}%` }}
+                        >
+                            {digit}
+                            <small>{value.toFixed(0)}%</small>
+                        </span>
                     );
                 })}
-                <line
-                    className='dt-analyser__radar-needle'
-                    x1='150'
-                    y1='150'
-                    x2='150'
-                    y2='48'
-                    transform={`rotate(${hottest * 36} 150 150)`}
-                />
-                <circle className='dt-analyser__radar-hub' cx='150' cy='150' r='6' />
-            </svg>
-            {percentages.map((value, digit) => {
-                const position = point(132, digit);
-                return (
-                    <span
-                        key={digit}
-                        className={`dt-analyser__radar-label${digit === hottest ? ' dt-analyser__radar-label--hot' : ''}`}
-                        style={{ left: `${(position.x / 300) * 100}%`, top: `${(position.y / 300) * 100}%` }}
-                    >
-                        {digit}
-                        <small>{value.toFixed(0)}%</small>
-                    </span>
-                );
-            })}
-            <div className='dt-analyser__radar-hud' aria-live='polite'>
-                <span>HOT DIGIT</span>
+                <div className='dt-analyser__radar-hud' aria-live='polite'>
+                    <span>HOT DIGIT</span>
+                    <strong>
+                        {hottest} · {maximum.toFixed(1)}%
+                    </strong>
+                    <small>{sample_size}/100 recent ticks</small>
+                </div>
+            </div>
+            <div
+                className={`dt-analyser__command${spike_observed ? ' dt-analyser__command--spike' : ''}`}
+                aria-live='polite'
+            >
+                <span>SAMPLE STATUS</span>
                 <strong>
-                    {hottest} · {maximum.toFixed(1)}%
+                    {sample_size < 100
+                        ? 'COLLECTING TICK SAMPLE'
+                        : spike_observed
+                          ? `SPIKE OBSERVED: REVIEW DIGIT ${hottest} BEFORE TRADING`
+                          : '🛑 STANDBY: WAIT FOR ENTRY SPIKE'}
                 </strong>
-                <small>{sample_size}/100 recent ticks</small>
             </div>
         </div>
     );
