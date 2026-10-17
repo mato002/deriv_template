@@ -97,11 +97,89 @@
     }
 
     &__radar-wrap {
-        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
         width: min(100%, 30rem);
-        aspect-ratio: 1;
         align-self: center;
         margin: 0.4rem auto;
+    }
+
+    &__radar-face {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 1;
+    }
+
+    &__command {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        padding: 1.2rem;
+        border: 2px dashed var(--color-surface-border, #24303a);
+        border-radius: 1rem;
+        background: #080d12;
+        text-align: center;
+        transition:
+            border-color 250ms ease,
+            box-shadow 250ms ease;
+
+        span {
+            color: var(--color-text-secondary, #8a99ad);
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+        }
+
+        strong {
+            color: var(--color-text-secondary, #8a99ad);
+            font-size: 1.4rem;
+            line-height: 1.4;
+        }
+    }
+
+    &__command--spike {
+        border-color: var(--color-status-success, #00c853);
+        box-shadow: 0 0 1.5rem rgba(0, 200, 83, 0.24);
+
+        strong {
+            color: var(--color-status-success, #00c853);
+        }
+    }
+
+    &__gate-details {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.4rem 1rem;
+        color: var(--color-text-secondary, #8a99ad);
+        font-size: 1rem;
+    }
+
+    &__scan-notice {
+        padding: 1rem 1.2rem;
+        border: 1px solid var(--color-status-warning, #ffad3a);
+        border-radius: 0.8rem;
+        background: var(--color-surface-section, #151e27);
+    }
+
+    &__scan-status {
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+        padding: 1rem 1.2rem;
+        border: 1px solid var(--color-surface-border, #24303a);
+        border-radius: 0.8rem;
+        background: var(--color-surface-primary, #151e27);
+
+        strong {
+            color: var(--color-interactive-primary, #00e5c0);
+            font-size: 1.1rem;
+        }
+
+        span {
+            color: var(--color-text-secondary, #85acb0);
+            font-size: 1.2rem;
+        }
     }
 
     &__radar {
@@ -139,6 +217,10 @@
         transition:
             transform 350ms ease,
             stroke 250ms ease;
+    }
+
+    &__radar-needle--signal {
+        stroke: var(--color-status-success, #00c853);
     }
 
     &__radar-hub {

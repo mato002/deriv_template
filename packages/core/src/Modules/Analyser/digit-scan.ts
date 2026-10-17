@@ -19,7 +19,7 @@ export type TDigitScan = {
     odd_streak: number;
 };
 
-export const analyseDigits = (quotes: number[], barrier = 4, match_digit = 0): TDigitScan => {
+export const analyseDigits = (quotes: Array<number | string>, barrier = 4, match_digit = 0): TDigitScan => {
     const digits = quotes.map(quote => lastDigitFromQuote(quote));
     const counts = Array.from({ length: 10 }, () => 0);
     digits.forEach(digit => {

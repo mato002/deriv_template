@@ -30,7 +30,7 @@ const emptyScan = (): TDigitScan => ({
 
 const useDigitScan = (symbol: string, barrier: number, match_digit: number) => {
     const WS = useWS();
-    const [quotes, setQuotes] = React.useState<number[]>([]);
+    const [quotes, setQuotes] = React.useState<string[]>([]);
     const [is_loading, setIsLoading] = React.useState(true);
     const [error, setError] = React.useState('');
 
@@ -61,7 +61,7 @@ const useDigitScan = (symbol: string, barrier: number, match_digit: number) => {
                 if (history?.error?.message) {
                     setError(history.error.message);
                 } else {
-                    const prices = (history?.history?.prices || []).map(price => Number(price)).slice(-100);
+                    const prices = (history?.history?.prices || []).map(price => String(price)).slice(-100);
                     setQuotes(prices);
                 }
             } catch (err) {
@@ -86,7 +86,7 @@ const useDigitScan = (symbol: string, barrier: number, match_digit: number) => {
                     },
                     (response: TTickStreamResponse) => {
                         if (!is_mounted || response?.tick?.quote == null) return;
-                        const quote = Number(response.tick.quote);
+                        const quote = String(response.tick.quote);
                         setQuotes(previous => [...previous.slice(-99), quote]);
                     }
                 );
@@ -109,7 +109,7 @@ const useDigitScan = (symbol: string, barrier: number, match_digit: number) => {
         [quotes, barrier, match_digit]
     );
 
-    return { scan, is_loading, error };
+    return { scan, quotes, is_loading, error };
 };
 
 export default useDigitScan;

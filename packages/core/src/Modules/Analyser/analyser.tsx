@@ -17,7 +17,7 @@ import { Localize, localize } from '@deriv-com/translations';
 
 import LoadStrategyModal from '../Dashboard/load-strategy-modal';
 
-import { pct } from './digit-scan';
+import { lastDigitFromQuote, pct } from './digit-scan';
 import useDigitScan from './use-digit-scan';
 
 const MARKETS = [
@@ -26,12 +26,39 @@ const MARKETS = [
     { symbol: '1HZ50V', name: 'Volatility 50 (1s)' },
     { symbol: '1HZ75V', name: 'Volatility 75 (1s)' },
     { symbol: '1HZ100V', name: 'Volatility 100 (1s)' },
-    { symbol: 'R_10', name: 'Volatility 10 Index' },
-    { symbol: 'R_25', name: 'Volatility 25 Index' },
-    { symbol: 'R_50', name: 'Volatility 50 Index' },
-    { symbol: 'R_75', name: 'Volatility 75 Index' },
-    { symbol: 'R_100', name: 'Volatility 100 Index' },
 ];
+
+type TEntryGate = {
+    digit: number;
+    long_pct: number;
+    short_pct: number;
+    recent_hits: number;
+    left_pct: number;
+    right_pct: number;
+    passed: boolean;
+};
+
+const getEntryGate = (quotes: string[], digit: number): TEntryGate | null => {
+    const digits = quotes.slice(-100).map(quote => lastDigitFromQuote(quote));
+    if (digits.length < 100) return null;
+    const count = (sample: number[], target: number) => sample.filter(value => value === target).length;
+    const long_count = count(digits, digit);
+    const short_count = count(digits.slice(-25), digit);
+    const recent_hits = count(digits.slice(-5), digit);
+    const left_pct = (count(digits, (digit + 9) % 10) / 100) * 100;
+    const right_pct = (count(digits, (digit + 1) % 10) / 100) * 100;
+    const long_pct = long_count;
+    const short_pct = (short_count / 25) * 100;
+    return {
+        digit,
+        long_pct,
+        short_pct,
+        recent_hits,
+        left_pct,
+        right_pct,
+        passed: long_pct >= 12.5 && short_pct > long_pct && recent_hits >= 2 && (left_pct >= 11 || right_pct >= 11),
+    };
+};
 
 type TTradeFocus = 'even_odd' | 'over_under' | 'match_diff';
 
@@ -117,10 +144,23 @@ const SignalCardGrid = ({ cards, sample_size }: { cards: TSignalCard[]; sample_s
     </div>
 );
 
-const DigitRadar = ({ counts, sample_size, hottest }: { counts: number[]; sample_size: number; hottest: number }) => {
+const DigitRadar = ({
+    counts,
+    sample_size,
+    hottest,
+    entry_gate,
+    market_name,
+}: {
+    counts: number[];
+    sample_size: number;
+    hottest: number;
+    entry_gate: TEntryGate | null;
+    market_name: string;
+}) => {
     const percentages = counts.map(count => (sample_size ? (count / sample_size) * 100 : 0));
-    const maximum = percentages[hottest] || 0;
-    const spike_observed = sample_size >= 100 && maximum >= 12.5;
+    const target_digit = entry_gate?.digit ?? hottest;
+    const maximum = percentages[target_digit] || 0;
+    const gate_passed = entry_gate?.passed === true;
     const point = (radius: number, digit: number) => {
         const angle = ((digit * 36 - 90) * Math.PI) / 180;
         return { x: 150 + radius * Math.cos(angle), y: 150 + radius * Math.sin(angle) };
@@ -144,7 +184,7 @@ const DigitRadar = ({ counts, sample_size, hottest }: { counts: number[]; sample
                         return (
                             <line
                                 key={digit}
-                                className={`dt-analyser__radar-ray${digit === hottest ? ' dt-analyser__radar-ray--hot' : ''}`}
+                                className={`dt-analyser__radar-ray${digit === target_digit ? ' dt-analyser__radar-ray--hot' : ''}`}
                                 x1={start.x}
                                 y1={start.y}
                                 x2={end.x}
@@ -153,12 +193,12 @@ const DigitRadar = ({ counts, sample_size, hottest }: { counts: number[]; sample
                         );
                     })}
                     <line
-                        className='dt-analyser__radar-needle'
+                        className={`dt-analyser__radar-needle${gate_passed ? ' dt-analyser__radar-needle--signal' : ''}`}
                         x1='150'
                         y1='150'
                         x2='150'
                         y2='48'
-                        transform={`rotate(${hottest * 36} 150 150)`}
+                        transform={`rotate(${target_digit * 36} 150 150)`}
                     />
                     <circle className='dt-analyser__radar-hub' cx='150' cy='150' r='6' />
                 </svg>
@@ -167,7 +207,7 @@ const DigitRadar = ({ counts, sample_size, hottest }: { counts: number[]; sample
                     return (
                         <span
                             key={digit}
-                            className={`dt-analyser__radar-label${digit === hottest ? ' dt-analyser__radar-label--hot' : ''}`}
+                            className={`dt-analyser__radar-label${digit === target_digit ? ' dt-analyser__radar-label--hot' : ''}`}
                             style={{ left: `${(position.x / 300) * 100}%`, top: `${(position.y / 300) * 100}%` }}
                         >
                             {digit}
@@ -176,26 +216,36 @@ const DigitRadar = ({ counts, sample_size, hottest }: { counts: number[]; sample
                     );
                 })}
                 <div className='dt-analyser__radar-hud' aria-live='polite'>
-                    <span>HOT DIGIT</span>
+                    <span>{gate_passed ? 'GATE PASSED' : 'SCANNING'}</span>
                     <strong>
-                        {hottest} · {maximum.toFixed(1)}%
+                        {target_digit} · {maximum.toFixed(1)}%
                     </strong>
                     <small>{sample_size}/100 recent ticks</small>
                 </div>
             </div>
             <div
-                className={`dt-analyser__command${spike_observed ? ' dt-analyser__command--spike' : ''}`}
+                className={`dt-analyser__command${gate_passed ? ' dt-analyser__command--spike' : ''}`}
                 aria-live='polite'
             >
                 <span>SAMPLE STATUS</span>
                 <strong>
                     {sample_size < 100
                         ? 'COLLECTING TICK SAMPLE'
-                        : spike_observed
-                          ? `SPIKE OBSERVED: REVIEW DIGIT ${hottest} BEFORE TRADING`
-                          : '🛑 STANDBY: WAIT FOR ENTRY SPIKE'}
+                        : gate_passed
+                          ? `4-CHECK SAMPLE GATE: REVIEW ${market_name} DIGIT ${target_digit}`
+                          : '🛑 STANDBY: WAIT FOR ALL 4 CHECKS'}
                 </strong>
             </div>
+            {entry_gate && (
+                <div className='dt-analyser__gate-details'>
+                    <span>100-tick {entry_gate.long_pct.toFixed(1)}% (≥12.5%)</span>
+                    <span>25-tick {entry_gate.short_pct.toFixed(1)}% (must rise)</span>
+                    <span>Last 5: {entry_gate.recent_hits} hits (≥2)</span>
+                    <span>
+                        Neighbors {entry_gate.left_pct.toFixed(1)}% / {entry_gate.right_pct.toFixed(1)}% (≥11%)
+                    </span>
+                </div>
+            )}
         </div>
     );
 };
@@ -207,7 +257,40 @@ const Analyser = observer(() => {
     const [barrier, setBarrier] = React.useState(4);
     const [is_load_open, setIsLoadOpen] = React.useState(false);
     const [strategies, setStrategies] = React.useState<TSavedStrategy[]>(getSavedStrategies());
-    const { scan, is_loading, error } = useDigitScan(symbol, barrier, 0);
+    const [follow_scan, setFollowScan] = React.useState(true);
+    const scan_10 = useDigitScan('1HZ10V', barrier, 0);
+    const scan_25 = useDigitScan('1HZ25V', barrier, 0);
+    const scan_50 = useDigitScan('1HZ50V', barrier, 0);
+    const scan_75 = useDigitScan('1HZ75V', barrier, 0);
+    const scan_100 = useDigitScan('1HZ100V', barrier, 0);
+    const scans_by_symbol = {
+        '1HZ10V': scan_10,
+        '1HZ25V': scan_25,
+        '1HZ50V': scan_50,
+        '1HZ75V': scan_75,
+        '1HZ100V': scan_100,
+    };
+    const { scan, quotes, is_loading, error } = scans_by_symbol[symbol as keyof typeof scans_by_symbol];
+
+    const qualified_market_signals = MARKETS.flatMap(market => {
+        const market_scan = scans_by_symbol[market.symbol as keyof typeof scans_by_symbol];
+        return Array.from({ length: 10 }, (_, digit) => {
+            const gate = getEntryGate(market_scan.quotes, digit);
+            return gate?.passed ? { symbol: market.symbol, market_name: market.name, gate } : null;
+        }).filter((candidate): candidate is NonNullable<typeof candidate> => candidate !== null);
+    }).sort((a, b) => b.gate.short_pct - b.gate.long_pct - (a.gate.short_pct - a.gate.long_pct));
+    const qualified_signal = qualified_market_signals[0] || null;
+    const qualified_symbol = qualified_signal?.symbol;
+    const all_markets_ready = Object.values(scans_by_symbol).every(market_scan => market_scan.scan.sample_size >= 100);
+    const selected_gate =
+        qualified_signal?.symbol === symbol ? qualified_signal.gate : getEntryGate(quotes, scan.hottest);
+    const selected_market_name = MARKETS.find(market => market.symbol === symbol)?.name || symbol;
+
+    React.useEffect(() => {
+        if (follow_scan && qualified_symbol && symbol !== qualified_symbol) {
+            setSymbol(qualified_symbol);
+        }
+    }, [follow_scan, qualified_symbol, symbol]);
 
     const refreshStrategies = () => setStrategies(getSavedStrategies());
 
@@ -350,7 +433,12 @@ const Analyser = observer(() => {
     };
 
     const openBotWithSignal = () => {
-        queueBotParameters({ symbol, mode: focus, digit: scan.hottest, barrier });
+        queueBotParameters({
+            symbol,
+            mode: selected_gate?.passed ? 'match_diff' : focus,
+            digit: selected_gate?.passed ? selected_gate.digit : scan.hottest,
+            barrier,
+        });
         history.push(routes.bot);
     };
 
@@ -376,6 +464,17 @@ const Analyser = observer(() => {
                     </div>
                 </div>
 
+                <div className='dt-analyser__scan-status' role='status' aria-live='polite'>
+                    <strong>5-MARKET LIVE SCAN</strong>
+                    <span>
+                        {!all_markets_ready
+                            ? 'Loading 100-tick samples for the five 1-second Volatility markets.'
+                            : qualified_signal
+                              ? `All four sample filters passed on ${qualified_signal.market_name}, digit ${qualified_signal.gate.digit}. This describes recent ticks; it does not predict the next tick.`
+                              : 'No market currently passes all four sample filters. Recent frequency does not predict the next tick.'}
+                    </span>
+                </div>
+
                 <div className='dt-analyser__overview-grid'>
                     <section className='dt-analyser__panel'>
                         <div className='dt-analyser__controls'>
@@ -383,7 +482,13 @@ const Analyser = observer(() => {
                                 <Text size='xxs' weight='bold'>
                                     <Localize i18n_default_text='Market' />
                                 </Text>
-                                <select value={symbol} onChange={event => setSymbol(event.target.value)}>
+                                <select
+                                    value={symbol}
+                                    onChange={event => {
+                                        setFollowScan(false);
+                                        setSymbol(event.target.value);
+                                    }}
+                                >
                                     {MARKETS.map(market => (
                                         <option key={market.symbol} value={market.symbol}>
                                             {market.name}
@@ -391,6 +496,11 @@ const Analyser = observer(() => {
                                     ))}
                                 </select>
                             </label>
+                            {!follow_scan && (
+                                <Button secondary small onClick={() => setFollowScan(true)}>
+                                    <Localize i18n_default_text='Follow scanner' />
+                                </Button>
+                            )}
                             <div className='dt-analyser__focus'>
                                 {(
                                     [
@@ -490,6 +600,8 @@ const Analyser = observer(() => {
                                     counts={scan.counts}
                                     sample_size={scan.sample_size}
                                     hottest={scan.hottest}
+                                    entry_gate={selected_gate}
+                                    market_name={selected_market_name}
                                 />
 
                                 <Text as='p' size='xs' weight='bold'>
@@ -560,6 +672,15 @@ const Analyser = observer(() => {
                         </section>
                     )}
                 </div>
+
+                {!follow_scan && qualified_signal && qualified_signal.symbol !== symbol && (
+                    <div className='dt-analyser__scan-notice' role='status'>
+                        <Text size='xs'>
+                            Scanner found a four-check sample on {qualified_signal.market_name}, digit{' '}
+                            {qualified_signal.gate.digit}. Select Follow scanner to view it.
+                        </Text>
+                    </div>
+                )}
 
                 <section className='dt-analyser__panel'>
                     <Text as='h2' size='xs' weight='bold'>
