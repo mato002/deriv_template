@@ -3,15 +3,7 @@ import { useHistory } from 'react-router-dom';
 import classNames from 'classnames';
 
 import { Button, Text } from '@deriv/components';
-import { StandaloneFileChartColumnRegularIcon } from '@deriv/quill-icons';
-import {
-    deleteStrategy,
-    getSavedStrategies,
-    queueBotParameters,
-    queueWorkspaceXml,
-    routes,
-    TSavedStrategy,
-} from '@deriv/shared';
+import { getSavedStrategies, queueBotParameters, routes } from '@deriv/shared';
 import { observer } from '@deriv/stores';
 import { Localize, localize } from '@deriv-com/translations';
 
@@ -304,8 +296,6 @@ const Analyser = observer(() => {
         setPredictedNextTickDigit(qualified_digit);
     }, [qualified_digit]);
 
-    const refreshStrategies = () => setStrategies(getSavedStrategies());
-
     const even_pct = pct(scan.even, scan.sample_size);
     const odd_pct = pct(scan.odd, scan.sample_size);
     const over_pct = pct(scan.over, scan.sample_size);
@@ -343,38 +333,6 @@ const Analyser = observer(() => {
             );
         }
         return cards;
-    }, [scan.counts, scan.sample_size]);
-
-    const matches_differs_cards = React.useMemo(() => {
-        const total = scan.sample_size;
-        return scan.counts.map((count, digit): TSignalCard => {
-            const frequency = total ? (count / total) * 100 : 0;
-            const left_neighbor = total ? (scan.counts[(digit + 9) % 10] / total) * 100 : 0;
-            const right_neighbor = total ? (scan.counts[(digit + 1) % 10] / total) * 100 : 0;
-            const matches_entry = total >= 100 && frequency >= 13 && (left_neighbor >= 11 || right_neighbor >= 11);
-            const differs_entry = total >= 100 && frequency <= 7.5;
-            const state = total < 100 ? 'neutral' : matches_entry || differs_entry ? 'buy' : 'neutral';
-            const type = matches_entry ? 'MATCHES' : 'DIFFERS';
-            const msg =
-                total < 100
-                    ? 'Collecting a full 100-tick sample'
-                    : matches_entry
-                      ? `Digit ${digit} is at ${frequency.toFixed(1)}%; a neighboring digit also exceeds 11.0%.`
-                      : differs_entry
-                        ? `Digit ${digit} is a cold spot at ${frequency.toFixed(1)}% of the sample.`
-                        : 'No Matches spike or Differs cold-spot threshold is active.';
-            return {
-                type,
-                barrier: digit,
-                label: `DIGIT ${digit}`,
-                state,
-                risk_pct: matches_entry ? 100 - frequency : frequency,
-                win_pct: matches_entry ? frequency : 100 - frequency,
-                win_metric_label: matches_entry ? 'Match frequency' : 'Differs frequency',
-                risk_metric_label: matches_entry ? 'Non-match frequency' : 'Match frequency',
-                msg,
-            };
-        });
     }, [scan.counts, scan.sample_size]);
 
     const even_odd_cards = React.useMemo(() => {
@@ -454,373 +412,295 @@ const Analyser = observer(() => {
         history.push(routes.bot);
     };
 
-    const openStrategy = (strategy: TSavedStrategy) => {
-        queueWorkspaceXml(strategy.xml);
-        history.push(routes.bot);
-    };
-
     return (
         <div className='platform-dashboard dt-analyser' data-testid='dt_analyser'>
             <main className='platform-dashboard__main dt-analyser__content'>
-                <div className='dt-analyser__intro'>
-                    <span className='platform-dashboard__card-icon'>
-                        <StandaloneFileChartColumnRegularIcon iconSize='md' fill='var(--color-interactive-primary)' />
-                    </span>
-                    <div>
-                        <Text as='h1' size='sm' weight='bold'>
-                            <Localize i18n_default_text='Digit analyser' />
-                        </Text>
-                        <Text as='p' size='xs' className='platform-dashboard__subtitle'>
-                            <Localize i18n_default_text='A standalone page for last-digit counts on Volatility markets, and for strategies you import. This is recent-tick statistics — not a next-tick guarantee.' />
-                        </Text>
-                    </div>
-                </div>
-
-                <div className='dt-analyser__scan-status' role='status' aria-live='polite'>
-                    <strong>5-MARKET LIVE SCAN</strong>
-                    <span>
-                        {!all_markets_ready
-                            ? 'Loading 100-tick samples for the five 1-second Volatility markets.'
-                            : qualified_signal
-                              ? `All four sample filters passed on ${qualified_signal.market_name}, digit ${qualified_signal.gate.digit}. This describes recent ticks; it does not predict the next tick.`
-                              : 'No market currently passes all four sample filters. Recent frequency does not predict the next tick.'}
-                    </span>
-                </div>
-
-                <div
-                    className={`dt-analyser__next-tick-prediction${predictedNextTickDigit ? ' dt-analyser__next-tick-prediction--active' : ''}`}
-                    role='status'
-                    aria-live='polite'
-                >
-                    <strong>PREDICTED NEXT TICK: {predictedNextTickDigit || 'NO QUALIFIED DIGIT'}</strong>
-                    <span>
-                        {qualified_signal
-                            ? `${qualified_signal.market_name} · selected by the four-gate recent-tick matrix; experimental, not a validated forecast.`
-                            : 'No digit currently passes all four gates. This matrix is experimental and does not establish the next tick.'}
-                    </span>
-                </div>
-
-                <div className='dt-analyser__overview-grid'>
-                    <section className='dt-analyser__panel'>
-                        <div className='dt-analyser__controls'>
-                            <label>
-                                <Text size='xxs' weight='bold'>
-                                    <Localize i18n_default_text='Market' />
-                                </Text>
-                                <select
-                                    value={symbol}
-                                    onChange={event => {
-                                        setFollowScan(false);
-                                        setSymbol(event.target.value);
-                                    }}
+                <header className='dt-analyser__command-bar'>
+                    <div className='dt-analyser__command-left'>
+                        <div className='dt-analyser__title'>
+                            <Text as='h1' size='sm' weight='bold'>
+                                Digit analyser
+                            </Text>
+                            <span className='dt-analyser__live-label'>5 LIVE MARKETS</span>
+                        </div>
+                        <label className='dt-analyser__market-select' aria-label='Market'>
+                            <select
+                                value={symbol}
+                                onChange={event => {
+                                    setFollowScan(false);
+                                    setSymbol(event.target.value);
+                                }}
+                            >
+                                {MARKETS.map(market => (
+                                    <option key={market.symbol} value={market.symbol}>
+                                        {market.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        {!follow_scan && (
+                            <button className='dt-analyser__follow' type='button' onClick={() => setFollowScan(true)}>
+                                Follow scanner
+                            </button>
+                        )}
+                        <div className='dt-analyser__focus' aria-label='Strategy type'>
+                            {(
+                                [
+                                    ['even_odd', localize('Even/Odd')],
+                                    ['over_under', localize('Over/Under')],
+                                    ['match_diff', localize('Matches/Differs')],
+                                ] as const
+                            ).map(([id, label]) => (
+                                <button
+                                    key={id}
+                                    type='button'
+                                    className={classNames({ 'dt-analyser__focus--active': focus === id })}
+                                    onClick={() => setFocus(id)}
                                 >
-                                    {MARKETS.map(market => (
-                                        <option key={market.symbol} value={market.symbol}>
-                                            {market.name}
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
+                        {focus === 'over_under' && (
+                            <label className='dt-analyser__barrier-select'>
+                                <span>Barrier</span>
+                                <select value={barrier} onChange={event => setBarrier(Number(event.target.value))}>
+                                    {Array.from({ length: 9 }, (_, index) => index + 1).map(value => (
+                                        <option key={value} value={value}>
+                                            {value}
                                         </option>
                                     ))}
                                 </select>
                             </label>
-                            {!follow_scan && (
-                                <Button secondary small onClick={() => setFollowScan(true)}>
-                                    <Localize i18n_default_text='Follow scanner' />
-                                </Button>
-                            )}
-                            <div className='dt-analyser__focus'>
-                                {(
-                                    [
-                                        ['even_odd', localize('Even/Odd')],
-                                        ['over_under', localize('Over/Under')],
-                                        ['match_diff', localize('Matches/Differs')],
-                                    ] as const
-                                ).map(([id, label]) => (
-                                    <button
-                                        key={id}
-                                        type='button'
-                                        className={classNames({ 'dt-analyser__focus--active': focus === id })}
-                                        onClick={() => setFocus(id)}
-                                    >
-                                        {label}
-                                    </button>
-                                ))}
-                            </div>
-                            {focus === 'over_under' && (
-                                <label>
-                                    <Text size='xxs' weight='bold'>
-                                        <Localize i18n_default_text='Barrier' />
-                                    </Text>
-                                    <select value={barrier} onChange={event => setBarrier(Number(event.target.value))}>
-                                        {Array.from({ length: 9 }, (_, index) => index + 1).map(value => (
-                                            <option key={value} value={value}>
-                                                {value}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </label>
-                            )}
-                        </div>
-
-                        {error && (
-                            <Text size='xs' className='dt-analyser__error'>
-                                {error}
-                            </Text>
                         )}
+                        <div className='dt-analyser__quick-stats'>
+                            <span>
+                                Sample <strong>{scan.sample_size}</strong>
+                            </span>
+                            <span>
+                                Latest <strong>{scan.latest}</strong>
+                            </span>
+                            <span>
+                                Hottest <strong>{scan.hottest}</strong>
+                            </span>
+                            <span>
+                                Coldest <strong>{scan.coldest}</strong>
+                            </span>
+                        </div>
+                    </div>
+                    <section
+                        className={`dt-analyser__signal-hero${predictedNextTickDigit ? ' dt-analyser__signal-hero--active' : ''}`}
+                        aria-live='polite'
+                    >
+                        <div>
+                            <small>PREDICTED NEXT TICK · EXPERIMENTAL</small>
+                            <strong>
+                                {predictedNextTickDigit ? `DIGIT ${predictedNextTickDigit}` : 'NO QUALIFIED DIGIT'}
+                            </strong>
+                            <span>
+                                {qualified_signal
+                                    ? `4-gate sample match · ${qualified_signal.gate.long_pct.toFixed(1)}% · ${qualified_signal.market_name}`
+                                    : all_markets_ready
+                                      ? 'No current four-gate match'
+                                      : 'Collecting live samples across five markets'}
+                            </span>
+                        </div>
+                        <div className='dt-analyser__hero-actions'>
+                            <Button primary small onClick={openBotWithSignal} disabled={scan.sample_size < 100}>
+                                <Localize i18n_default_text='Apply to Bot Builder' />
+                            </Button>
+                            <Button secondary small onClick={openTrade}>
+                                <Localize i18n_default_text='Open in Manual Trade' />
+                            </Button>
+                        </div>
+                        <small className='dt-analyser__disclaimer'>
+                            Recent tick statistics are experimental and cannot guarantee the next tick.
+                        </small>
+                    </section>
+                </header>
+
+                {error && (
+                    <Text size='xs' className='dt-analyser__error'>
+                        {error}
+                    </Text>
+                )}
+                {!follow_scan && qualified_signal && qualified_signal.symbol !== symbol && (
+                    <div className='dt-analyser__scan-notice' role='status'>
+                        Scanner found a four-check sample on {qualified_signal.market_name}, digit{' '}
+                        {qualified_signal.gate.digit}. Select Follow scanner to view it.
+                    </div>
+                )}
+
+                <div className='dt-analyser__workstation'>
+                    <section className='dt-analyser__panel dt-analyser__visual-panel'>
+                        <div className='dt-analyser__section-heading'>
+                            <h2>LIVE DISTRIBUTION</h2>
+                            <span>
+                                {scan.sample_size}/100 ticks · {selected_market_name}
+                            </span>
+                        </div>
                         {is_loading && !scan.sample_size ? (
-                            <Text size='xs'>
-                                <Localize i18n_default_text='Loading the last 100 ticks…' />
-                            </Text>
+                            <Text size='xs'>Loading the last 100 ticks…</Text>
                         ) : (
                             <>
-                                <div className='dt-analyser__stats'>
-                                    <article>
-                                        <Text size='xxs'>
-                                            <Localize i18n_default_text='Sample' />
-                                        </Text>
-                                        <Text size='sm' weight='bold'>
-                                            {scan.sample_size}
-                                        </Text>
-                                    </article>
-                                    <article>
-                                        <Text size='xxs'>
-                                            <Localize i18n_default_text='Latest digit' />
-                                        </Text>
-                                        <Text size='sm' weight='bold'>
-                                            {scan.latest}
-                                        </Text>
-                                    </article>
-                                    <article>
-                                        <Text size='xxs'>
-                                            <Localize i18n_default_text='Hottest' />
-                                        </Text>
-                                        <Text size='sm' weight='bold'>
-                                            {scan.hottest}
-                                        </Text>
-                                    </article>
-                                    <article>
-                                        <Text size='xxs'>
-                                            <Localize i18n_default_text='Coldest' />
-                                        </Text>
-                                        <Text size='sm' weight='bold'>
-                                            {scan.coldest}
-                                        </Text>
-                                    </article>
+                                <div className='dt-analyser__chart-radar'>
+                                    <div className='dt-analyser__chart-wrap'>
+                                        <div className='dt-analyser__digits'>
+                                            {scan.counts.map((count, digit) => (
+                                                <div key={digit} className='dt-analyser__digit'>
+                                                    <span
+                                                        className={`dt-analyser__bar${digit === scan.hottest ? ' dt-analyser__bar--hot' : ''}`}
+                                                        style={{ height: `${Math.max(5, (count / max_count) * 78)}px` }}
+                                                    />
+                                                    <b>{digit}</b>
+                                                    <small>{pct(count, scan.sample_size).toFixed(0)}%</small>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                    <DigitRadar
+                                        counts={scan.counts}
+                                        sample_size={scan.sample_size}
+                                        hottest={scan.hottest}
+                                        entry_gate={selected_gate}
+                                        market_name={selected_market_name}
+                                    />
                                 </div>
-
                                 <section className='dt-analyser__forecast' aria-live='polite'>
                                     <div className='dt-analyser__forecast-heading'>
                                         <div>
-                                            <Text as='h2' size='xs' weight='bold'>
-                                                Experimental next-digit estimate
-                                            </Text>
-                                            <Text as='p' size='xxs' className='dt-analyser__note'>
-                                                Based on prior transitions for the latest digit. It is an estimate, not
-                                                a reliable prediction.
-                                            </Text>
+                                            <h3>Experimental next-digit estimate</h3>
+                                            <p>Historical transitions only; not a dependable next-tick forecast.</p>
                                         </div>
-                                        <span>{next_digit_forecast?.transitionSamples || 0} matching transitions</span>
+                                        <span>{next_digit_forecast?.transitionSamples || 0} transitions</span>
                                     </div>
                                     {next_digit_forecast ? (
                                         <>
-                                            <div className='dt-analyser__forecast-result'>
-                                                <span>Most likely in this model</span>
+                                            <div className='dt-analyser__estimate-line'>
+                                                <span>Model top estimate</span>
                                                 <strong>{next_digit_forecast.digit}</strong>
                                                 <span>
                                                     {possible_next_digits[0]
-                                                        ? `${(possible_next_digits[0].probability * 100).toFixed(1)}% smoothed estimate`
-                                                        : 'Not enough transitions yet'}
+                                                        ? `${(possible_next_digits[0].probability * 100).toFixed(1)}%`
+                                                        : '—'}
                                                 </span>
                                             </div>
-                                            <div
-                                                className='dt-analyser__forecast-digits'
-                                                aria-label='Three highest model estimates'
-                                            >
+                                            <div className='dt-analyser__forecast-digits'>
                                                 {possible_next_digits.map(({ digit, probability }) => (
                                                     <span key={digit}>
-                                                        {digit} <strong>{(probability * 100).toFixed(1)}%</strong>
+                                                        Digit {digit} <strong>{(probability * 100).toFixed(1)}%</strong>
                                                     </span>
                                                 ))}
                                             </div>
                                             <div className='dt-analyser__forecast-score'>
                                                 <span>
-                                                    Walk-forward exact-digit accuracy (
-                                                    {walk_forward.matches.observations} forecasts)
+                                                    Walk-forward accuracy ({walk_forward.matches.observations}{' '}
+                                                    forecasts)
                                                 </span>
                                                 <strong>
                                                     {(walk_forward.matches.modelAccuracy * 100).toFixed(1)}%
                                                 </strong>
                                                 <span>
-                                                    Most-common-digit baseline:{' '}
-                                                    {(walk_forward.matches.baselineAccuracy * 100).toFixed(1)}%{' · '}
-                                                    Uniform chance: 10%
+                                                    Common-digit baseline{' '}
+                                                    {(walk_forward.matches.baselineAccuracy * 100).toFixed(1)}% ·
+                                                    Uniform chance 10%
                                                 </span>
                                             </div>
-                                            {walk_forward.matches.accuracyLift <= 0 &&
-                                                walk_forward.matches.observations >= 20 && (
-                                                    <Text as='p' size='xxs' className='dt-analyser__note'>
-                                                        This sample has not beaten its baseline. Do not treat the
-                                                        estimate as an entry signal.
-                                                    </Text>
-                                                )}
                                         </>
                                     ) : (
-                                        <Text as='p' size='xxs' className='dt-analyser__note'>
-                                            Collecting ticks to form a forecast and evaluate it against outcomes.
-                                        </Text>
+                                        <p className='dt-analyser__note'>
+                                            Collecting ticks to evaluate transition estimates.
+                                        </p>
                                     )}
                                 </section>
-
-                                <div className='dt-analyser__digits'>
-                                    {scan.counts.map((count, digit) => (
-                                        <div key={digit} className='dt-analyser__digit'>
-                                            <span
-                                                className='dt-analyser__bar'
-                                                style={{ height: `${Math.max(8, (count / max_count) * 88)}px` }}
-                                            />
-                                            <Text size='xs' weight='bold'>
-                                                {digit}
-                                            </Text>
-                                            <Text size='xxs'>{pct(count, scan.sample_size)}%</Text>
-                                        </div>
-                                    ))}
-                                </div>
-
-                                <DigitRadar
-                                    counts={scan.counts}
-                                    sample_size={scan.sample_size}
-                                    hottest={scan.hottest}
-                                    entry_gate={selected_gate}
-                                    market_name={selected_market_name}
-                                />
-
-                                <Text as='p' size='xs' weight='bold'>
-                                    {lean}
-                                </Text>
-                                <Text as='p' size='xxs' className='dt-analyser__note'>
-                                    <Localize i18n_default_text='Live ticks keep updating this sample. Past frequency does not mean the next contract will follow it.' />
-                                </Text>
-
-                                <div className='dt-analyser__actions'>
-                                    <Button secondary small onClick={openTrade}>
-                                        <Localize i18n_default_text='Open this market on Trade' />
-                                    </Button>
-                                    <Button primary small onClick={openBotWithSignal} disabled={scan.sample_size < 100}>
-                                        <Localize i18n_default_text='Apply signal in Bot Builder' />
-                                    </Button>
-                                </div>
+                                <p className='dt-analyser__lean'>{lean}</p>
                             </>
                         )}
                     </section>
 
-                    {focus === 'over_under' && (
-                        <section id='view-over-under' className='dt-analyser__panel dt-analyser__signals'>
-                            <div className='dt-analyser__signals-heading'>
-                                <div>
-                                    <Text as='h2' size='xs' weight='bold'>
-                                        Over / Under risk monitor
-                                    </Text>
-                                    <Text as='p' size='xxs' className='dt-analyser__note'>
-                                        All 18 barriers evaluated against the current last-digit sample.
-                                    </Text>
-                                </div>
-                                <span className='dt-analyser__sample-count'>{scan.sample_size}/100 ticks</span>
+                    <section className='dt-analyser__panel dt-analyser__matrix-panel'>
+                        <div className='dt-analyser__section-heading'>
+                            <div>
+                                <h2>
+                                    {focus === 'match_diff'
+                                        ? 'MATCHES / DIFFERS MATRIX'
+                                        : focus === 'over_under'
+                                          ? 'OVER / UNDER MONITOR'
+                                          : 'EVEN / ODD MONITOR'}
+                                </h2>
+                                <p>All ten digits · sample frequencies, not payout odds</p>
                             </div>
-                            <SignalCardGrid cards={over_under_cards} sample_size={scan.sample_size} />
-                        </section>
-                    )}
-                    {focus === 'match_diff' && (
-                        <section id='view-matches-differs' className='dt-analyser__panel dt-analyser__signals'>
-                            <div className='dt-analyser__signals-heading'>
-                                <div>
-                                    <Text as='h2' size='xs' weight='bold'>
-                                        Matches / Differs risk monitor
-                                    </Text>
-                                    <Text as='p' size='xxs' className='dt-analyser__note'>
-                                        Ten digits checked for high-frequency clusters and cold spots.
-                                    </Text>
+                            <span>{scan.sample_size}/100</span>
+                        </div>
+                        <div className='dt-analyser__digit-matrix'>
+                            {scan.counts.map((count, digit) => {
+                                const frequency = pct(count, scan.sample_size);
+                                const digit_gate = getEntryGate(quotes, digit);
+                                const entry = digit_gate?.passed === true;
+                                return (
+                                    <article
+                                        key={digit}
+                                        className={`dt-analyser__matrix-card${entry ? ' dt-analyser__matrix-card--entry' : ''}`}
+                                    >
+                                        <div className='dt-analyser__matrix-card-head'>
+                                            <strong>DIGIT {digit}</strong>
+                                            <span className={entry ? 'dt-analyser__entry-badge' : ''}>
+                                                {entry ? 'ENTRY SIGNAL' : 'NO EDGE'}
+                                            </span>
+                                        </div>
+                                        <div>
+                                            <span>Differs frequency</span>
+                                            <strong>{(100 - frequency).toFixed(1)}%</strong>
+                                        </div>
+                                        <div>
+                                            <span>Matches frequency</span>
+                                            <strong>{frequency.toFixed(1)}%</strong>
+                                        </div>
+                                        {entry && <small>4 recent-sample gates passed</small>}
+                                    </article>
+                                );
+                            })}
+                        </div>
+                        {focus === 'over_under' && (
+                            <div className='dt-analyser__secondary-monitor'>
+                                <div className='dt-analyser__section-heading'>
+                                    <h3>OVER / UNDER BARRIERS</h3>
+                                    <span>18 evaluated</span>
                                 </div>
-                                <span className='dt-analyser__sample-count'>{scan.sample_size}/100 ticks</span>
+                                <SignalCardGrid cards={over_under_cards} sample_size={scan.sample_size} />
                             </div>
-                            <SignalCardGrid cards={matches_differs_cards} sample_size={scan.sample_size} />
-                        </section>
-                    )}
-                    {focus === 'even_odd' && (
-                        <section id='view-even-odd' className='dt-analyser__panel dt-analyser__signals'>
-                            <div className='dt-analyser__signals-heading'>
-                                <div>
-                                    <Text as='h2' size='xs' weight='bold'>
-                                        Even / Odd risk monitor
-                                    </Text>
-                                    <Text as='p' size='xxs' className='dt-analyser__note'>
-                                        Parity totals are compared with the 55.0% macro-balance trigger.
-                                    </Text>
+                        )}
+                        {focus === 'even_odd' && (
+                            <div className='dt-analyser__secondary-monitor'>
+                                <div className='dt-analyser__section-heading'>
+                                    <h3>PARITY SUMMARY</h3>
                                 </div>
-                                <span className='dt-analyser__sample-count'>{scan.sample_size}/100 ticks</span>
+                                <SignalCardGrid cards={even_odd_cards} sample_size={scan.sample_size} />
                             </div>
-                            <SignalCardGrid cards={even_odd_cards} sample_size={scan.sample_size} />
-                        </section>
-                    )}
+                        )}
+                    </section>
                 </div>
 
-                {!follow_scan && qualified_signal && qualified_signal.symbol !== symbol && (
-                    <div className='dt-analyser__scan-notice' role='status'>
-                        <Text size='xs'>
-                            Scanner found a four-check sample on {qualified_signal.market_name}, digit{' '}
-                            {qualified_signal.gate.digit}. Select Follow scanner to view it.
-                        </Text>
-                    </div>
-                )}
-
-                <section className='dt-analyser__panel'>
-                    <Text as='h2' size='xs' weight='bold'>
-                        <Localize i18n_default_text='Your strategies' />
-                    </Text>
-                    <Text as='p' size='xs' className='dt-analyser__note'>
-                        <Localize i18n_default_text='Add XML strategies you get, then open them in Bot Builder. Saved copies stay on this device.' />
-                    </Text>
-                    <div className='dt-analyser__actions'>
-                        <Button primary small onClick={() => setIsLoadOpen(true)}>
-                            <Localize i18n_default_text='Add strategy' />
-                        </Button>
-                        <Button secondary small onClick={() => history.push(routes.bot)}>
-                            <Localize i18n_default_text='Open Bot Builder' />
-                        </Button>
-                    </div>
-                    {strategies.length ? (
-                        <ul className='dt-analyser__strategy-list'>
-                            {strategies.map(strategy => (
-                                <li key={strategy.id}>
-                                    <button type='button' onClick={() => openStrategy(strategy)}>
-                                        <Text size='xs' weight='bold'>
-                                            {strategy.name}
-                                        </Text>
-                                        <Text size='xxs'>{new Date(strategy.updated_at).toLocaleString()}</Text>
-                                    </button>
-                                    <button
-                                        type='button'
-                                        className='dt-analyser__delete'
-                                        onClick={() => {
-                                            deleteStrategy(strategy.id);
-                                            refreshStrategies();
-                                        }}
-                                    >
-                                        <Localize i18n_default_text='Remove' />
-                                    </button>
-                                </li>
-                            ))}
-                        </ul>
-                    ) : (
-                        <Text size='xs' className='dt-analyser__note'>
-                            <Localize i18n_default_text='No saved strategies yet. Add an XML file to keep it here.' />
-                        </Text>
-                    )}
-                </section>
+                <div className='dt-analyser__strategy-drawer'>
+                    <button type='button' aria-expanded={is_load_open} onClick={() => setIsLoadOpen(true)}>
+                        <strong>Quick strategies</strong>
+                        <span>
+                            {strategies.length
+                                ? `${strategies.length} saved · Import or upload XML`
+                                : 'Import or upload XML'}
+                        </span>
+                    </button>
+                    <Button secondary small onClick={() => setIsLoadOpen(true)}>
+                        <Localize i18n_default_text='Import / Upload' />
+                    </Button>
+                </div>
             </main>
 
             <LoadStrategyModal
                 is_open={is_load_open}
                 onClose={() => {
                     setIsLoadOpen(false);
-                    refreshStrategies();
+                    setStrategies(getSavedStrategies());
                 }}
                 onLoaded={() => history.push(routes.bot)}
             />
