@@ -3,6 +3,14 @@
         gap: 1.6rem;
     }
 
+    &__overview-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: start;
+        gap: 1.6rem;
+        min-width: 0;
+    }
+
     &__intro {
         display: flex;
         gap: 1.2rem;
@@ -131,8 +139,15 @@
 
     &__signal-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
         gap: 1rem;
+    }
+
+    &__signals &__signal-grid {
+        max-height: min(52rem, 62vh);
+        overflow-y: auto;
+        align-content: start;
+        padding-right: 0.4rem;
     }
 
     &__signal-card {
@@ -786,8 +801,14 @@
     }
 
     .dt-analyser__hero,
-    .dt-analyser__split {
+    .dt-analyser__split,
+    .dt-analyser__overview-grid {
         grid-template-columns: 1fr;
+    }
+
+    .dt-analyser__signals .dt-analyser__signal-grid {
+        max-height: none;
+        overflow: visible;
     }
 
     .dt-analyser__status {
@@ -802,5 +823,16 @@
     .dt-analyser__select {
         min-width: 0;
         width: 100%;
+    }
+}
+
+@media (min-width: 769px) and (max-width: 1100px) {
+    .dt-analyser__overview-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dt-analyser__signals .dt-analyser__signal-grid {
+        max-height: none;
+        overflow: visible;
     }
 }

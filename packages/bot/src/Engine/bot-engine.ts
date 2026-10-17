@@ -425,7 +425,14 @@ export class BotEngine {
         const prediction = await resolveNumber('PREDICTION', 0);
         const barrier = await resolveNumber('BARRIER', 0);
         options.prediction = prediction > 0 ? String(prediction) : undefined;
-        options.barrier = barrier > 0 ? String(barrier) : prediction > 0 ? String(prediction) : '';
+        // A zero barrier is valid for DIGITOVER, DIGITMATCH and DIGITDIFF.
+        // Preserve it so proposal validation and the Deriv API receive the selected value.
+        options.barrier =
+            options.trade_category === 'digits' && Number.isFinite(barrier)
+                ? String(barrier)
+                : prediction > 0
+                  ? String(prediction)
+                  : '';
     }
 
     private hasTradeAgain(block: TBlockLike | null): boolean {
@@ -695,6 +702,12 @@ export class BotEngine {
     private async requestProposal(options: TTradeOptions, contract_type: string): Promise<TProposalResponse> {
         if (BARRIER_CONTRACTS.includes(contract_type) && options.barrier === '') {
             throw new Error(`Set a barrier value before using ${contract_type}.`);
+        }
+        if (contract_type === 'DIGITUNDER' && (Number(options.barrier) < 1 || Number(options.barrier) > 9)) {
+            throw new Error('DIGITUNDER requires a barrier from 1 to 9.');
+        }
+        if (contract_type === 'DIGITOVER' && (Number(options.barrier) < 0 || Number(options.barrier) > 8)) {
+            throw new Error('DIGITOVER requires a barrier from 0 to 8.');
         }
         const payload = buildProposalPayload(options, contract_type, this.currency);
 

@@ -28,12 +28,48 @@ const MARKETS = [
 type TTradeFocus = 'even_odd' | 'over_under' | 'match_diff';
 
 type TSignalCard = {
-    type: 'OVER' | 'UNDER';
+    type: 'OVER' | 'UNDER' | 'EVEN' | 'ODD' | 'MATCHES' | 'DIFFERS';
     barrier: number;
+    label: string;
     state: 'buy' | 'danger' | 'neutral';
     risk_pct: number;
     win_pct: number;
     msg: string;
+};
+
+const makeSignalCard = (
+    type: TSignalCard['type'],
+    barrier: number,
+    label: string,
+    losing_count: number,
+    total: number,
+    expected_loss_pct: number
+): TSignalCard => {
+    const risk_pct = total ? (losing_count / total) * 100 : 0;
+    const state =
+        total < 100
+            ? 'neutral'
+            : risk_pct > expected_loss_pct + 3
+              ? 'danger'
+              : risk_pct < expected_loss_pct - 2.5
+                ? 'buy'
+                : 'neutral';
+    return {
+        type,
+        barrier,
+        label,
+        state,
+        risk_pct,
+        win_pct: 100 - risk_pct,
+        msg:
+            total < 100
+                ? 'Collecting a full 100-tick sample'
+                : state === 'danger'
+                  ? 'Observed losses are above the baseline'
+                  : state === 'buy'
+                    ? 'Observed losses are below the baseline'
+                    : 'Within the expected sample range',
+    };
 };
 
 const Analyser = observer(() => {
@@ -61,68 +97,50 @@ const Analyser = observer(() => {
         const counts = scan.counts;
         if (!total) return cards;
 
-        for (let barrier_value = 0; barrier_value <= 8; barrier_value++) {
-            const losing_count = counts.slice(0, barrier_value + 1).reduce((sum, count) => sum + count, 0);
-            const risk_pct = (losing_count / total) * 100;
-            const expected = ((barrier_value + 1) / 10) * 100;
-            const state =
-                total < 100
-                    ? 'neutral'
-                    : risk_pct > expected + 3
-                      ? 'danger'
-                      : risk_pct < expected - 2.5
-                        ? 'buy'
-                        : 'neutral';
-            cards.push({
-                type: 'OVER',
-                barrier: barrier_value,
-                state,
-                risk_pct,
-                win_pct: 100 - risk_pct,
-                msg:
-                    total < 100
-                        ? 'Collecting a full 100-tick sample'
-                        : state === 'danger'
-                          ? 'Losing digits are unusually frequent'
-                          : state === 'buy'
-                            ? 'Losing digits are below baseline'
-                            : 'Within expected sample range',
-            });
-        }
-        for (let barrier_value = 1; barrier_value <= 9; barrier_value++) {
-            const losing_count = counts.slice(barrier_value).reduce((sum, count) => sum + count, 0);
-            const risk_pct = (losing_count / total) * 100;
-            const expected = ((10 - barrier_value) / 10) * 100;
-            const state =
-                total < 100
-                    ? 'neutral'
-                    : risk_pct > expected + 3
-                      ? 'danger'
-                      : risk_pct < expected - 2.5
-                        ? 'buy'
-                        : 'neutral';
-            cards.push({
-                type: 'UNDER',
-                barrier: barrier_value,
-                state,
-                risk_pct,
-                win_pct: 100 - risk_pct,
-                msg:
-                    total < 100
-                        ? 'Collecting a full 100-tick sample'
-                        : state === 'danger'
-                          ? 'Losing digits are unusually frequent'
-                          : state === 'buy'
-                            ? 'Losing digits are below baseline'
-                            : 'Within expected sample range',
-            });
+        if (focus === 'over_under') {
+            for (let barrier_value = 0; barrier_value <= 8; barrier_value++) {
+                const losing_count = counts.slice(0, barrier_value + 1).reduce((sum, count) => sum + count, 0);
+                cards.push(
+                    makeSignalCard(
+                        'OVER',
+                        barrier_value,
+                        `OVER ${barrier_value}`,
+                        losing_count,
+                        total,
+                        ((barrier_value + 1) / 10) * 100
+                    )
+                );
+            }
+            for (let barrier_value = 1; barrier_value <= 9; barrier_value++) {
+                const losing_count = counts.slice(barrier_value).reduce((sum, count) => sum + count, 0);
+                cards.push(
+                    makeSignalCard(
+                        'UNDER',
+                        barrier_value,
+                        `UNDER ${barrier_value}`,
+                        losing_count,
+                        total,
+                        ((10 - barrier_value) / 10) * 100
+                    )
+                );
+            }
+        } else if (focus === 'even_odd') {
+            const even_count = counts.filter((_, digit) => digit % 2 === 0).reduce((sum, count) => sum + count, 0);
+            cards.push(makeSignalCard('EVEN', 0, 'EVEN', total - even_count, total, 50));
+            cards.push(makeSignalCard('ODD', 0, 'ODD', even_count, total, 50));
+        } else {
+            const match_count = counts[match_digit] || 0;
+            cards.push(
+                makeSignalCard('MATCHES', match_digit, `MATCH ${match_digit}`, total - match_count, total, 90),
+                makeSignalCard('DIFFERS', match_digit, `DIFFER ${match_digit}`, match_count, total, 10)
+            );
         }
         return cards;
-    }, [scan.counts, scan.sample_size]);
+    }, [focus, match_digit, scan.counts, scan.sample_size]);
 
     React.useEffect(() => {
         signal_cards.forEach(card => {
-            if (card.state !== 'danger') return;
+            if ((card.type !== 'OVER' && card.type !== 'UNDER') || card.state !== 'danger') return;
             window.dispatchEvent(
                 new CustomEvent('marketRiskAlert', {
                     detail: {
@@ -181,191 +199,207 @@ const Analyser = observer(() => {
                     </div>
                 </div>
 
-                <section className='dt-analyser__panel'>
-                    <div className='dt-analyser__controls'>
-                        <label>
-                            <Text size='xxs' weight='bold'>
-                                <Localize i18n_default_text='Market' />
-                            </Text>
-                            <select value={symbol} onChange={event => setSymbol(event.target.value)}>
-                                {MARKETS.map(market => (
-                                    <option key={market.symbol} value={market.symbol}>
-                                        {market.name}
-                                    </option>
+                <div className='dt-analyser__overview-grid'>
+                    <section className='dt-analyser__panel'>
+                        <div className='dt-analyser__controls'>
+                            <label>
+                                <Text size='xxs' weight='bold'>
+                                    <Localize i18n_default_text='Market' />
+                                </Text>
+                                <select value={symbol} onChange={event => setSymbol(event.target.value)}>
+                                    {MARKETS.map(market => (
+                                        <option key={market.symbol} value={market.symbol}>
+                                            {market.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <div className='dt-analyser__focus'>
+                                {(
+                                    [
+                                        ['even_odd', localize('Even/Odd')],
+                                        ['over_under', localize('Over/Under')],
+                                        ['match_diff', localize('Matches/Differs')],
+                                    ] as const
+                                ).map(([id, label]) => (
+                                    <button
+                                        key={id}
+                                        type='button'
+                                        className={classNames({ 'dt-analyser__focus--active': focus === id })}
+                                        onClick={() => setFocus(id)}
+                                    >
+                                        {label}
+                                    </button>
                                 ))}
-                            </select>
-                        </label>
-                        <div className='dt-analyser__focus'>
-                            {(
-                                [
-                                    ['even_odd', localize('Even/Odd')],
-                                    ['over_under', localize('Over/Under')],
-                                    ['match_diff', localize('Matches/Differs')],
-                                ] as const
-                            ).map(([id, label]) => (
-                                <button
-                                    key={id}
-                                    type='button'
-                                    className={classNames({ 'dt-analyser__focus--active': focus === id })}
-                                    onClick={() => setFocus(id)}
+                            </div>
+                            {focus === 'over_under' && (
+                                <label>
+                                    <Text size='xxs' weight='bold'>
+                                        <Localize i18n_default_text='Barrier' />
+                                    </Text>
+                                    <select value={barrier} onChange={event => setBarrier(Number(event.target.value))}>
+                                        {Array.from({ length: 9 }, (_, index) => index + 1).map(value => (
+                                            <option key={value} value={value}>
+                                                {value}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                            )}
+                            {focus === 'match_diff' && (
+                                <label>
+                                    <Text size='xxs' weight='bold'>
+                                        <Localize i18n_default_text='Digit' />
+                                    </Text>
+                                    <select
+                                        value={match_digit}
+                                        onChange={event => setMatchDigit(Number(event.target.value))}
+                                    >
+                                        {Array.from({ length: 10 }, (_, index) => (
+                                            <option key={index} value={index}>
+                                                {index}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                            )}
+                        </div>
+
+                        {error && (
+                            <Text size='xs' className='dt-analyser__error'>
+                                {error}
+                            </Text>
+                        )}
+                        {is_loading && !scan.sample_size ? (
+                            <Text size='xs'>
+                                <Localize i18n_default_text='Loading the last 100 ticks…' />
+                            </Text>
+                        ) : (
+                            <>
+                                <div className='dt-analyser__stats'>
+                                    <article>
+                                        <Text size='xxs'>
+                                            <Localize i18n_default_text='Sample' />
+                                        </Text>
+                                        <Text size='sm' weight='bold'>
+                                            {scan.sample_size}
+                                        </Text>
+                                    </article>
+                                    <article>
+                                        <Text size='xxs'>
+                                            <Localize i18n_default_text='Latest digit' />
+                                        </Text>
+                                        <Text size='sm' weight='bold'>
+                                            {scan.latest}
+                                        </Text>
+                                    </article>
+                                    <article>
+                                        <Text size='xxs'>
+                                            <Localize i18n_default_text='Hottest' />
+                                        </Text>
+                                        <Text size='sm' weight='bold'>
+                                            {scan.hottest}
+                                        </Text>
+                                    </article>
+                                    <article>
+                                        <Text size='xxs'>
+                                            <Localize i18n_default_text='Coldest' />
+                                        </Text>
+                                        <Text size='sm' weight='bold'>
+                                            {scan.coldest}
+                                        </Text>
+                                    </article>
+                                </div>
+
+                                <div className='dt-analyser__digits'>
+                                    {scan.counts.map((count, digit) => (
+                                        <div key={digit} className='dt-analyser__digit'>
+                                            <span
+                                                className='dt-analyser__bar'
+                                                style={{ height: `${Math.max(8, (count / max_count) * 88)}px` }}
+                                            />
+                                            <Text size='xs' weight='bold'>
+                                                {digit}
+                                            </Text>
+                                            <Text size='xxs'>{pct(count, scan.sample_size)}%</Text>
+                                        </div>
+                                    ))}
+                                </div>
+
+                                <Text as='p' size='xs' weight='bold'>
+                                    {lean}
+                                </Text>
+                                <Text as='p' size='xxs' className='dt-analyser__note'>
+                                    <Localize i18n_default_text='Live ticks keep updating this sample. Past frequency does not mean the next contract will follow it.' />
+                                </Text>
+
+                                <div className='dt-analyser__actions'>
+                                    <Button secondary small onClick={openTrade}>
+                                        <Localize i18n_default_text='Open this market on Trade' />
+                                    </Button>
+                                </div>
+                            </>
+                        )}
+                    </section>
+
+                    <section className='dt-analyser__panel dt-analyser__signals'>
+                        <div className='dt-analyser__signals-heading'>
+                            <div>
+                                <Text as='h2' size='xs' weight='bold'>
+                                    {focus === 'even_odd' ? (
+                                        <Localize i18n_default_text='Even / Odd sample monitor' />
+                                    ) : focus === 'match_diff' ? (
+                                        <Localize i18n_default_text='Matches / Differs sample monitor' />
+                                    ) : (
+                                        <Localize i18n_default_text='Over / Under sample monitor' />
+                                    )}
+                                </Text>
+                                <Text as='p' size='xxs' className='dt-analyser__note'>
+                                    {focus === 'even_odd' ? (
+                                        <Localize i18n_default_text='Observed Even and Odd loss frequencies compared with the 50% baseline.' />
+                                    ) : focus === 'match_diff' ? (
+                                        <Localize i18n_default_text='Observed Matches and Differs loss frequencies compared with their baselines.' />
+                                    ) : (
+                                        <Localize i18n_default_text='All 18 barriers evaluated against the current last-digit sample.' />
+                                    )}
+                                </Text>
+                            </div>
+                            <span className='dt-analyser__sample-count'>{scan.sample_size}/100 ticks</span>
+                        </div>
+                        <div className='dt-analyser__signal-grid'>
+                            {signal_cards.map(card => (
+                                <article
+                                    key={`${card.type}-${card.barrier}`}
+                                    className={`dt-analyser__signal-card dt-analyser__signal-card--${card.state}`}
                                 >
-                                    {label}
-                                </button>
+                                    <div className='dt-analyser__signal-top'>
+                                        <Text as='h3' size='xs' weight='bold'>
+                                            {card.label}
+                                        </Text>
+                                        <span className='dt-analyser__signal-state'>
+                                            {card.state === 'buy'
+                                                ? 'BELOW BASELINE'
+                                                : card.state === 'danger'
+                                                  ? 'ABOVE BASELINE'
+                                                  : scan.sample_size < 100
+                                                    ? 'SCANNING'
+                                                    : 'NEAR BASELINE'}
+                                        </span>
+                                    </div>
+                                    <Text as='p' size='xxs' className='dt-analyser__signal-message'>
+                                        {card.msg}
+                                    </Text>
+                                    <div className='dt-analyser__signal-metrics'>
+                                        <span>Observed win frequency</span>
+                                        <strong>{card.win_pct.toFixed(1)}%</strong>
+                                        <span>Observed loss frequency</span>
+                                        <strong>{card.risk_pct.toFixed(1)}%</strong>
+                                    </div>
+                                </article>
                             ))}
                         </div>
-                        {focus === 'over_under' && (
-                            <label>
-                                <Text size='xxs' weight='bold'>
-                                    <Localize i18n_default_text='Barrier' />
-                                </Text>
-                                <select value={barrier} onChange={event => setBarrier(Number(event.target.value))}>
-                                    {Array.from({ length: 9 }, (_, index) => index + 1).map(value => (
-                                        <option key={value} value={value}>
-                                            {value}
-                                        </option>
-                                    ))}
-                                </select>
-                            </label>
-                        )}
-                        {focus === 'match_diff' && (
-                            <label>
-                                <Text size='xxs' weight='bold'>
-                                    <Localize i18n_default_text='Digit' />
-                                </Text>
-                                <select
-                                    value={match_digit}
-                                    onChange={event => setMatchDigit(Number(event.target.value))}
-                                >
-                                    {Array.from({ length: 10 }, (_, index) => (
-                                        <option key={index} value={index}>
-                                            {index}
-                                        </option>
-                                    ))}
-                                </select>
-                            </label>
-                        )}
-                    </div>
-
-                    {error && (
-                        <Text size='xs' className='dt-analyser__error'>
-                            {error}
-                        </Text>
-                    )}
-                    {is_loading && !scan.sample_size ? (
-                        <Text size='xs'>
-                            <Localize i18n_default_text='Loading the last 100 ticks…' />
-                        </Text>
-                    ) : (
-                        <>
-                            <div className='dt-analyser__stats'>
-                                <article>
-                                    <Text size='xxs'>
-                                        <Localize i18n_default_text='Sample' />
-                                    </Text>
-                                    <Text size='sm' weight='bold'>
-                                        {scan.sample_size}
-                                    </Text>
-                                </article>
-                                <article>
-                                    <Text size='xxs'>
-                                        <Localize i18n_default_text='Latest digit' />
-                                    </Text>
-                                    <Text size='sm' weight='bold'>
-                                        {scan.latest}
-                                    </Text>
-                                </article>
-                                <article>
-                                    <Text size='xxs'>
-                                        <Localize i18n_default_text='Hottest' />
-                                    </Text>
-                                    <Text size='sm' weight='bold'>
-                                        {scan.hottest}
-                                    </Text>
-                                </article>
-                                <article>
-                                    <Text size='xxs'>
-                                        <Localize i18n_default_text='Coldest' />
-                                    </Text>
-                                    <Text size='sm' weight='bold'>
-                                        {scan.coldest}
-                                    </Text>
-                                </article>
-                            </div>
-
-                            <div className='dt-analyser__digits'>
-                                {scan.counts.map((count, digit) => (
-                                    <div key={digit} className='dt-analyser__digit'>
-                                        <span
-                                            className='dt-analyser__bar'
-                                            style={{ height: `${Math.max(8, (count / max_count) * 88)}px` }}
-                                        />
-                                        <Text size='xs' weight='bold'>
-                                            {digit}
-                                        </Text>
-                                        <Text size='xxs'>{pct(count, scan.sample_size)}%</Text>
-                                    </div>
-                                ))}
-                            </div>
-
-                            <Text as='p' size='xs' weight='bold'>
-                                {lean}
-                            </Text>
-                            <Text as='p' size='xxs' className='dt-analyser__note'>
-                                <Localize i18n_default_text='Live ticks keep updating this sample. Past frequency does not mean the next contract will follow it.' />
-                            </Text>
-
-                            <div className='dt-analyser__actions'>
-                                <Button secondary small onClick={openTrade}>
-                                    <Localize i18n_default_text='Open this market on Trade' />
-                                </Button>
-                            </div>
-                        </>
-                    )}
-                </section>
-
-                <section className='dt-analyser__panel dt-analyser__signals'>
-                    <div className='dt-analyser__signals-heading'>
-                        <div>
-                            <Text as='h2' size='xs' weight='bold'>
-                                <Localize i18n_default_text='Over / Under risk monitor' />
-                            </Text>
-                            <Text as='p' size='xxs' className='dt-analyser__note'>
-                                <Localize i18n_default_text='All 18 barriers evaluated against the current last-digit sample.' />
-                            </Text>
-                        </div>
-                        <span className='dt-analyser__sample-count'>{scan.sample_size}/100 ticks</span>
-                    </div>
-                    <div className='dt-analyser__signal-grid'>
-                        {signal_cards.map(card => (
-                            <article
-                                key={`${card.type}-${card.barrier}`}
-                                className={`dt-analyser__signal-card dt-analyser__signal-card--${card.state}`}
-                            >
-                                <div className='dt-analyser__signal-top'>
-                                    <Text as='h3' size='xs' weight='bold'>
-                                        {card.type} {card.barrier}
-                                    </Text>
-                                    <span className='dt-analyser__signal-state'>
-                                        {card.state === 'buy'
-                                            ? 'ENTRY'
-                                            : card.state === 'danger'
-                                              ? 'HIGH RISK'
-                                              : 'SCANNING'}
-                                    </span>
-                                </div>
-                                <Text as='p' size='xxs' className='dt-analyser__signal-message'>
-                                    {card.msg}
-                                </Text>
-                                <div className='dt-analyser__signal-metrics'>
-                                    <span>Est. win frequency</span>
-                                    <strong>{card.win_pct.toFixed(1)}%</strong>
-                                    <span>Observed loss frequency</span>
-                                    <strong>{card.risk_pct.toFixed(1)}%</strong>
-                                </div>
-                            </article>
-                        ))}
-                    </div>
-                </section>
+                    </section>
+                </div>
 
                 <section className='dt-analyser__panel'>
                     <Text as='h2' size='xs' weight='bold'>

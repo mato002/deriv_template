@@ -461,30 +461,13 @@ const RunPanel = observer(() => {
     const bot = useBotStore();
     const { client, common } = useStore();
     const open_contracts = bot.transactions.filter(tx => tx.status === 'open').length;
-    const latest_transaction = bot.transactions[0];
-    const is_preparing_purchase = /starting|quote requested|sending buy request|proposal/i.test(bot.run_status);
-    const latest_is_closed = latest_transaction && ['won', 'lost'].includes(latest_transaction.status);
-    const run_progress = bot.run_error
-        ? 100
-        : open_contracts > 0
-          ? 50
-          : latest_is_closed && !is_preparing_purchase
-            ? 100
-            : 0;
-    const run_progress_state = bot.run_error
-        ? 'error'
-        : open_contracts > 0
-          ? 'bought'
-          : latest_is_closed && !is_preparing_purchase
-            ? 'closed'
-            : 'idle';
+    const run_progress = bot.run_error ? 100 : open_contracts > 0 ? 50 : 0;
+    const run_progress_state = bot.run_error ? 'error' : open_contracts > 0 ? 'bought' : 'idle';
     const run_status_label = bot.run_error
         ? bot.run_error
         : open_contracts > 0
           ? localize('Contract bought')
-          : latest_is_closed && !is_preparing_purchase
-            ? localize('Contract closed')
-            : bot.run_status;
+          : bot.run_status;
     const handleRun = () => {
         if (!client.is_logged_in) {
             redirectToLogin(common.current_language);

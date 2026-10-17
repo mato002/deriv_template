@@ -143,7 +143,16 @@ export const extractTradeOptions = (trade_block: TBlockLike | null, fallback_cur
         currency: options_block
             ? fieldString(options_block, is_deriv_layout ? 'CURRENCY_LIST' : 'CURRENCY', fallback_currency)
             : fallback_currency,
-        barrier: barrier ? String(barrier) : prediction ? String(prediction) : '',
+        // Zero is a valid barrier for DIGITOVER / DIGITMATCH / DIGITDIFF.
+        // Do not use truthiness here: it turns a configured zero into “missing”.
+        barrier:
+            options_block && category === 'digits'
+                ? String(barrier)
+                : barrier
+                  ? String(barrier)
+                  : prediction
+                    ? String(prediction)
+                    : '',
         prediction: prediction ? String(prediction) : undefined,
         growth_rate: is_accumulator ? fieldNumber(official_trade_options!, 'GROWTHRATE_LIST', 0.01) : undefined,
         multiplier: is_multiplier ? fieldNumber(official_trade_options!, 'MULTIPLIERTYPE_LIST', 1) : undefined,
