@@ -590,6 +590,9 @@ export class BotEngine {
                 `Configured stake ${options.amount} exceeds the stake limit ${this.risk_limits.max_stake}.`
             );
         }
+        if (['RUNHIGH', 'RUNLOW'].includes(contract_type) && options.duration_unit !== 't') {
+            throw new Error(`${contract_type} contracts require a duration measured in ticks.`);
+        }
         const proposal = await this.requestProposal(options, contract_type);
         if (proposal.error || !proposal.proposal)
             throw new Error(proposal.error?.message || 'Could not price paper trade');
@@ -625,6 +628,7 @@ export class BotEngine {
         let end = start;
         let end_epoch = start_epoch;
         let elapsed_ticks = 0;
+        const contract_path = [start];
         while (this.running) {
             await this.waitForTick();
             const tick = this.ticks[this.ticks.length - 1];
@@ -632,6 +636,7 @@ export class BotEngine {
                 end = tick.quote;
                 end_epoch = tick.epoch;
                 elapsed_ticks += 1;
+                contract_path.push(tick.quote);
                 this.callbacks.onTransactionUpdate(id, { ticks_elapsed: elapsed_ticks });
                 const timeduration = options.duration * DURATION_SECONDS[options.duration_unit];
                 if (
@@ -667,6 +672,16 @@ export class BotEngine {
                 break;
             case 'DIGITUNDER':
                 won = end_digit < Number(options.barrier);
+                break;
+            case 'RUNHIGH':
+                won =
+                    contract_path.length === required_ticks + 1 &&
+                    contract_path.slice(1).every((quote, index) => quote > contract_path[index]);
+                break;
+            case 'RUNLOW':
+                won =
+                    contract_path.length === required_ticks + 1 &&
+                    contract_path.slice(1).every((quote, index) => quote < contract_path[index]);
                 break;
             default:
                 throw new Error(`Paper mode does not yet support ${contract_type}.`);

@@ -31,10 +31,17 @@ export const MARKETS: TMarket[] = [
                     { text: 'Volatility 75 Index', value: 'R_75' },
                     { text: 'Volatility 100 Index', value: 'R_100' },
                     { text: 'Volatility 10 (1s) Index', value: '1HZ10V' },
+                    { text: 'Volatility 15 (1s) Index', value: '1HZ15V' },
                     { text: 'Volatility 25 (1s) Index', value: '1HZ25V' },
+                    { text: 'Volatility 30 (1s) Index', value: '1HZ30V' },
                     { text: 'Volatility 50 (1s) Index', value: '1HZ50V' },
                     { text: 'Volatility 75 (1s) Index', value: '1HZ75V' },
+                    { text: 'Volatility 90 (1s) Index', value: '1HZ90V' },
                     { text: 'Volatility 100 (1s) Index', value: '1HZ100V' },
+                    { text: 'Volatility 150 (1s) Index', value: '1HZ150V' },
+                    { text: 'Volatility 200 (1s) Index', value: '1HZ200V' },
+                    { text: 'Volatility 250 (1s) Index', value: '1HZ250V' },
+                    { text: 'Volatility 300 (1s) Index', value: '1HZ300V' },
                 ],
             },
             {
@@ -84,6 +91,7 @@ export const MARKETS: TMarket[] = [
 
 export const TRADE_CATEGORIES = [
     { text: 'Up/Down', value: 'callput' },
+    { text: 'Only Ups/Only Downs', value: 'runhighlow' },
     { text: 'Digits', value: 'digits' },
     { text: 'Touch/No Touch', value: 'touchnotouch' },
     { text: 'Accumulators', value: 'accumulator' },
@@ -111,6 +119,17 @@ export const TRADE_TYPES: Record<
                 { text: 'Both', value: 'BOTH' },
                 { text: 'Higher', value: 'CALL' },
                 { text: 'Lower', value: 'PUT' },
+            ],
+        },
+    ],
+    runhighlow: [
+        {
+            text: 'Only Ups/Only Downs',
+            value: 'runhighlow',
+            contracts: [
+                { text: 'Both', value: 'BOTH' },
+                { text: 'Only Ups', value: 'RUNHIGH' },
+                { text: 'Only Downs', value: 'RUNLOW' },
             ],
         },
     ],
@@ -198,6 +217,8 @@ export const CANDLE_INTERVALS = [
 export const PURCHASE_CHOICES = [
     { text: 'Rise', value: 'CALL' },
     { text: 'Fall', value: 'PUT' },
+    { text: 'Only Ups', value: 'RUNHIGH' },
+    { text: 'Only Downs', value: 'RUNLOW' },
     { text: 'Higher', value: 'CALL' },
     { text: 'Lower', value: 'PUT' },
     { text: 'Matches', value: 'DIGITMATCH' },

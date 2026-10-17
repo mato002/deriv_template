@@ -105,6 +105,26 @@ const registerTradeDefinition = () => {
             this.setMovable(false);
             this.setDeletable(false);
         },
+        onchange() {
+            if (this.getFieldValue('TRADETYPECAT_LIST') !== 'runhighlow') return;
+            if (this.getFieldValue('TRADETYPE_LIST') !== 'runhighlow') {
+                this.setFieldValue('runhighlow', 'TRADETYPE_LIST');
+            }
+            const contract_type = this.getNextBlock();
+            if (
+                contract_type?.type === 'trade_definition_contracttype' &&
+                contract_type.getFieldValue('TYPE_LIST') !== 'BOTH'
+            ) {
+                contract_type.setFieldValue('BOTH', 'TYPE_LIST');
+            }
+            const options = this.getRootBlock()?.getInputTargetBlock('SUBMARKET');
+            if (
+                options?.type === 'trade_definition_tradeoptions' &&
+                options.getFieldValue('DURATIONTYPE_LIST') !== 't'
+            ) {
+                options.setFieldValue('t', 'DURATIONTYPE_LIST');
+            }
+        },
     };
 
     Blockly.Blocks.trade_definition_contracttype = {
@@ -175,7 +195,18 @@ const registerTradeDefinition = () => {
         init() {
             this.appendDummyInput()
                 .appendField('Duration:')
-                .appendField(field('DURATIONTYPE_LIST', dropdownPairs(DURATION_UNITS), 't'), 'DURATIONTYPE_LIST');
+                .appendField(
+                    new Blockly.FieldDropdown(() => {
+                        const market = this.getSourceBlock()?.getRootBlock()?.getInputTargetBlock('TRADE_OPTIONS');
+                        const trade_type = market?.getNextBlock();
+                        const units =
+                            trade_type?.getFieldValue('TRADETYPECAT_LIST') === 'runhighlow'
+                                ? DURATION_UNITS.filter(unit => unit.value === 't')
+                                : DURATION_UNITS;
+                        return dropdownPairs(units);
+                    }),
+                    'DURATIONTYPE_LIST'
+                );
             this.appendValueInput('DURATION').setCheck('Number');
             this.appendDummyInput()
                 .appendField('Stake:')
