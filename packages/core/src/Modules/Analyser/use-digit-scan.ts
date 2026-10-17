@@ -3,6 +3,12 @@ import React from 'react';
 import { useWS } from '@deriv/shared';
 
 import { analyseDigits, TDigitScan } from './digit-scan';
+import {
+    analyseWalkForward,
+    forecastNextDigit,
+    TNextDigitForecast,
+    TWalkForwardAnalysis,
+} from './walk-forward-analysis';
 
 type TTickHistoryResponse = {
     history?: { prices?: Array<string | number> };
@@ -108,8 +114,10 @@ const useDigitScan = (symbol: string, barrier: number, match_digit: number) => {
         () => (quotes.length ? analyseDigits(quotes, barrier, match_digit) : emptyScan()),
         [quotes, barrier, match_digit]
     );
+    const next_digit_forecast: TNextDigitForecast | null = React.useMemo(() => forecastNextDigit(quotes), [quotes]);
+    const walk_forward: TWalkForwardAnalysis = React.useMemo(() => analyseWalkForward(quotes, undefined, 20), [quotes]);
 
-    return { scan, quotes, is_loading, error };
+    return { scan, quotes, next_digit_forecast, walk_forward, is_loading, error };
 };
 
 export default useDigitScan;

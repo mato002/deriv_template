@@ -15,6 +15,13 @@ export type TWalkForwardAnalysis = {
     trainingTicks: number;
 };
 
+export type TNextDigitForecast = {
+    digit: number;
+    historicalProbability: number;
+    transitionSamples: number;
+    probabilities: number[];
+};
+
 const metric = (
     correct: number,
     baselineCorrect: number,
@@ -34,12 +41,37 @@ const majority = (values: number[]) => {
     return [...counts.entries()].sort((left, right) => right[1] - left[1])[0]?.[0] ?? 0;
 };
 
+const predictNextDigit = (digits: number[]): TNextDigitForecast | null => {
+    if (digits.length < 2) return null;
+    const priorDigit = digits[digits.length - 1];
+    const transitions = Array.from({ length: 10 }, () => 0);
+    let transitionSamples = 0;
+    for (let index = 1; index < digits.length; index++) {
+        if (digits[index - 1] === priorDigit) {
+            transitions[digits[index]] += 1;
+            transitionSamples += 1;
+        }
+    }
+    const digit = transitions.indexOf(Math.max(...transitions));
+    const probabilities = transitions.map(count => (count + 1) / (transitionSamples + 10));
+    return {
+        digit,
+        historicalProbability: probabilities[digit],
+        transitionSamples,
+        probabilities,
+    };
+};
+
+/** Predicts one digit using only transitions observed after the current digit. */
+export const forecastNextDigit = (quotes: Array<number | string>): TNextDigitForecast | null =>
+    predictNextDigit(quotes.map(quote => lastDigitFromQuote(quote)));
+
 /**
  * Replays one-step predictions in time order. Every prediction at index i is
  * formed only from quotes before i; the current quote is used only as outcome.
  */
 export const analyseWalkForward = (
-    quotes: number[],
+    quotes: Array<number | string>,
     quotePrecision?: number,
     minimumTrainingTicks = 100
 ): TWalkForwardAnalysis => {
@@ -47,12 +79,13 @@ export const analyseWalkForward = (
     const minimum = Math.max(20, minimumTrainingTicks);
     let matchCorrect = 0;
     let matchBaselineCorrect = 0;
+    let observations = 0;
     let overCorrect = 0;
     let overBaselineCorrect = 0;
+    let overObservations = 0;
     let directionCorrect = 0;
     let directionBaselineCorrect = 0;
     let directionObservations = 0;
-    let observations = 0;
 
     for (let index = minimum; index < quotes.length; index++) {
         const start = Math.max(0, index - 500);
@@ -66,14 +99,18 @@ export const analyseWalkForward = (
             }
         }
 
-        // Laplace smoothing avoids treating an unseen transition as impossible.
-        const predictedDigit = Array.from({ length: 10 }, (_, digit) => digit).sort(
-            (left, right) => (priorTransitions.get(right) || 0) - (priorTransitions.get(left) || 0)
-        )[0];
-        const targetDigit = digits[index];
-        const priorMostCommonDigit = majority(history);
-        matchCorrect += Number(predictedDigit === targetDigit);
-        matchBaselineCorrect += Number(priorMostCommonDigit === targetDigit);
+        const transition_samples = [...priorTransitions.values()].reduce((sum, count) => sum + count, 0);
+        // Only score forecasts when the training history has seen this transition
+        // context at least once; arbitrary tie-break guesses are excluded.
+        if (transition_samples > 0) {
+            const transition_counts = Array.from({ length: 10 }, (_, digit) => priorTransitions.get(digit) || 0);
+            const predictedDigit = transition_counts.indexOf(Math.max(...transition_counts));
+            const targetDigit = digits[index];
+            const priorMostCommonDigit = majority(history);
+            matchCorrect += Number(predictedDigit === targetDigit);
+            matchBaselineCorrect += Number(priorMostCommonDigit === targetDigit);
+            observations += 1;
+        }
 
         const isOver = (digit: number) => Number(digit > 4);
         const priorOverRate = history.reduce((sum, digit) => sum + isOver(digit), 0) / history.length;
@@ -81,13 +118,13 @@ export const analyseWalkForward = (
             return i > 0 && history[i - 1] === priorDigit ? sum + isOver(digit) : sum;
         }, 0);
         const conditionalCount = history.slice(1).filter((_, i) => history[i] === priorDigit).length;
-        const smoothedOverProbability = (conditionalOverRate + 1) / (conditionalCount + 2);
-        const predictedOver = Number(smoothedOverProbability >= 0.5);
-        const targetOver = isOver(targetDigit);
+        const predictedOver = Number((conditionalOverRate + 1) / (conditionalCount + 2) >= 0.5);
+        const targetOver = isOver(digits[index]);
         overCorrect += Number(predictedOver === targetOver);
         overBaselineCorrect += Number(Number(priorOverRate >= 0.5) === targetOver);
+        overObservations += 1;
 
-        const directionHistory = quotes.slice(start, index);
+        const directionHistory = quotes.slice(start, index).map(Number);
         const upMoves = directionHistory
             .slice(1)
             .reduce((sum, quote, i) => sum + Number(quote > directionHistory[i]), 0);
@@ -104,20 +141,20 @@ export const analyseWalkForward = (
             },
             { count: 0, up: 0 }
         );
-        const upProbability = (conditionalMoves.up + 1) / (conditionalMoves.count + 2);
-        const predictedUp = Number(upProbability >= 0.5);
-        if (quotes[index] !== quotes[index - 1]) {
-            const targetUp = Number(quotes[index] > quotes[index - 1]);
+        const predictedUp = Number((conditionalMoves.up + 1) / (conditionalMoves.count + 2) >= 0.5);
+        const priorQuote = Number(quotes[index - 1]);
+        const currentQuote = Number(quotes[index]);
+        if (currentQuote !== priorQuote) {
+            const targetUp = Number(currentQuote > priorQuote);
             directionCorrect += Number(predictedUp === targetUp);
             directionBaselineCorrect += Number(Number(directionBaselineUpRate >= 0.5) === targetUp);
             directionObservations += 1;
         }
-        observations += 1;
     }
 
     return {
         matches: metric(matchCorrect, matchBaselineCorrect, observations, 0.1),
-        overUnder: metric(overCorrect, overBaselineCorrect, observations, 0.5),
+        overUnder: metric(overCorrect, overBaselineCorrect, overObservations, 0.5),
         riseFall: metric(directionCorrect, directionBaselineCorrect, directionObservations, 0.5),
         trainingTicks: Math.min(Math.max(quotes.length - 1, 0), 500),
     };

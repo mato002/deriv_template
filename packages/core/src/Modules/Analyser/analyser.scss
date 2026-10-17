@@ -89,6 +89,75 @@
         }
     }
 
+    &__forecast {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        padding: 1.2rem;
+        border: 1px solid var(--color-surface-border, #24303a);
+        border-radius: 0.8rem;
+        background: var(--color-surface-section, #0f141c);
+    }
+
+    &__forecast-heading {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.8rem;
+
+        h2,
+        p {
+            margin: 0;
+        }
+
+        > span {
+            color: var(--color-text-secondary, #8a99ad);
+            font-size: 1.1rem;
+        }
+    }
+
+    &__forecast-result {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        color: var(--color-text-secondary, #8a99ad);
+
+        strong {
+            color: var(--color-interactive-primary, #00e5c0);
+            font-size: 2.2rem;
+        }
+    }
+
+    &__forecast-digits {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.8rem;
+
+        span {
+            padding: 0.6rem 0.9rem;
+            border-radius: 0.6rem;
+            background: var(--color-surface-primary, #151e27);
+        }
+    }
+
+    &__forecast-score {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 0.4rem 1rem;
+        align-items: center;
+        color: var(--color-text-secondary, #8a99ad);
+
+        strong {
+            color: var(--color-text-primary, #fff);
+        }
+
+        span:last-child {
+            grid-column: 1 / -1;
+            font-size: 1.1rem;
+        }
+    }
+
     &__digits {
         display: flex;
         align-items: flex-end;
@@ -179,6 +248,37 @@
         span {
             color: var(--color-text-secondary, #85acb0);
             font-size: 1.2rem;
+        }
+    }
+
+    &__next-tick-prediction {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        padding: 1.2rem 1.6rem;
+        border: 2px solid var(--color-surface-border, #24303a);
+        border-radius: 0.8rem;
+        background: var(--color-surface-section, #0f141c);
+        text-align: center;
+
+        strong {
+            color: var(--color-text-secondary, #8a99ad);
+            font-size: 1.8rem;
+            letter-spacing: 0.04em;
+        }
+
+        span {
+            color: var(--color-text-secondary, #8a99ad);
+            font-size: 1.1rem;
+        }
+
+        &--active {
+            border-color: var(--color-status-success, #00c853);
+            box-shadow: 0 0 1.2rem rgba(0, 200, 83, 0.18);
+
+            strong {
+                color: var(--color-status-success, #00c853);
+            }
         }
     }
 

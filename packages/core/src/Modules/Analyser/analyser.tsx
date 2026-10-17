@@ -258,6 +258,7 @@ const Analyser = observer(() => {
     const [is_load_open, setIsLoadOpen] = React.useState(false);
     const [strategies, setStrategies] = React.useState<TSavedStrategy[]>(getSavedStrategies());
     const [follow_scan, setFollowScan] = React.useState(true);
+    const [predictedNextTickDigit, setPredictedNextTickDigit] = React.useState('');
     const scan_10 = useDigitScan('1HZ10V', barrier, 0);
     const scan_25 = useDigitScan('1HZ25V', barrier, 0);
     const scan_50 = useDigitScan('1HZ50V', barrier, 0);
@@ -270,7 +271,13 @@ const Analyser = observer(() => {
         '1HZ75V': scan_75,
         '1HZ100V': scan_100,
     };
-    const { scan, quotes, is_loading, error } = scans_by_symbol[symbol as keyof typeof scans_by_symbol];
+    const { scan, quotes, next_digit_forecast, walk_forward, is_loading, error } =
+        scans_by_symbol[symbol as keyof typeof scans_by_symbol];
+    const possible_next_digits =
+        next_digit_forecast?.probabilities
+            .map((probability, digit) => ({ digit, probability }))
+            .sort((left, right) => right.probability - left.probability)
+            .slice(0, 3) || [];
 
     const qualified_market_signals = MARKETS.flatMap(market => {
         const market_scan = scans_by_symbol[market.symbol as keyof typeof scans_by_symbol];
@@ -281,6 +288,7 @@ const Analyser = observer(() => {
     }).sort((a, b) => b.gate.short_pct - b.gate.long_pct - (a.gate.short_pct - a.gate.long_pct));
     const qualified_signal = qualified_market_signals[0] || null;
     const qualified_symbol = qualified_signal?.symbol;
+    const qualified_digit = qualified_signal ? String(qualified_signal.gate.digit) : '';
     const all_markets_ready = Object.values(scans_by_symbol).every(market_scan => market_scan.scan.sample_size >= 100);
     const selected_gate =
         qualified_signal?.symbol === symbol ? qualified_signal.gate : getEntryGate(quotes, scan.hottest);
@@ -291,6 +299,10 @@ const Analyser = observer(() => {
             setSymbol(qualified_symbol);
         }
     }, [follow_scan, qualified_symbol, symbol]);
+
+    React.useEffect(() => {
+        setPredictedNextTickDigit(qualified_digit);
+    }, [qualified_digit]);
 
     const refreshStrategies = () => setStrategies(getSavedStrategies());
 
@@ -475,6 +487,19 @@ const Analyser = observer(() => {
                     </span>
                 </div>
 
+                <div
+                    className={`dt-analyser__next-tick-prediction${predictedNextTickDigit ? ' dt-analyser__next-tick-prediction--active' : ''}`}
+                    role='status'
+                    aria-live='polite'
+                >
+                    <strong>PREDICTED NEXT TICK: {predictedNextTickDigit || 'NO QUALIFIED DIGIT'}</strong>
+                    <span>
+                        {qualified_signal
+                            ? `${qualified_signal.market_name} · selected by the four-gate recent-tick matrix; experimental, not a validated forecast.`
+                            : 'No digit currently passes all four gates. This matrix is experimental and does not establish the next tick.'}
+                    </span>
+                </div>
+
                 <div className='dt-analyser__overview-grid'>
                     <section className='dt-analyser__panel'>
                         <div className='dt-analyser__controls'>
@@ -580,6 +605,69 @@ const Analyser = observer(() => {
                                         </Text>
                                     </article>
                                 </div>
+
+                                <section className='dt-analyser__forecast' aria-live='polite'>
+                                    <div className='dt-analyser__forecast-heading'>
+                                        <div>
+                                            <Text as='h2' size='xs' weight='bold'>
+                                                Experimental next-digit estimate
+                                            </Text>
+                                            <Text as='p' size='xxs' className='dt-analyser__note'>
+                                                Based on prior transitions for the latest digit. It is an estimate, not
+                                                a reliable prediction.
+                                            </Text>
+                                        </div>
+                                        <span>{next_digit_forecast?.transitionSamples || 0} matching transitions</span>
+                                    </div>
+                                    {next_digit_forecast ? (
+                                        <>
+                                            <div className='dt-analyser__forecast-result'>
+                                                <span>Most likely in this model</span>
+                                                <strong>{next_digit_forecast.digit}</strong>
+                                                <span>
+                                                    {possible_next_digits[0]
+                                                        ? `${(possible_next_digits[0].probability * 100).toFixed(1)}% smoothed estimate`
+                                                        : 'Not enough transitions yet'}
+                                                </span>
+                                            </div>
+                                            <div
+                                                className='dt-analyser__forecast-digits'
+                                                aria-label='Three highest model estimates'
+                                            >
+                                                {possible_next_digits.map(({ digit, probability }) => (
+                                                    <span key={digit}>
+                                                        {digit} <strong>{(probability * 100).toFixed(1)}%</strong>
+                                                    </span>
+                                                ))}
+                                            </div>
+                                            <div className='dt-analyser__forecast-score'>
+                                                <span>
+                                                    Walk-forward exact-digit accuracy (
+                                                    {walk_forward.matches.observations} forecasts)
+                                                </span>
+                                                <strong>
+                                                    {(walk_forward.matches.modelAccuracy * 100).toFixed(1)}%
+                                                </strong>
+                                                <span>
+                                                    Most-common-digit baseline:{' '}
+                                                    {(walk_forward.matches.baselineAccuracy * 100).toFixed(1)}%{' · '}
+                                                    Uniform chance: 10%
+                                                </span>
+                                            </div>
+                                            {walk_forward.matches.accuracyLift <= 0 &&
+                                                walk_forward.matches.observations >= 20 && (
+                                                    <Text as='p' size='xxs' className='dt-analyser__note'>
+                                                        This sample has not beaten its baseline. Do not treat the
+                                                        estimate as an entry signal.
+                                                    </Text>
+                                                )}
+                                        </>
+                                    ) : (
+                                        <Text as='p' size='xxs' className='dt-analyser__note'>
+                                            Collecting ticks to form a forecast and evaluate it against outcomes.
+                                        </Text>
+                                    )}
+                                </section>
 
                                 <div className='dt-analyser__digits'>
                                     {scan.counts.map((count, digit) => (
