@@ -556,6 +556,7 @@ export class BotEngine {
             reference: String(buy.buy.transaction_id || buy.buy.contract_id),
             trade_type: contract_type,
             contract_type,
+            barrier: options.barrier || options.prediction,
             symbol: options.symbol,
             currency: options.currency || this.currency,
             duration: options.duration,
@@ -585,8 +586,33 @@ export class BotEngine {
         const proposal = await this.requestProposal(options, contract_type);
         if (proposal.error || !proposal.proposal)
             throw new Error(proposal.error?.message || 'Could not price paper trade');
+        const payout = Number(proposal.proposal.payout);
+        if (!Number.isFinite(payout) || payout <= 0) {
+            throw new Error('Paper trade quote did not include a valid payout.');
+        }
         const start = this.ticks[this.ticks.length - 1]?.quote ?? Number(proposal.proposal.spot ?? 0);
         const required_ticks = options.duration_unit === 't' ? Math.max(1, Math.floor(options.duration)) : 1;
+        const id = `paper-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        this.stats.number_of_runs += 1;
+        this.stats.total_stake += options.amount;
+        this.callbacks.onStats({ ...this.stats });
+        this.callbacks.onTransaction({
+            id,
+            reference: 'PAPER',
+            trade_type: contract_type,
+            contract_type,
+            barrier: options.barrier || options.prediction,
+            symbol: options.symbol,
+            currency: this.currency,
+            duration: options.duration,
+            duration_unit: options.duration_unit,
+            started_at: Date.now(),
+            entry_spot: start,
+            buy_price: options.amount,
+            payout,
+            status: 'open',
+            time: Date.now(),
+        });
         this.log('info', `Paper contract is open; waiting for ${required_ticks} tick(s) to settle`);
         const start_epoch = this.ticks[this.ticks.length - 1]?.epoch ?? Date.now() / 1000;
         let end = start;
@@ -599,6 +625,7 @@ export class BotEngine {
                 end = tick.quote;
                 end_epoch = tick.epoch;
                 elapsed_ticks += 1;
+                this.callbacks.onTransactionUpdate(id, { ticks_elapsed: elapsed_ticks });
                 const timeduration = options.duration * DURATION_SECONDS[options.duration_unit];
                 if (
                     options.duration_unit === 't'
@@ -608,7 +635,10 @@ export class BotEngine {
                     break;
             }
         }
-        if (!this.running) return;
+        if (!this.running) {
+            this.callbacks.onTransactionUpdate(id, { status: 'error' });
+            return;
+        }
 
         const end_digit = lastDigitFromQuote(end);
         let won: boolean;
@@ -635,15 +665,8 @@ export class BotEngine {
                 throw new Error(`Paper mode does not yet support ${contract_type}.`);
         }
 
-        const payout = Number(proposal.proposal.payout);
-        if (!Number.isFinite(payout) || payout <= 0) {
-            throw new Error('Paper trade quote did not include a valid payout.');
-        }
         const profit = won ? payout - options.amount : -options.amount;
         this.last_contract_result = won ? 'win' : 'loss';
-        const id = `paper-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-        this.stats.number_of_runs += 1;
-        this.stats.total_stake += options.amount;
         this.stats.total_payout += won ? payout : 0;
         this.stats.profit += profit;
         if (won) {
@@ -654,17 +677,14 @@ export class BotEngine {
             this.consecutive_losses += 1;
         }
         this.callbacks.onStats({ ...this.stats });
-        this.callbacks.onTransaction({
-            id,
-            reference: 'PAPER',
-            trade_type: contract_type,
+        this.callbacks.onTransactionUpdate(id, {
             entry_spot: start,
             exit_spot: end,
-            buy_price: options.amount,
+            current_value: won ? payout : 0,
             payout: won ? payout : 0,
             profit,
+            ticks_elapsed: elapsed_ticks,
             status: won ? 'won' : 'lost',
-            time: Date.now(),
         });
         this.log(
             won ? 'success' : 'error',

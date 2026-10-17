@@ -43,6 +43,7 @@ export type TBotTransaction = {
     symbol?: string;
     currency?: string;
     contract_type?: string;
+    barrier?: string;
     current_value?: number;
     duration?: number;
     duration_unit?: TDurationUnit;

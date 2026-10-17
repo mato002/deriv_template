@@ -409,6 +409,7 @@
     }
 
     &__table-wrap {
+        position: relative;
         overflow: auto;
         flex: 1;
     }
@@ -813,13 +814,14 @@ html.dark .bot-workspace .blocklyToolboxDiv {
             width: 0;
             height: 100%;
             background: var(--color-status-success, #4bb4b3);
+            transition:
+                width 240ms ease,
+                background-color 180ms ease;
         }
+    }
 
-        i.is-running {
-            width: 38%;
-            height: 100%;
-            animation: run-panel-progress 1.4s ease-in-out infinite alternate;
-        }
+    &__progress--error i {
+        background: var(--color-status-danger, #ec3f3f);
     }
 
     &__tabs {
@@ -847,6 +849,16 @@ html.dark .bot-workspace .blocklyToolboxDiv {
         gap: 0.8rem;
     }
 
+    &__contract-list {
+        display: flex;
+        flex: 1;
+        min-height: 0;
+        flex-direction: column;
+        gap: 0.8rem;
+        overflow-y: auto;
+        padding-right: 0.2rem;
+    }
+
     &__empty {
         display: flex;
         flex: 1;
@@ -869,10 +881,12 @@ html.dark .bot-workspace .blocklyToolboxDiv {
     }
 
     &__contract-card--closed {
-        min-height: 16rem;
+        min-height: 7rem;
         align-items: center;
         justify-content: center;
         text-align: center;
+        gap: 0.6rem;
+        padding: 1rem;
     }
 
     &__contract-card--loss {
@@ -881,6 +895,10 @@ html.dark .bot-workspace .blocklyToolboxDiv {
 
     &__contract-card--win {
         background: linear-gradient(135deg, rgba(0, 168, 132, 0.13), var(--color-surface-section, #f5f7fa));
+    }
+
+    &__contract-card--error {
+        background: linear-gradient(135deg, rgba(120, 128, 138, 0.12), var(--color-surface-section, #f5f7fa));
     }
 
     &__contract-heading,
@@ -910,6 +928,11 @@ html.dark .bot-workspace .blocklyToolboxDiv {
 
     &__contract-card--win &__contract-state {
         color: var(--color-status-success, #00a884);
+    }
+
+    &__contract-card--error &__contract-state {
+        background: rgba(120, 128, 138, 0.12);
+        color: var(--color-text-secondary, #6b7178);
     }
 
     &__contract-progress {
@@ -1029,7 +1052,7 @@ html.dark .bot-workspace .blocklyToolboxDiv {
         }
 
         tbody tr:hover {
-            background: rgba(0, 168, 132, 0.06);
+            background: rgba(108, 130, 145, 0.12);
         }
 
         tbody tr:nth-child(even),
@@ -1071,6 +1094,38 @@ html.dark .bot-workspace .blocklyToolboxDiv {
         color: var(--color-status-danger, #ec3f3f);
     }
 
+    &__transaction-type {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    &__transaction-marker {
+        display: inline-flex;
+        width: 1.7rem;
+        height: 1.7rem;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid currentcolor;
+        border-radius: 50%;
+        color: var(--color-text-secondary);
+        font-size: 1rem;
+        line-height: 1;
+    }
+
+    &__transaction-marker--won {
+        color: var(--color-status-success, #00a884);
+    }
+
+    &__transaction-marker--lost,
+    &__transaction-marker--error {
+        color: var(--color-status-danger, #ec3f3f);
+    }
+
+    &__transaction-marker--open {
+        color: #e8a317;
+    }
+
     &__detail-link {
         border: 0;
         background: transparent;
@@ -1080,20 +1135,32 @@ html.dark .bot-workspace .blocklyToolboxDiv {
     }
 
     &__detail-card {
-        position: sticky;
-        bottom: 0;
+        position: absolute;
+        z-index: 5;
+        top: 5rem;
+        right: 0.8rem;
+        max-height: calc(100% - 5.5rem);
         display: flex;
+        width: min(27rem, calc(100% - 1.6rem));
         flex-direction: column;
         gap: 0.6rem;
-        padding: 1rem;
+        padding: 1.2rem;
+        overflow-y: auto;
         border: 1px solid var(--color-surface-border, #e6e9eb);
         border-radius: 0.6rem;
-        background: var(--color-surface-primary, #fff);
-        box-shadow: 0 0.4rem 1.2rem rgba(0, 0, 0, 0.12);
+        background: #eef0f1;
+        box-shadow: 0 0.5rem 1.6rem rgba(0, 0, 0, 0.22);
         font-size: 1.1rem;
 
+        > strong {
+            padding-right: 2rem;
+            text-transform: capitalize;
+        }
+
         button {
-            align-self: flex-end;
+            position: absolute;
+            top: 0.5rem;
+            right: 0.6rem;
             border: 0;
             background: transparent;
             font-size: 1.8rem;
@@ -1161,15 +1228,6 @@ html.dark .bot-workspace .blocklyToolboxDiv {
         }
     }
 }
-@keyframes run-panel-progress {
-    from {
-        transform: translateX(-10%);
-    }
-    to {
-        transform: translateX(160%);
-    }
-}
-
 @keyframes run-panel-enter {
     from {
         opacity: 0;

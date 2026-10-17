@@ -75,6 +75,8 @@ const ContractCard = ({ tx, closed = false }: { tx: TBotTransaction; closed?: bo
     const duration = tx.duration
         ? `${tx.duration} ${tx.duration_unit === 't' ? 'ticks' : tx.duration_unit || 'ticks'}`
         : localize('Contract');
+    const displayed_profit =
+        tx.profit ?? (tx.current_value !== undefined ? tx.current_value - tx.buy_price : undefined);
     const progress =
         tx.duration && tx.duration_unit === 't'
             ? Math.min(100, Math.max(5, ((tx.ticks_elapsed || 0) / tx.duration) * 100))
@@ -91,19 +93,22 @@ const ContractCard = ({ tx, closed = false }: { tx: TBotTransaction; closed?: bo
         <div
             className={classNames('run-panel__contract-card', {
                 'run-panel__contract-card--closed': closed,
-                'run-panel__contract-card--loss': closed && (tx.profit || 0) < 0,
-                'run-panel__contract-card--win': closed && (tx.profit || 0) >= 0,
+                'run-panel__contract-card--loss': tx.status === 'lost',
+                'run-panel__contract-card--win': tx.status === 'won',
+                'run-panel__contract-card--error': tx.status === 'error',
             })}
         >
             <div className='run-panel__contract-heading'>
-                <strong>{tx.symbol || localize('Deriv market')}</strong>
+                <strong>
+                    {tx.symbol || localize('Deriv market')} · {tx.trade_type}
+                </strong>
                 <span className='run-panel__contract-state'>
                     {closed
                         ? tx.status === 'won'
-                            ? localize('Won')
+                            ? `🏁 ${localize('Won')}`
                             : tx.status === 'lost'
-                              ? localize('Lost')
-                              : localize('Closed')
+                              ? `🏁 ${localize('Lost')}`
+                              : `⚠ ${localize('Stopped')}`
                         : `${rising ? '↗' : '↘'} ${tx.trade_type}`}
                 </span>
             </div>
@@ -120,20 +125,22 @@ const ContractCard = ({ tx, closed = false }: { tx: TBotTransaction; closed?: bo
                             {localize('Total profit/loss')}
                             <b
                                 className={classNames({
-                                    'run-panel__stat--profit': (tx.profit || 0) > 0,
-                                    'run-panel__stat--loss': (tx.profit || 0) < 0,
+                                    'run-panel__stat--profit': (displayed_profit || 0) > 0,
+                                    'run-panel__stat--loss': (displayed_profit || 0) < 0,
                                 })}
                             >
-                                {money(
-                                    tx.currency || client.currency,
-                                    tx.profit ??
-                                        (tx.current_value !== undefined ? tx.current_value - tx.buy_price : undefined)
-                                )}
+                                {displayed_profit !== undefined
+                                    ? money(tx.currency || client.currency, displayed_profit)
+                                    : '—'}
                             </b>
                         </span>
                         <span>
                             {localize('Contract value')}
-                            <b>{money(tx.currency || client.currency, tx.current_value)}</b>
+                            <b>
+                                {tx.current_value !== undefined
+                                    ? money(tx.currency || client.currency, tx.current_value)
+                                    : '—'}
+                            </b>
                         </span>
                         <span>
                             {localize('Stake')}
@@ -152,11 +159,13 @@ const ContractCard = ({ tx, closed = false }: { tx: TBotTransaction; closed?: bo
             {closed && (
                 <strong
                     className={classNames('run-panel__closed-result', {
-                        'run-panel__stat--profit': (tx.profit || 0) >= 0,
-                        'run-panel__stat--loss': (tx.profit || 0) < 0,
+                        'run-panel__stat--profit': tx.status === 'won',
+                        'run-panel__stat--loss': tx.status === 'lost',
                     })}
                 >
-                    {money(tx.currency || client.currency, tx.profit)}
+                    {tx.profit !== undefined
+                        ? money(tx.currency || client.currency, tx.profit)
+                        : localize('Not settled')}
                 </strong>
             )}
         </div>
@@ -164,26 +173,23 @@ const ContractCard = ({ tx, closed = false }: { tx: TBotTransaction; closed?: bo
 };
 
 const SummaryTab = observer(() => {
-    const { stats, transactions, is_running } = useBotStore();
+    const { transactions } = useBotStore();
     const active = transactions.find(tx => tx.status === 'open');
-    const latest = transactions[0];
+    const recent = (active ? [active, ...transactions.filter(tx => tx.id !== active.id)] : transactions).slice(0, 8);
     return (
         <div className='run-panel__summary'>
-            {active ? (
-                <ContractCard tx={active} />
-            ) : latest && latest.status !== 'open' ? (
-                <ContractCard tx={latest} closed />
+            {recent.length ? (
+                <div className='run-panel__contract-list' aria-label={localize('Recent contract results')}>
+                    {recent.map(tx => (
+                        <ContractCard key={tx.id} tx={tx} closed={tx.status !== 'open'} />
+                    ))}
+                </div>
             ) : (
                 <div className='run-panel__empty'>
                     <Text size='xs'>
                         <Localize i18n_default_text="When you're ready to trade, hit Run. You'll be able to track your bot's performance here." />
                     </Text>
                 </div>
-            )}
-            {!is_running && stats.number_of_runs > 0 && !active && (
-                <Text size='xxs' className='run-panel__hint'>
-                    {localize('Bot is stopped. Your latest contract result is shown above.')}
-                </Text>
             )}
         </div>
     );
@@ -232,14 +238,6 @@ const TransactionsTab = observer(() => {
                 >
                     {localize('Download CSV')}
                 </button>
-                <button
-                    type='button'
-                    className='run-panel__export'
-                    disabled={!selectedTx}
-                    onClick={() => selectedTx && setSelected(selectedTx.id)}
-                >
-                    {localize('View detail')}
-                </button>
             </div>
             {!transactions.length ? (
                 <Text size='xxs' className='run-panel__hint'>
@@ -253,7 +251,6 @@ const TransactionsTab = observer(() => {
                                 <th>{localize('Type')}</th>
                                 <th>{localize('Entry/Exit spot')}</th>
                                 <th>{localize('Buy price and P/L')}</th>
-                                <th aria-label={localize('Details')} />
                             </tr>
                         </thead>
                         <tbody>
@@ -268,10 +265,32 @@ const TransactionsTab = observer(() => {
                                         }
                                     )}
                                     style={{ animationDelay: `${Math.min(index, 8) * 35}ms` }}
-                                    onClick={() => setSelected(tx.id)}
+                                    aria-label={`${tx.trade_type} ${tx.status} transaction. ${localize('Click for details')}`}
+                                    tabIndex={0}
+                                    onClick={() => setSelected(selected === tx.id ? null : tx.id)}
+                                    onKeyDown={event => {
+                                        if (event.key === 'Enter' || event.key === ' ') {
+                                            event.preventDefault();
+                                            setSelected(selected === tx.id ? null : tx.id);
+                                        }
+                                    }}
                                 >
                                     <td>
-                                        <strong>{tx.trade_type}</strong>
+                                        <strong className='run-panel__transaction-type'>
+                                            <span
+                                                className={`run-panel__transaction-marker run-panel__transaction-marker--${tx.status}`}
+                                                aria-hidden='true'
+                                            >
+                                                {tx.status === 'won'
+                                                    ? '✓'
+                                                    : tx.status === 'lost'
+                                                      ? '!'
+                                                      : tx.status === 'open'
+                                                        ? '◷'
+                                                        : '×'}
+                                            </span>
+                                            {tx.trade_type}
+                                        </strong>
                                         <small>{tx.symbol || tx.reference || tx.id}</small>
                                         <span
                                             className={classNames(
@@ -305,18 +324,6 @@ const TransactionsTab = observer(() => {
                                                 : localize('Open')}
                                         </small>
                                     </td>
-                                    <td>
-                                        <button
-                                            type='button'
-                                            className='run-panel__detail-link'
-                                            onClick={event => {
-                                                event.stopPropagation();
-                                                setSelected(tx.id);
-                                            }}
-                                        >
-                                            {localize('View')}
-                                        </button>
-                                    </td>
                                 </tr>
                             ))}
                         </tbody>
@@ -331,13 +338,33 @@ const TransactionsTab = observer(() => {
                                 ×
                             </button>
                             <strong>
-                                {selectedTx.trade_type} · {selectedTx.status}
+                                {selectedTx.trade_type} · {localize(selectedTx.status)}
                             </strong>
                             <span>
-                                {localize('Contract ID')}: {selectedTx.contract_id || selectedTx.id}
+                                {localize('Reference')}:{' '}
+                                {selectedTx.contract_id || selectedTx.reference || selectedTx.id}
+                            </span>
+                            <span>
+                                {localize('Market')}: {selectedTx.symbol || localize('Deriv market')}
                             </span>
                             <span>
                                 {localize('Purchased')}: {new Date(selectedTx.time).toLocaleString()}
+                            </span>
+                            <span>
+                                {localize('Duration')}:{' '}
+                                {selectedTx.duration
+                                    ? `${selectedTx.duration} ${selectedTx.duration_unit === 't' ? localize('ticks') : selectedTx.duration_unit || localize('ticks')}`
+                                    : '—'}
+                            </span>
+                            <span>
+                                {localize('Entry spot')}: {selectedTx.entry_spot ?? '—'}
+                            </span>
+                            <span>
+                                {localize('Exit spot')}:{' '}
+                                {selectedTx.exit_spot ?? (selectedTx.status === 'open' ? localize('Open') : '—')}
+                            </span>
+                            <span>
+                                {localize('Barrier')}: {selectedTx.barrier ?? '—'}
                             </span>
                             <span>
                                 {localize('Stake')}:{' '}
@@ -347,6 +374,12 @@ const TransactionsTab = observer(() => {
                                 {localize('Potential payout')}:{' '}
                                 {money(selectedTx.currency || client.currency, selectedTx.payout)}
                             </span>
+                            {selectedTx.profit !== undefined && (
+                                <span>
+                                    {localize('Profit/loss')}:{' '}
+                                    {money(selectedTx.currency || client.currency, selectedTx.profit)}
+                                </span>
+                            )}
                         </div>
                     )}
                 </div>
@@ -428,6 +461,30 @@ const RunPanel = observer(() => {
     const bot = useBotStore();
     const { client, common } = useStore();
     const open_contracts = bot.transactions.filter(tx => tx.status === 'open').length;
+    const latest_transaction = bot.transactions[0];
+    const is_preparing_purchase = /starting|quote requested|sending buy request|proposal/i.test(bot.run_status);
+    const latest_is_closed = latest_transaction && ['won', 'lost'].includes(latest_transaction.status);
+    const run_progress = bot.run_error
+        ? 100
+        : open_contracts > 0
+          ? 50
+          : latest_is_closed && !is_preparing_purchase
+            ? 100
+            : 0;
+    const run_progress_state = bot.run_error
+        ? 'error'
+        : open_contracts > 0
+          ? 'bought'
+          : latest_is_closed && !is_preparing_purchase
+            ? 'closed'
+            : 'idle';
+    const run_status_label = bot.run_error
+        ? bot.run_error
+        : open_contracts > 0
+          ? localize('Contract bought')
+          : latest_is_closed && !is_preparing_purchase
+            ? localize('Contract closed')
+            : bot.run_status;
     const handleRun = () => {
         if (!client.is_logged_in) {
             redirectToLogin(common.current_language);
@@ -453,9 +510,9 @@ const RunPanel = observer(() => {
                         {bot.is_running ? localize('Stop') : localize('Run')}
                     </Button>
                     <div className='run-panel__run-status' role='status' aria-live='polite'>
-                        <strong>{bot.run_error || bot.run_status}</strong>
-                        <div className='run-panel__progress'>
-                            <i className={bot.is_running ? 'is-running' : ''} />
+                        <strong>{run_status_label}</strong>
+                        <div className={`run-panel__progress run-panel__progress--${run_progress_state}`}>
+                            <i style={{ width: `${run_progress}%` }} />
                         </div>
                     </div>
                 </div>
