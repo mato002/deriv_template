@@ -92,11 +92,20 @@ const ContractCard = ({ tx, closed = false }: { tx: TBotTransaction; closed?: bo
             className={classNames('run-panel__contract-card', {
                 'run-panel__contract-card--closed': closed,
                 'run-panel__contract-card--loss': closed && (tx.profit || 0) < 0,
+                'run-panel__contract-card--win': closed && (tx.profit || 0) >= 0,
             })}
         >
             <div className='run-panel__contract-heading'>
                 <strong>{tx.symbol || localize('Deriv market')}</strong>
-                <span>{closed ? localize('Closed') : `${rising ? '↗' : '↘'} ${tx.trade_type}`}</span>
+                <span className='run-panel__contract-state'>
+                    {closed
+                        ? tx.status === 'won'
+                            ? localize('Won')
+                            : tx.status === 'lost'
+                              ? localize('Lost')
+                              : localize('Closed')
+                        : `${rising ? '↗' : '↘'} ${tx.trade_type}`}
+                </span>
             </div>
             {!closed && (
                 <>
@@ -248,15 +257,36 @@ const TransactionsTab = observer(() => {
                             </tr>
                         </thead>
                         <tbody>
-                            {transactions.map(tx => (
+                            {transactions.map((tx, index) => (
                                 <tr
                                     key={tx.id}
-                                    className={selected === tx.id ? 'is-selected' : ''}
+                                    className={classNames(
+                                        'run-panel__transaction-row',
+                                        `run-panel__transaction-row--${tx.status}`,
+                                        {
+                                            'is-selected': selected === tx.id,
+                                        }
+                                    )}
+                                    style={{ animationDelay: `${Math.min(index, 8) * 35}ms` }}
                                     onClick={() => setSelected(tx.id)}
                                 >
                                     <td>
                                         <strong>{tx.trade_type}</strong>
                                         <small>{tx.symbol || tx.reference || tx.id}</small>
+                                        <span
+                                            className={classNames(
+                                                'run-panel__transaction-state',
+                                                `run-panel__transaction-state--${tx.status}`
+                                            )}
+                                        >
+                                            {tx.status === 'open'
+                                                ? localize('Open')
+                                                : tx.status === 'won'
+                                                  ? localize('Won')
+                                                  : tx.status === 'lost'
+                                                    ? localize('Lost')
+                                                    : localize('Error')}
+                                        </span>
                                     </td>
                                     <td>
                                         {tx.entry_spot ?? '—'}
@@ -430,11 +460,14 @@ const RunPanel = observer(() => {
                     </div>
                 </div>
             )}
-            <div className='run-panel__tabs'>
+            <div className='run-panel__tabs' role='tablist' aria-label={localize('Bot activity')}>
                 {(['summary', 'transactions', 'journal'] as const).map(tab => (
                     <button
                         key={tab}
                         type='button'
+                        role='tab'
+                        aria-selected={bot.active_tab === tab}
+                        tabIndex={bot.active_tab === tab ? 0 : -1}
                         className={classNames('run-panel__tab', { 'run-panel__tab--active': bot.active_tab === tab })}
                         onClick={() => bot.setTab(tab)}
                     >
@@ -459,10 +492,23 @@ const RunPanel = observer(() => {
             </div>
             {bot.is_drawer_open && (
                 <>
-                    <div className='run-panel__body'>
-                        {bot.active_tab === 'summary' && <SummaryTab />}
-                        {bot.active_tab === 'transactions' && <TransactionsTab />}
-                        {bot.active_tab === 'journal' && <JournalTab />}
+                    <div
+                        className='run-panel__body'
+                        key={bot.active_tab}
+                        role='tabpanel'
+                        aria-label={localize(
+                            bot.active_tab === 'summary'
+                                ? 'Summary'
+                                : bot.active_tab === 'transactions'
+                                  ? 'Transactions'
+                                  : 'Journal'
+                        )}
+                    >
+                        <div className='run-panel__tab-content'>
+                            {bot.active_tab === 'summary' && <SummaryTab />}
+                            {bot.active_tab === 'transactions' && <TransactionsTab />}
+                            {bot.active_tab === 'journal' && <JournalTab />}
+                        </div>
                     </div>
                     <PerformanceFooter />
                     <div className='run-panel__actions'>

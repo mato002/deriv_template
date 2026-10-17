@@ -831,6 +831,14 @@ html.dark .bot-workspace .blocklyToolboxDiv {
         gap: 0.8rem;
     }
 
+    &__tab-content {
+        display: flex;
+        flex: 1;
+        min-height: 0;
+        flex-direction: column;
+        animation: run-panel-enter 220ms ease-out both;
+    }
+
     &__summary {
         display: flex;
         flex: 1;
@@ -871,6 +879,10 @@ html.dark .bot-workspace .blocklyToolboxDiv {
         background: linear-gradient(135deg, rgba(227, 75, 75, 0.14), var(--color-surface-section, #f5f7fa));
     }
 
+    &__contract-card--win {
+        background: linear-gradient(135deg, rgba(0, 168, 132, 0.13), var(--color-surface-section, #f5f7fa));
+    }
+
     &__contract-heading,
     &__contract-metrics {
         display: flex;
@@ -881,6 +893,23 @@ html.dark .bot-workspace .blocklyToolboxDiv {
     &__contract-heading > span {
         color: var(--color-interactive-primary, #00a884);
         font-weight: 700;
+    }
+
+    &__contract-state {
+        padding: 0.35rem 0.75rem;
+        border-radius: 99rem;
+        background: rgba(0, 168, 132, 0.1);
+        font-size: 1rem;
+        white-space: nowrap;
+    }
+
+    &__contract-card--loss &__contract-state {
+        background: rgba(227, 75, 75, 0.1);
+        color: var(--color-status-danger, #ec3f3f);
+    }
+
+    &__contract-card--win &__contract-state {
+        color: var(--color-status-success, #00a884);
     }
 
     &__contract-progress {
@@ -995,6 +1024,14 @@ html.dark .bot-workspace .blocklyToolboxDiv {
             cursor: pointer;
         }
 
+        tbody tr.run-panel__transaction-row {
+            animation: run-panel-row-enter 240ms ease-out both;
+        }
+
+        tbody tr:hover {
+            background: rgba(0, 168, 132, 0.06);
+        }
+
         tbody tr:nth-child(even),
         tbody tr.is-selected {
             background: var(--color-surface-section, #f5f7fa);
@@ -1004,6 +1041,34 @@ html.dark .bot-workspace .blocklyToolboxDiv {
     &__export:disabled {
         opacity: 0.5;
         cursor: not-allowed;
+    }
+
+    &__transaction-state {
+        display: inline-flex;
+        margin-top: 0.4rem;
+        padding: 0.15rem 0.55rem;
+        border-radius: 99rem;
+        background: rgba(108, 130, 145, 0.12);
+        color: var(--color-text-secondary);
+        font-size: 0.9rem;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+
+    &__transaction-state--open {
+        background: rgba(0, 168, 132, 0.12);
+        color: var(--color-status-success, #00a884);
+    }
+
+    &__transaction-state--won {
+        background: rgba(0, 168, 132, 0.12);
+        color: var(--color-status-success, #00a884);
+    }
+
+    &__transaction-state--lost,
+    &__transaction-state--error {
+        background: rgba(227, 75, 75, 0.1);
+        color: var(--color-status-danger, #ec3f3f);
     }
 
     &__detail-link {
@@ -1102,6 +1167,35 @@ html.dark .bot-workspace .blocklyToolboxDiv {
     }
     to {
         transform: translateX(160%);
+    }
+}
+
+@keyframes run-panel-enter {
+    from {
+        opacity: 0;
+        transform: translateX(1.2rem);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes run-panel-row-enter {
+    from {
+        opacity: 0;
+        transform: translateX(0.8rem);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .run-panel__tab-content,
+    .run-panel__table tbody tr.run-panel__transaction-row {
+        animation: none;
     }
 }
 /* stylelint-enable no-duplicate-selectors */
