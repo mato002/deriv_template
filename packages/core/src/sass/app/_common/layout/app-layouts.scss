@@ -130,6 +130,11 @@
 
         &--is-scrollable {
             overflow-y: auto;
+            overflow-x: hidden;
+            overscroll-behavior-y: contain;
+            -webkit-overflow-scrolling: touch;
+            box-sizing: border-box;
+            padding-bottom: calc(var(--core-spacing-2800) + env(safe-area-inset-bottom));
         }
         &--is-dashboard {
             height: calc(100% - #{$MOBILE_HEADER_HEIGHT_DASHBOARD});

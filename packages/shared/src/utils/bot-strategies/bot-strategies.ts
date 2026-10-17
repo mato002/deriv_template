@@ -11,6 +11,44 @@ export type TSavedStrategy = {
 };
 
 export type TPendingBotAction = 'quick' | 'load';
+export type TPendingBotParameters = {
+    symbol: string;
+    mode: 'even_odd' | 'over_under' | 'match_diff';
+    digit: number;
+    barrier: number;
+};
+
+const BOT_PENDING_PARAMETERS_KEY = 'bot_pending_parameters';
+
+export const queueBotParameters = (parameters: TPendingBotParameters) => {
+    if (typeof sessionStorage === 'undefined') return;
+    sessionStorage.setItem(BOT_PENDING_PARAMETERS_KEY, JSON.stringify(parameters));
+};
+
+export const consumePendingBotParameters = (): TPendingBotParameters | null => {
+    if (typeof sessionStorage === 'undefined') return null;
+    const raw = sessionStorage.getItem(BOT_PENDING_PARAMETERS_KEY);
+    sessionStorage.removeItem(BOT_PENDING_PARAMETERS_KEY);
+    if (!raw) return null;
+    try {
+        const value = JSON.parse(raw) as Partial<TPendingBotParameters>;
+        if (
+            typeof value.symbol !== 'string' ||
+            !['even_odd', 'over_under', 'match_diff'].includes(String(value.mode)) ||
+            !Number.isInteger(value.digit) ||
+            Number(value.digit) < 0 ||
+            Number(value.digit) > 9 ||
+            !Number.isInteger(value.barrier) ||
+            Number(value.barrier) < 0 ||
+            Number(value.barrier) > 9
+        ) {
+            return null;
+        }
+        return value as TPendingBotParameters;
+    } catch {
+        return null;
+    }
+};
 
 const safeParse = <T>(value: string | null, fallback: T): T => {
     if (!value) return fallback;

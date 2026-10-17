@@ -4,7 +4,7 @@ import classNames from 'classnames';
 import PropTypes from 'prop-types';
 
 import { ThemedScrollbars } from '@deriv/components';
-import { redirectToLogin } from '@deriv/shared';
+import { redirectToLogin, routes } from '@deriv/shared';
 import { observer, useStore } from '@deriv/stores';
 import { useDevice } from '@deriv-com/ui';
 
@@ -18,6 +18,11 @@ const AppContents = observer(({ children }) => {
     const location = useLocation();
     const has_access_denied_error = location.search.includes('access_denied');
     const show_platform_header = !isMobile && !location.pathname.startsWith('/endpoint');
+    const is_mobile_scrollable_page =
+        isMobile &&
+        [routes.dashboard, routes.analyser, routes.scanner, routes.reports, routes.menu, routes.trader_positions].some(
+            route => location.pathname.startsWith(route)
+        );
 
     const { is_logged_in, is_logging_in, should_redirect_user_to_login, setShouldRedirectToLogin } = client;
     const {
@@ -90,6 +95,7 @@ const AppContents = observer(({ children }) => {
                 'app-contents--show-positions-drawer': active_sidebar_flyout,
                 'app-contents--is-disabled': is_app_disabled,
                 'app-contents--is-mobile': isMobile,
+                'app-contents--is-scrollable': is_mobile_scrollable_page,
                 'app-contents--is-route-modal': is_route_modal_on,
                 'app-contents--is-hidden': has_access_denied_error,
                 'app-contents--is-dtrader-v2': isMobile,

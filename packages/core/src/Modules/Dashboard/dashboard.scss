@@ -129,6 +129,28 @@
     }
 }
 
+@media (max-width: 768px) {
+    .platform-dashboard__main {
+        padding: 2.4rem 1.6rem calc(var(--core-spacing-2800) + 2rem);
+    }
+
+    .platform-dashboard__cards {
+        gap: 1rem;
+    }
+
+    .platform-dashboard__card {
+        min-height: 0;
+        gap: 0.8rem;
+        padding: 1.6rem;
+        border-radius: 1.2rem;
+    }
+
+    .platform-dashboard__card-icon {
+        width: 4rem;
+        height: 4rem;
+    }
+}
+
 .load-strategy-modal {
     position: fixed;
     inset: 0;

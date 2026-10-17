@@ -4,11 +4,19 @@ import classNames from 'classnames';
 
 import { Button, Text } from '@deriv/components';
 import { StandaloneFileChartColumnRegularIcon } from '@deriv/quill-icons';
-import { deleteStrategy, getSavedStrategies, queueWorkspaceXml, routes, TSavedStrategy } from '@deriv/shared';
+import {
+    deleteStrategy,
+    getSavedStrategies,
+    queueBotParameters,
+    queueWorkspaceXml,
+    routes,
+    TSavedStrategy,
+} from '@deriv/shared';
 import { observer } from '@deriv/stores';
 import { Localize, localize } from '@deriv-com/translations';
 
 import LoadStrategyModal from '../Dashboard/load-strategy-modal';
+
 import { pct } from './digit-scan';
 import useDigitScan from './use-digit-scan';
 
@@ -34,6 +42,8 @@ type TSignalCard = {
     state: 'buy' | 'danger' | 'neutral';
     risk_pct: number;
     win_pct: number;
+    win_metric_label?: string;
+    risk_metric_label?: string;
     msg: string;
 };
 
@@ -60,7 +70,7 @@ const makeSignalCard = (
         label,
         state,
         risk_pct,
-        win_pct: 100 - risk_pct,
+        win_pct: total ? 100 - risk_pct : 0,
         msg:
             total < 100
                 ? 'Collecting a full 100-tick sample'
@@ -72,15 +82,116 @@ const makeSignalCard = (
     };
 };
 
+const SignalCardGrid = ({ cards, sample_size }: { cards: TSignalCard[]; sample_size: number }) => (
+    <div className='dt-analyser__signal-grid signal-view-group'>
+        {cards.map(card => (
+            <article
+                key={`${card.type}-${card.barrier}`}
+                className={`dt-analyser__signal-card dt-analyser__signal-card--${card.state}`}
+            >
+                <div className='dt-analyser__signal-top'>
+                    <Text as='h3' size='xs' weight='bold'>
+                        {card.label}
+                    </Text>
+                    <span className='dt-analyser__signal-state'>
+                        {card.state === 'buy'
+                            ? 'ENTRY SIGNAL'
+                            : card.state === 'danger'
+                              ? 'HIGH RISK'
+                              : sample_size < 100
+                                ? 'SCANNING'
+                                : 'NO EDGE'}
+                    </span>
+                </div>
+                <Text as='p' size='xxs' className='dt-analyser__signal-message'>
+                    {card.msg}
+                </Text>
+                <div className='dt-analyser__signal-metrics'>
+                    <span>{card.win_metric_label || 'Observed win frequency'}</span>
+                    <strong>{card.win_pct.toFixed(1)}%</strong>
+                    <span>{card.risk_metric_label || 'Observed loss frequency'}</span>
+                    <strong>{card.risk_pct.toFixed(1)}%</strong>
+                </div>
+            </article>
+        ))}
+    </div>
+);
+
+const DigitRadar = ({ counts, sample_size, hottest }: { counts: number[]; sample_size: number; hottest: number }) => {
+    const percentages = counts.map(count => (sample_size ? (count / sample_size) * 100 : 0));
+    const maximum = percentages[hottest] || 0;
+    const point = (radius: number, digit: number) => {
+        const angle = ((digit * 36 - 90) * Math.PI) / 180;
+        return { x: 150 + radius * Math.cos(angle), y: 150 + radius * Math.sin(angle) };
+    };
+
+    return (
+        <div className='dt-analyser__radar-wrap'>
+            <svg
+                className='dt-analyser__radar'
+                viewBox='0 0 300 300'
+                role='img'
+                aria-label='Live digit frequency radar'
+            >
+                <circle cx='150' cy='150' r='112' />
+                <circle cx='150' cy='150' r='76' />
+                <circle cx='150' cy='150' r='40' />
+                {percentages.map((value, digit) => {
+                    const start = point(40, digit);
+                    const end = point(48 + (Math.min(value, 20) / 20) * 62, digit);
+                    return (
+                        <line
+                            key={digit}
+                            className={`dt-analyser__radar-ray${digit === hottest ? ' dt-analyser__radar-ray--hot' : ''}`}
+                            x1={start.x}
+                            y1={start.y}
+                            x2={end.x}
+                            y2={end.y}
+                        />
+                    );
+                })}
+                <line
+                    className='dt-analyser__radar-needle'
+                    x1='150'
+                    y1='150'
+                    x2='150'
+                    y2='48'
+                    transform={`rotate(${hottest * 36} 150 150)`}
+                />
+                <circle className='dt-analyser__radar-hub' cx='150' cy='150' r='6' />
+            </svg>
+            {percentages.map((value, digit) => {
+                const position = point(132, digit);
+                return (
+                    <span
+                        key={digit}
+                        className={`dt-analyser__radar-label${digit === hottest ? ' dt-analyser__radar-label--hot' : ''}`}
+                        style={{ left: `${(position.x / 300) * 100}%`, top: `${(position.y / 300) * 100}%` }}
+                    >
+                        {digit}
+                        <small>{value.toFixed(0)}%</small>
+                    </span>
+                );
+            })}
+            <div className='dt-analyser__radar-hud' aria-live='polite'>
+                <span>HOT DIGIT</span>
+                <strong>
+                    {hottest} · {maximum.toFixed(1)}%
+                </strong>
+                <small>{sample_size}/100 recent ticks</small>
+            </div>
+        </div>
+    );
+};
+
 const Analyser = observer(() => {
     const history = useHistory();
     const [symbol, setSymbol] = React.useState('1HZ100V');
     const [focus, setFocus] = React.useState<TTradeFocus>('even_odd');
     const [barrier, setBarrier] = React.useState(4);
-    const [match_digit, setMatchDigit] = React.useState(0);
     const [is_load_open, setIsLoadOpen] = React.useState(false);
     const [strategies, setStrategies] = React.useState<TSavedStrategy[]>(getSavedStrategies());
-    const { scan, is_loading, error } = useDigitScan(symbol, barrier, match_digit);
+    const { scan, is_loading, error } = useDigitScan(symbol, barrier, 0);
 
     const refreshStrategies = () => setStrategies(getSavedStrategies());
 
@@ -88,58 +199,106 @@ const Analyser = observer(() => {
     const odd_pct = pct(scan.odd, scan.sample_size);
     const over_pct = pct(scan.over, scan.sample_size);
     const under_pct = pct(scan.under, scan.sample_size);
-    const match_pct = pct(scan.matches, scan.sample_size);
     const max_count = Math.max(...scan.counts, 1);
 
-    const signal_cards = React.useMemo(() => {
+    const over_under_cards = React.useMemo(() => {
         const cards: TSignalCard[] = [];
         const total = scan.sample_size;
         const counts = scan.counts;
-        if (!total) return cards;
-
-        if (focus === 'over_under') {
-            for (let barrier_value = 0; barrier_value <= 8; barrier_value++) {
-                const losing_count = counts.slice(0, barrier_value + 1).reduce((sum, count) => sum + count, 0);
-                cards.push(
-                    makeSignalCard(
-                        'OVER',
-                        barrier_value,
-                        `OVER ${barrier_value}`,
-                        losing_count,
-                        total,
-                        ((barrier_value + 1) / 10) * 100
-                    )
-                );
-            }
-            for (let barrier_value = 1; barrier_value <= 9; barrier_value++) {
-                const losing_count = counts.slice(barrier_value).reduce((sum, count) => sum + count, 0);
-                cards.push(
-                    makeSignalCard(
-                        'UNDER',
-                        barrier_value,
-                        `UNDER ${barrier_value}`,
-                        losing_count,
-                        total,
-                        ((10 - barrier_value) / 10) * 100
-                    )
-                );
-            }
-        } else if (focus === 'even_odd') {
-            const even_count = counts.filter((_, digit) => digit % 2 === 0).reduce((sum, count) => sum + count, 0);
-            cards.push(makeSignalCard('EVEN', 0, 'EVEN', total - even_count, total, 50));
-            cards.push(makeSignalCard('ODD', 0, 'ODD', even_count, total, 50));
-        } else {
-            const match_count = counts[match_digit] || 0;
+        for (let barrier_value = 0; barrier_value <= 8; barrier_value++) {
+            const losing_count = counts.slice(0, barrier_value + 1).reduce((sum, count) => sum + count, 0);
             cards.push(
-                makeSignalCard('MATCHES', match_digit, `MATCH ${match_digit}`, total - match_count, total, 90),
-                makeSignalCard('DIFFERS', match_digit, `DIFFER ${match_digit}`, match_count, total, 10)
+                makeSignalCard(
+                    'OVER',
+                    barrier_value,
+                    `OVER ${barrier_value}`,
+                    losing_count,
+                    total,
+                    ((barrier_value + 1) / 10) * 100
+                )
+            );
+        }
+        for (let barrier_value = 1; barrier_value <= 9; barrier_value++) {
+            const losing_count = counts.slice(barrier_value).reduce((sum, count) => sum + count, 0);
+            cards.push(
+                makeSignalCard(
+                    'UNDER',
+                    barrier_value,
+                    `UNDER ${barrier_value}`,
+                    losing_count,
+                    total,
+                    ((10 - barrier_value) / 10) * 100
+                )
             );
         }
         return cards;
-    }, [focus, match_digit, scan.counts, scan.sample_size]);
+    }, [scan.counts, scan.sample_size]);
+
+    const matches_differs_cards = React.useMemo(() => {
+        const total = scan.sample_size;
+        return scan.counts.map((count, digit): TSignalCard => {
+            const frequency = total ? (count / total) * 100 : 0;
+            const left_neighbor = total ? (scan.counts[(digit + 9) % 10] / total) * 100 : 0;
+            const right_neighbor = total ? (scan.counts[(digit + 1) % 10] / total) * 100 : 0;
+            const matches_entry = total >= 100 && frequency >= 13 && (left_neighbor >= 11 || right_neighbor >= 11);
+            const differs_entry = total >= 100 && frequency <= 7.5;
+            const state = total < 100 ? 'neutral' : matches_entry || differs_entry ? 'buy' : 'neutral';
+            const type = matches_entry ? 'MATCHES' : 'DIFFERS';
+            const msg =
+                total < 100
+                    ? 'Collecting a full 100-tick sample'
+                    : matches_entry
+                      ? `Digit ${digit} is at ${frequency.toFixed(1)}%; a neighboring digit also exceeds 11.0%.`
+                      : differs_entry
+                        ? `Digit ${digit} is a cold spot at ${frequency.toFixed(1)}% of the sample.`
+                        : 'No Matches spike or Differs cold-spot threshold is active.';
+            return {
+                type,
+                barrier: digit,
+                label: `DIGIT ${digit}`,
+                state,
+                risk_pct: matches_entry ? 100 - frequency : frequency,
+                win_pct: matches_entry ? frequency : 100 - frequency,
+                win_metric_label: matches_entry ? 'Match frequency' : 'Differs frequency',
+                risk_metric_label: matches_entry ? 'Non-match frequency' : 'Match frequency',
+                msg,
+            };
+        });
+    }, [scan.counts, scan.sample_size]);
+
+    const even_odd_cards = React.useMemo(() => {
+        const total = scan.sample_size;
+        const even_count = scan.counts.filter((_, digit) => digit % 2 === 0).reduce((sum, count) => sum + count, 0);
+        const odd_count = total - even_count;
+        const even_frequency = total ? (even_count / total) * 100 : 0;
+        const odd_frequency = total ? (odd_count / total) * 100 : 0;
+        const makeParityCard = (type: 'EVEN' | 'ODD', target_frequency: number, opposite_frequency: number) => {
+            const entry = total >= 100 && opposite_frequency >= 55;
+            return {
+                type,
+                barrier: 0,
+                label: type,
+                state: (total < 100 ? 'neutral' : entry ? 'buy' : 'neutral') as TSignalCard['state'],
+                risk_pct: opposite_frequency,
+                win_pct: target_frequency,
+                win_metric_label: `${type} frequency`,
+                risk_metric_label: `${type === 'EVEN' ? 'ODD' : 'EVEN'} frequency`,
+                msg:
+                    total < 100
+                        ? 'Collecting a full 100-tick sample'
+                        : entry
+                          ? `${type === 'EVEN' ? 'Odds' : 'Evens'} are overrepresented at ${opposite_frequency.toFixed(1)}%; this rule signals ${type}.`
+                          : `${type} entry rule waits for the opposite parity to reach 55.0%.`,
+            } satisfies TSignalCard;
+        };
+        return [
+            makeParityCard('EVEN', even_frequency, odd_frequency),
+            makeParityCard('ODD', odd_frequency, even_frequency),
+        ];
+    }, [scan.counts, scan.sample_size]);
 
     React.useEffect(() => {
-        signal_cards.forEach(card => {
+        over_under_cards.forEach(card => {
             if ((card.type !== 'OVER' && card.type !== 'UNDER') || card.state !== 'danger') return;
             window.dispatchEvent(
                 new CustomEvent('marketRiskAlert', {
@@ -153,7 +312,7 @@ const Analyser = observer(() => {
                 })
             );
         });
-    }, [signal_cards, symbol]);
+    }, [over_under_cards, symbol]);
 
     const lean =
         focus === 'even_odd'
@@ -168,13 +327,15 @@ const Analyser = observer(() => {
                   : over_pct > under_pct
                     ? localize('Over {{barrier}} has appeared more in this sample', { barrier })
                     : localize('Under {{barrier}} has appeared more in this sample', { barrier })
-              : localize('Digit {{digit}} matched {{pct}}% of this sample', {
-                    digit: match_digit,
-                    pct: match_pct,
-                });
+              : localize('Matches and Differs are scanning all ten digits');
 
     const openTrade = () => {
         history.push(`${routes.index}?trade_type=${focus}&symbol=${symbol}`);
+    };
+
+    const openBotWithSignal = () => {
+        queueBotParameters({ symbol, mode: focus, digit: scan.hottest, barrier });
+        history.push(routes.bot);
     };
 
     const openStrategy = (strategy: TSavedStrategy) => {
@@ -246,23 +407,6 @@ const Analyser = observer(() => {
                                     </select>
                                 </label>
                             )}
-                            {focus === 'match_diff' && (
-                                <label>
-                                    <Text size='xxs' weight='bold'>
-                                        <Localize i18n_default_text='Digit' />
-                                    </Text>
-                                    <select
-                                        value={match_digit}
-                                        onChange={event => setMatchDigit(Number(event.target.value))}
-                                    >
-                                        {Array.from({ length: 10 }, (_, index) => (
-                                            <option key={index} value={index}>
-                                                {index}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </label>
-                            )}
                         </div>
 
                         {error && (
@@ -326,6 +470,12 @@ const Analyser = observer(() => {
                                     ))}
                                 </div>
 
+                                <DigitRadar
+                                    counts={scan.counts}
+                                    sample_size={scan.sample_size}
+                                    hottest={scan.hottest}
+                                />
+
                                 <Text as='p' size='xs' weight='bold'>
                                     {lean}
                                 </Text>
@@ -337,68 +487,62 @@ const Analyser = observer(() => {
                                     <Button secondary small onClick={openTrade}>
                                         <Localize i18n_default_text='Open this market on Trade' />
                                     </Button>
+                                    <Button primary small onClick={openBotWithSignal} disabled={scan.sample_size < 100}>
+                                        <Localize i18n_default_text='Apply signal in Bot Builder' />
+                                    </Button>
                                 </div>
                             </>
                         )}
                     </section>
 
-                    <section className='dt-analyser__panel dt-analyser__signals'>
-                        <div className='dt-analyser__signals-heading'>
-                            <div>
-                                <Text as='h2' size='xs' weight='bold'>
-                                    {focus === 'even_odd' ? (
-                                        <Localize i18n_default_text='Even / Odd sample monitor' />
-                                    ) : focus === 'match_diff' ? (
-                                        <Localize i18n_default_text='Matches / Differs sample monitor' />
-                                    ) : (
-                                        <Localize i18n_default_text='Over / Under sample monitor' />
-                                    )}
-                                </Text>
-                                <Text as='p' size='xxs' className='dt-analyser__note'>
-                                    {focus === 'even_odd' ? (
-                                        <Localize i18n_default_text='Observed Even and Odd loss frequencies compared with the 50% baseline.' />
-                                    ) : focus === 'match_diff' ? (
-                                        <Localize i18n_default_text='Observed Matches and Differs loss frequencies compared with their baselines.' />
-                                    ) : (
-                                        <Localize i18n_default_text='All 18 barriers evaluated against the current last-digit sample.' />
-                                    )}
-                                </Text>
-                            </div>
-                            <span className='dt-analyser__sample-count'>{scan.sample_size}/100 ticks</span>
-                        </div>
-                        <div className='dt-analyser__signal-grid'>
-                            {signal_cards.map(card => (
-                                <article
-                                    key={`${card.type}-${card.barrier}`}
-                                    className={`dt-analyser__signal-card dt-analyser__signal-card--${card.state}`}
-                                >
-                                    <div className='dt-analyser__signal-top'>
-                                        <Text as='h3' size='xs' weight='bold'>
-                                            {card.label}
-                                        </Text>
-                                        <span className='dt-analyser__signal-state'>
-                                            {card.state === 'buy'
-                                                ? 'BELOW BASELINE'
-                                                : card.state === 'danger'
-                                                  ? 'ABOVE BASELINE'
-                                                  : scan.sample_size < 100
-                                                    ? 'SCANNING'
-                                                    : 'NEAR BASELINE'}
-                                        </span>
-                                    </div>
-                                    <Text as='p' size='xxs' className='dt-analyser__signal-message'>
-                                        {card.msg}
+                    {focus === 'over_under' && (
+                        <section id='view-over-under' className='dt-analyser__panel dt-analyser__signals'>
+                            <div className='dt-analyser__signals-heading'>
+                                <div>
+                                    <Text as='h2' size='xs' weight='bold'>
+                                        Over / Under risk monitor
                                     </Text>
-                                    <div className='dt-analyser__signal-metrics'>
-                                        <span>Observed win frequency</span>
-                                        <strong>{card.win_pct.toFixed(1)}%</strong>
-                                        <span>Observed loss frequency</span>
-                                        <strong>{card.risk_pct.toFixed(1)}%</strong>
-                                    </div>
-                                </article>
-                            ))}
-                        </div>
-                    </section>
+                                    <Text as='p' size='xxs' className='dt-analyser__note'>
+                                        All 18 barriers evaluated against the current last-digit sample.
+                                    </Text>
+                                </div>
+                                <span className='dt-analyser__sample-count'>{scan.sample_size}/100 ticks</span>
+                            </div>
+                            <SignalCardGrid cards={over_under_cards} sample_size={scan.sample_size} />
+                        </section>
+                    )}
+                    {focus === 'match_diff' && (
+                        <section id='view-matches-differs' className='dt-analyser__panel dt-analyser__signals'>
+                            <div className='dt-analyser__signals-heading'>
+                                <div>
+                                    <Text as='h2' size='xs' weight='bold'>
+                                        Matches / Differs risk monitor
+                                    </Text>
+                                    <Text as='p' size='xxs' className='dt-analyser__note'>
+                                        Ten digits checked for high-frequency clusters and cold spots.
+                                    </Text>
+                                </div>
+                                <span className='dt-analyser__sample-count'>{scan.sample_size}/100 ticks</span>
+                            </div>
+                            <SignalCardGrid cards={matches_differs_cards} sample_size={scan.sample_size} />
+                        </section>
+                    )}
+                    {focus === 'even_odd' && (
+                        <section id='view-even-odd' className='dt-analyser__panel dt-analyser__signals'>
+                            <div className='dt-analyser__signals-heading'>
+                                <div>
+                                    <Text as='h2' size='xs' weight='bold'>
+                                        Even / Odd risk monitor
+                                    </Text>
+                                    <Text as='p' size='xxs' className='dt-analyser__note'>
+                                        Parity totals are compared with the 55.0% macro-balance trigger.
+                                    </Text>
+                                </div>
+                                <span className='dt-analyser__sample-count'>{scan.sample_size}/100 ticks</span>
+                            </div>
+                            <SignalCardGrid cards={even_odd_cards} sample_size={scan.sample_size} />
+                        </section>
+                    )}
                 </div>
 
                 <section className='dt-analyser__panel'>

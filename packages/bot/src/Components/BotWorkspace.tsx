@@ -3,7 +3,7 @@ import * as Blockly from 'blockly';
 import 'blockly/blocks';
 
 import { observer, useStore } from '@deriv/stores';
-import { consumePendingWorkspace } from '@deriv/shared';
+import { consumePendingBotParameters, consumePendingWorkspace } from '@deriv/shared';
 
 import { DEFAULT_WORKSPACE_XML } from '../block-config/default-workspace';
 import { stackStrategyBlocks } from '../block-config/stack-blocks';
@@ -24,6 +24,56 @@ const BotWorkspace = observer(({ onReady }: TBotWorkspaceProps) => {
     const { ui } = useStore();
     const { is_dark_mode_on } = ui;
     const bot = useBotStore();
+
+    const applyPendingParameters = (
+        workspace: Blockly.WorkspaceSvg,
+        parameters: ReturnType<typeof consumePendingBotParameters>
+    ) => {
+        if (!parameters) return;
+
+        const setNumberInput = (block: Blockly.Block | null, input_name: string, value: number) => {
+            const number_block = block?.getInputTargetBlock(input_name);
+            if (number_block?.getField('NUM')) number_block.setFieldValue(String(value), 'NUM');
+        };
+        const market = workspace.getBlocksByType('trade_definition_market', false)[0];
+        const trade_type = workspace.getBlocksByType('trade_definition_tradetype', false)[0];
+        const contract_type = workspace.getBlocksByType('trade_definition_contracttype', false)[0];
+        const trade_options = workspace.getBlocksByType('trade_definition_tradeoptions', false)[0];
+        const purchase = workspace.getBlocksByType('purchase', false)[0];
+
+        if (market) {
+            market.setFieldValue('synthetic_index', 'MARKET_LIST');
+            market.setFieldValue('random_index', 'SUBMARKET_LIST');
+            market.setFieldValue(parameters.symbol, 'SYMBOL_LIST');
+        }
+        if (trade_type) {
+            trade_type.setFieldValue('digits', 'TRADETYPECAT_LIST');
+            const selected_type =
+                parameters.mode === 'even_odd'
+                    ? 'evenodd'
+                    : parameters.mode === 'over_under'
+                      ? 'overunder'
+                      : 'matchesdiffers';
+            trade_type.setFieldValue(selected_type, 'TRADETYPE_LIST');
+        }
+        if (contract_type) contract_type.setFieldValue('BOTH', 'TYPE_LIST');
+
+        const purchase_type =
+            parameters.mode === 'even_odd'
+                ? parameters.digit % 2 === 0
+                    ? 'DIGITEVEN'
+                    : 'DIGITODD'
+                : parameters.mode === 'over_under'
+                  ? 'DIGITOVER'
+                  : 'DIGITMATCH';
+        purchase?.setFieldValue(purchase_type, 'PURCHASE_LIST');
+
+        if (trade_options) {
+            const value = parameters.mode === 'over_under' ? parameters.barrier : parameters.digit;
+            setNumberInput(trade_options, 'PREDICTION', value);
+            setNumberInput(trade_options, 'BARRIER', value);
+        }
+    };
 
     React.useEffect(() => {
         if (!container_ref.current) return undefined;
@@ -58,6 +108,7 @@ const BotWorkspace = observer(({ onReady }: TBotWorkspaceProps) => {
         });
 
         const pending = consumePendingWorkspace();
+        const pending_parameters = consumePendingBotParameters();
         const saved =
             pending.action === 'quick'
                 ? DEFAULT_WORKSPACE_XML
@@ -75,6 +126,7 @@ const BotWorkspace = observer(({ onReady }: TBotWorkspaceProps) => {
         };
         try {
             loadXml(saved);
+            applyPendingParameters(workspace, pending_parameters);
             bot.setRunError('');
         } catch (error) {
             bot.setRunError(error instanceof Error ? error.message : 'Could not load the saved strategy.');
