@@ -197,7 +197,9 @@ const registerTradeDefinition = () => {
                 .appendField('Duration:')
                 .appendField(
                     new Blockly.FieldDropdown(() => {
-                        const market = this.getSourceBlock()?.getRootBlock()?.getInputTargetBlock('TRADE_OPTIONS');
+                        // This callback is an arrow function, so `this` is the
+                        // custom block from `init`, not the dropdown field.
+                        const market = this.getRootBlock()?.getInputTargetBlock('TRADE_OPTIONS');
                         const trade_type = market?.getNextBlock();
                         const units =
                             trade_type?.getFieldValue('TRADETYPECAT_LIST') === 'runhighlow'

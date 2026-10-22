@@ -147,12 +147,10 @@ const DigitRadar = ({
     sample_size: number;
     hottest: number;
     entry_gate: TEntryGate | null;
-    market_name: string;
 }) => {
     const percentages = counts.map(count => (sample_size ? (count / sample_size) * 100 : 0));
     const target_digit = entry_gate?.digit ?? hottest;
     const maximum = percentages[target_digit] || 0;
-    const gate_passed = entry_gate?.passed === true;
     const point = (radius: number, digit: number) => {
         const angle = ((digit * 36 - 90) * Math.PI) / 180;
         return { x: 150 + radius * Math.cos(angle), y: 150 + radius * Math.sin(angle) };
@@ -185,7 +183,7 @@ const DigitRadar = ({
                         );
                     })}
                     <line
-                        className={`dt-analyser__radar-needle${gate_passed ? ' dt-analyser__radar-needle--signal' : ''}`}
+                        className={`dt-analyser__radar-needle${entry_gate?.passed ? ' dt-analyser__radar-needle--signal' : ''}`}
                         x1='150'
                         y1='150'
                         x2='150'
@@ -208,36 +206,13 @@ const DigitRadar = ({
                     );
                 })}
                 <div className='dt-analyser__radar-hud' aria-live='polite'>
-                    <span>{gate_passed ? 'GATE PASSED' : 'SCANNING'}</span>
+                    <span>{entry_gate?.passed ? 'GATE PASSED' : 'SCANNING'}</span>
                     <strong>
                         {target_digit} · {maximum.toFixed(1)}%
                     </strong>
                     <small>{sample_size}/100 recent ticks</small>
                 </div>
             </div>
-            <div
-                className={`dt-analyser__command${gate_passed ? ' dt-analyser__command--spike' : ''}`}
-                aria-live='polite'
-            >
-                <span>SAMPLE STATUS</span>
-                <strong>
-                    {sample_size < 100
-                        ? 'COLLECTING TICK SAMPLE'
-                        : gate_passed
-                          ? `4-CHECK SAMPLE GATE: REVIEW ${market_name} DIGIT ${target_digit}`
-                          : '🛑 STANDBY: WAIT FOR ALL 4 CHECKS'}
-                </strong>
-            </div>
-            {entry_gate && (
-                <div className='dt-analyser__gate-details'>
-                    <span>100-tick {entry_gate.long_pct.toFixed(1)}% (≥12.5%)</span>
-                    <span>25-tick {entry_gate.short_pct.toFixed(1)}% (must rise)</span>
-                    <span>Last 5: {entry_gate.recent_hits} hits (≥2)</span>
-                    <span>
-                        Neighbors {entry_gate.left_pct.toFixed(1)}% / {entry_gate.right_pct.toFixed(1)}% (≥11%)
-                    </span>
-                </div>
-            )}
         </div>
     );
 };
@@ -248,9 +223,19 @@ const Analyser = observer(() => {
     const [focus, setFocus] = React.useState<TTradeFocus>('even_odd');
     const [barrier, setBarrier] = React.useState(4);
     const [is_load_open, setIsLoadOpen] = React.useState(false);
+    const [is_analysis_open, setIsAnalysisOpen] = React.useState(false);
     const [strategies, setStrategies] = React.useState<TSavedStrategy[]>(getSavedStrategies());
     const [follow_scan, setFollowScan] = React.useState(true);
     const [predictedNextTickDigit, setPredictedNextTickDigit] = React.useState('');
+
+    React.useEffect(() => {
+        if (!is_analysis_open) return undefined;
+        const close_on_escape = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') setIsAnalysisOpen(false);
+        };
+        window.addEventListener('keydown', close_on_escape);
+        return () => window.removeEventListener('keydown', close_on_escape);
+    }, [is_analysis_open]);
     const scan_10 = useDigitScan('1HZ10V', barrier, 0);
     const scan_25 = useDigitScan('1HZ25V', barrier, 0);
     const scan_50 = useDigitScan('1HZ50V', barrier, 0);
@@ -487,6 +472,14 @@ const Analyser = observer(() => {
                                 Coldest <strong>{scan.coldest}</strong>
                             </span>
                         </div>
+                        <div className='dt-analyser__tools'>
+                            <button type='button' onClick={() => setIsAnalysisOpen(true)}>
+                                More analysis
+                            </button>
+                            <button type='button' onClick={() => setIsLoadOpen(true)}>
+                                Quick strategies{strategies.length ? ` · ${strategies.length}` : ''}
+                            </button>
+                        </div>
                     </div>
                     <section
                         className={`dt-analyser__signal-hero${predictedNextTickDigit ? ' dt-analyser__signal-hero--active' : ''}`}
@@ -563,57 +556,8 @@ const Analyser = observer(() => {
                                         sample_size={scan.sample_size}
                                         hottest={scan.hottest}
                                         entry_gate={selected_gate}
-                                        market_name={selected_market_name}
                                     />
                                 </div>
-                                <section className='dt-analyser__forecast' aria-live='polite'>
-                                    <div className='dt-analyser__forecast-heading'>
-                                        <div>
-                                            <h3>Experimental next-digit estimate</h3>
-                                            <p>Historical transitions only; not a dependable next-tick forecast.</p>
-                                        </div>
-                                        <span>{next_digit_forecast?.transitionSamples || 0} transitions</span>
-                                    </div>
-                                    {next_digit_forecast ? (
-                                        <>
-                                            <div className='dt-analyser__estimate-line'>
-                                                <span>Model top estimate</span>
-                                                <strong>{next_digit_forecast.digit}</strong>
-                                                <span>
-                                                    {possible_next_digits[0]
-                                                        ? `${(possible_next_digits[0].probability * 100).toFixed(1)}%`
-                                                        : '—'}
-                                                </span>
-                                            </div>
-                                            <div className='dt-analyser__forecast-digits'>
-                                                {possible_next_digits.map(({ digit, probability }) => (
-                                                    <span key={digit}>
-                                                        Digit {digit} <strong>{(probability * 100).toFixed(1)}%</strong>
-                                                    </span>
-                                                ))}
-                                            </div>
-                                            <div className='dt-analyser__forecast-score'>
-                                                <span>
-                                                    Walk-forward accuracy ({walk_forward.matches.observations}{' '}
-                                                    forecasts)
-                                                </span>
-                                                <strong>
-                                                    {(walk_forward.matches.modelAccuracy * 100).toFixed(1)}%
-                                                </strong>
-                                                <span>
-                                                    Common-digit baseline{' '}
-                                                    {(walk_forward.matches.baselineAccuracy * 100).toFixed(1)}% ·
-                                                    Uniform chance 10%
-                                                </span>
-                                            </div>
-                                        </>
-                                    ) : (
-                                        <p className='dt-analyser__note'>
-                                            Collecting ticks to evaluate transition estimates.
-                                        </p>
-                                    )}
-                                </section>
-                                <p className='dt-analyser__lean'>{lean}</p>
                             </>
                         )}
                     </section>
@@ -628,73 +572,145 @@ const Analyser = observer(() => {
                                           ? 'OVER / UNDER MONITOR'
                                           : 'EVEN / ODD MONITOR'}
                                 </h2>
-                                <p>All ten digits · sample frequencies, not payout odds</p>
+                                <p>
+                                    {focus === 'match_diff'
+                                        ? 'All ten digits · sample frequencies, not payout odds'
+                                        : focus === 'over_under'
+                                          ? 'Over/under barriers · sample frequencies, not payout odds'
+                                          : 'Even/odd outcomes · sample frequencies, not payout odds'}
+                                </p>
                             </div>
                             <span>{scan.sample_size}/100</span>
                         </div>
-                        <div className='dt-analyser__digit-matrix'>
-                            {scan.counts.map((count, digit) => {
-                                const frequency = pct(count, scan.sample_size);
-                                const digit_gate = getEntryGate(quotes, digit);
-                                const entry = digit_gate?.passed === true;
-                                return (
-                                    <article
-                                        key={digit}
-                                        className={`dt-analyser__matrix-card${entry ? ' dt-analyser__matrix-card--entry' : ''}`}
-                                    >
-                                        <div className='dt-analyser__matrix-card-head'>
-                                            <strong>DIGIT {digit}</strong>
-                                            <span className={entry ? 'dt-analyser__entry-badge' : ''}>
-                                                {entry ? 'ENTRY SIGNAL' : 'NO EDGE'}
-                                            </span>
-                                        </div>
-                                        <div>
-                                            <span>Differs frequency</span>
-                                            <strong>{(100 - frequency).toFixed(1)}%</strong>
-                                        </div>
-                                        <div>
-                                            <span>Matches frequency</span>
-                                            <strong>{frequency.toFixed(1)}%</strong>
-                                        </div>
-                                        {entry && <small>4 recent-sample gates passed</small>}
-                                    </article>
-                                );
-                            })}
-                        </div>
-                        {focus === 'over_under' && (
-                            <div className='dt-analyser__secondary-monitor'>
-                                <div className='dt-analyser__section-heading'>
-                                    <h3>OVER / UNDER BARRIERS</h3>
-                                    <span>18 evaluated</span>
-                                </div>
-                                <SignalCardGrid cards={over_under_cards} sample_size={scan.sample_size} />
+                        {focus === 'match_diff' ? (
+                            <div className='dt-analyser__digit-matrix'>
+                                {scan.counts.map((count, digit) => {
+                                    const frequency = pct(count, scan.sample_size);
+                                    const digit_gate = getEntryGate(quotes, digit);
+                                    const entry = digit_gate?.passed === true;
+                                    return (
+                                        <article
+                                            key={digit}
+                                            className={`dt-analyser__matrix-card${entry ? ' dt-analyser__matrix-card--entry' : ''}`}
+                                        >
+                                            <div className='dt-analyser__matrix-card-head'>
+                                                <strong>DIGIT {digit}</strong>
+                                                <span className={entry ? 'dt-analyser__entry-badge' : ''}>
+                                                    {entry ? 'ENTRY SIGNAL' : 'NO EDGE'}
+                                                </span>
+                                            </div>
+                                            <div>
+                                                <span>Differs frequency</span>
+                                                <strong>{(100 - frequency).toFixed(1)}%</strong>
+                                            </div>
+                                            <div>
+                                                <span>Matches frequency</span>
+                                                <strong>{frequency.toFixed(1)}%</strong>
+                                            </div>
+                                            {entry && <small>4 recent-sample gates passed</small>}
+                                        </article>
+                                    );
+                                })}
                             </div>
-                        )}
-                        {focus === 'even_odd' && (
+                        ) : (
                             <div className='dt-analyser__secondary-monitor'>
                                 <div className='dt-analyser__section-heading'>
-                                    <h3>PARITY SUMMARY</h3>
+                                    <h3>{focus === 'over_under' ? 'OVER / UNDER BARRIERS' : 'PARITY SUMMARY'}</h3>
+                                    {focus === 'over_under' && <span>18 evaluated</span>}
                                 </div>
-                                <SignalCardGrid cards={even_odd_cards} sample_size={scan.sample_size} />
+                                <SignalCardGrid
+                                    cards={focus === 'over_under' ? over_under_cards : even_odd_cards}
+                                    sample_size={scan.sample_size}
+                                />
                             </div>
                         )}
                     </section>
                 </div>
 
-                <div className='dt-analyser__strategy-drawer'>
-                    <button type='button' aria-expanded={is_load_open} onClick={() => setIsLoadOpen(true)}>
-                        <strong>Quick strategies</strong>
-                        <span>
-                            {strategies.length
-                                ? `${strategies.length} saved · Import or upload XML`
-                                : 'Import or upload XML'}
-                        </span>
-                    </button>
-                    <Button secondary small onClick={() => setIsLoadOpen(true)}>
-                        <Localize i18n_default_text='Import / Upload' />
-                    </Button>
-                </div>
             </main>
+
+            {is_analysis_open && (
+                <div className='dt-analyser__modal-backdrop' onClick={() => setIsAnalysisOpen(false)} role='presentation'>
+                    <section
+                        className='dt-analyser__analysis-modal'
+                        role='dialog'
+                        aria-modal='true'
+                        aria-labelledby='dt-analyser-analysis-title'
+                        onClick={event => event.stopPropagation()}
+                    >
+                        <header className='dt-analyser__analysis-header'>
+                            <div>
+                                <h2 id='dt-analyser-analysis-title'>More analysis</h2>
+                                <p>{selected_market_name} · {scan.sample_size}/100 recent ticks</p>
+                            </div>
+                            <button type='button' onClick={() => setIsAnalysisOpen(false)} aria-label='Close analysis'>
+                                ×
+                            </button>
+                        </header>
+                        <div className='dt-analyser__analysis-content'>
+                            <section className='dt-analyser__forecast' aria-live='polite'>
+                                <div className='dt-analyser__forecast-heading'>
+                                    <div>
+                                        <h3>Experimental next-digit estimate</h3>
+                                        <p>Historical transitions only; not a dependable next-tick forecast.</p>
+                                    </div>
+                                    <span>{next_digit_forecast?.transitionSamples || 0} transitions</span>
+                                </div>
+                                {next_digit_forecast ? (
+                                    <>
+                                        <div className='dt-analyser__estimate-line'>
+                                            <span>Model top estimate</span>
+                                            <strong>{next_digit_forecast.digit}</strong>
+                                            <span>
+                                                {possible_next_digits[0]
+                                                    ? `${(possible_next_digits[0].probability * 100).toFixed(1)}%`
+                                                    : '—'}
+                                            </span>
+                                        </div>
+                                        <div className='dt-analyser__forecast-digits'>
+                                            {possible_next_digits.map(({ digit, probability }) => (
+                                                <span key={digit}>
+                                                    Digit {digit} <strong>{(probability * 100).toFixed(1)}%</strong>
+                                                </span>
+                                            ))}
+                                        </div>
+                                        <div className='dt-analyser__forecast-score'>
+                                            <span>Walk-forward accuracy ({walk_forward.matches.observations} forecasts)</span>
+                                            <strong>{(walk_forward.matches.modelAccuracy * 100).toFixed(1)}%</strong>
+                                            <span>
+                                                Common-digit baseline {(walk_forward.matches.baselineAccuracy * 100).toFixed(1)}% · Uniform chance 10%
+                                            </span>
+                                        </div>
+                                    </>
+                                ) : (
+                                    <p className='dt-analyser__note'>Collecting ticks to evaluate transition estimates.</p>
+                                )}
+                            </section>
+                            <section className='dt-analyser__analysis-detail'>
+                                <h3>Sample and signal checks</h3>
+                                <p>{lean}</p>
+                                <strong>
+                                    {scan.sample_size < 100
+                                        ? 'Collecting a full 100-tick sample'
+                                        : selected_gate?.passed
+                                          ? `Four-check sample gate passed for digit ${selected_gate.digit}`
+                                          : 'Four-check sample gate not passed'}
+                                </strong>
+                                {selected_gate && (
+                                    <div className='dt-analyser__gate-details'>
+                                        <span>100-tick {selected_gate.long_pct.toFixed(1)}% (≥12.5%)</span>
+                                        <span>25-tick {selected_gate.short_pct.toFixed(1)}% (must rise)</span>
+                                        <span>Last 5: {selected_gate.recent_hits} hits (≥2)</span>
+                                        <span>
+                                            Neighbors {selected_gate.left_pct.toFixed(1)}% / {selected_gate.right_pct.toFixed(1)}% (≥11%)
+                                        </span>
+                                    </div>
+                                )}
+                            </section>
+                        </div>
+                    </section>
+                </div>
+            )}
 
             <LoadStrategyModal
                 is_open={is_load_open}
