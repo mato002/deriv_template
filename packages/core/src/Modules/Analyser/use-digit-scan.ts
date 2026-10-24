@@ -34,7 +34,7 @@ const emptyScan = (): TDigitScan => ({
     odd_streak: 0,
 });
 
-const useDigitScan = (symbol: string, barrier: number, match_digit: number) => {
+const useDigitScan = (symbol: string, barrier: number, match_digit: number, refresh_token = 0) => {
     const WS = useWS();
     const [quotes, setQuotes] = React.useState<string[]>([]);
     const [is_loading, setIsLoading] = React.useState(true);
@@ -108,7 +108,7 @@ const useDigitScan = (symbol: string, barrier: number, match_digit: number) => {
             is_mounted = false;
             unsubscribe?.();
         };
-    }, [WS, symbol]);
+    }, [WS, symbol, refresh_token]);
 
     const scan = React.useMemo(
         () => (quotes.length ? analyseDigits(quotes, barrier, match_digit) : emptyScan()),

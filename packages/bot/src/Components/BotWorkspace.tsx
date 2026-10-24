@@ -3,7 +3,7 @@ import * as Blockly from 'blockly';
 import 'blockly/blocks';
 
 import { observer, useStore } from '@deriv/stores';
-import { consumePendingBotParameters, consumePendingWorkspace } from '@deriv/shared';
+import { consumePendingBotParameters, consumePendingWorkspace, redirectToLogin } from '@deriv/shared';
 
 import { DEFAULT_WORKSPACE_XML } from '../block-config/default-workspace';
 import { stackStrategyBlocks } from '../block-config/stack-blocks';
@@ -21,7 +21,7 @@ type TBotWorkspaceProps = {
 const BotWorkspace = observer(({ onReady }: TBotWorkspaceProps) => {
     const container_ref = React.useRef<HTMLDivElement>(null);
     const workspace_ref = React.useRef<Blockly.WorkspaceSvg | null>(null);
-    const { ui } = useStore();
+    const { ui, client, common } = useStore();
     const { is_dark_mode_on } = ui;
     const bot = useBotStore();
 
@@ -64,7 +64,9 @@ const BotWorkspace = observer(({ onReady }: TBotWorkspaceProps) => {
                     ? 'DIGITEVEN'
                     : 'DIGITODD'
                 : parameters.mode === 'over_under'
-                  ? 'DIGITOVER'
+                  ? parameters.over_under_direction === 'under'
+                      ? 'DIGITUNDER'
+                      : 'DIGITOVER'
                   : 'DIGITMATCH';
         purchase?.setFieldValue(purchase_type, 'PURCHASE_LIST');
 
@@ -150,6 +152,20 @@ const BotWorkspace = observer(({ onReady }: TBotWorkspaceProps) => {
         onReady(workspace);
         bot.setWorkspace(workspace);
 
+        const auto_run_timeout = pending_parameters?.run_after_apply
+            ? window.setTimeout(() => {
+                  if (!client.is_logged_in) {
+                      redirectToLogin(common.current_language);
+                      return;
+                  }
+                  if (
+                      bot.run_mode === 'live' &&
+                      !window.confirm('Start LIVE trading? This can place real trades and lose money.')
+                  ) return;
+                  void bot.start();
+              }, 0)
+            : undefined;
+
         const resize = () => Blockly.svgResize(workspace);
         const resize_observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
         if (container_ref.current) resize_observer?.observe(container_ref.current);
@@ -157,6 +173,7 @@ const BotWorkspace = observer(({ onReady }: TBotWorkspaceProps) => {
         const resize_timeout = window.setTimeout(resize, 50);
 
         return () => {
+            if (auto_run_timeout) window.clearTimeout(auto_run_timeout);
             window.clearTimeout(resize_timeout);
             resize_observer?.disconnect();
             window.removeEventListener('resize', resize);

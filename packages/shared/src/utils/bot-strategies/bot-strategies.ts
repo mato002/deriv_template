@@ -16,6 +16,8 @@ export type TPendingBotParameters = {
     mode: 'even_odd' | 'over_under' | 'match_diff';
     digit: number;
     barrier: number;
+    over_under_direction?: 'over' | 'under';
+    run_after_apply?: boolean;
 };
 
 const BOT_PENDING_PARAMETERS_KEY = 'bot_pending_parameters';
@@ -44,7 +46,11 @@ export const consumePendingBotParameters = (): TPendingBotParameters | null => {
         ) {
             return null;
         }
-        return value as TPendingBotParameters;
+        return {
+            ...(value as TPendingBotParameters),
+            over_under_direction: value.over_under_direction === 'under' ? 'under' : 'over',
+            run_after_apply: value.run_after_apply === true,
+        };
     } catch {
         return null;
     }
