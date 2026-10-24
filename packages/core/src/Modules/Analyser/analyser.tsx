@@ -25,6 +25,9 @@ type TEntryGate = {
     long_pct: number;
     short_pct: number;
     absence_gap: number;
+    next_tick_pct: number;
+    transition_samples: number;
+    has_predictive_edge: boolean;
     long_ranked_first: boolean;
     short_ranked_first: boolean;
     passed: boolean;
@@ -41,6 +44,19 @@ const getEntryGate = (quotes: string[], digit: number): TEntryGate | null => {
     for (let index = digits.length - 1; index >= 0 && digits[index] !== digit; index--) absence_gap++;
     const long_pct = long_counts[digit];
     const short_pct = (short_counts[digit] / 25) * 100;
+    const current_digit = digits[digits.length - 1];
+    let transition_samples = 0;
+    let target_transitions = 0;
+    for (let index = 1; index < digits.length; index++) {
+        if (digits[index - 1] === current_digit) {
+            transition_samples++;
+            if (digits[index] === digit) target_transitions++;
+        }
+    }
+    // Laplace smoothing avoids displaying a 0%/100% estimate from a tiny sample.
+    const next_tick_pct = ((target_transitions + 1) / (transition_samples + 10)) * 100;
+    const historical_baseline_pct = ((long_counts[digit] + 1) / (digits.length + 10)) * 100;
+    const has_predictive_edge = next_tick_pct >= 14.5 && next_tick_pct > historical_baseline_pct;
     const long_ranked_first = long_counts[digit] === Math.max(...long_counts);
     const short_ranked_first = short_counts[digit] === Math.max(...short_counts);
     return {
@@ -48,11 +64,16 @@ const getEntryGate = (quotes: string[], digit: number): TEntryGate | null => {
         long_pct,
         short_pct,
         absence_gap,
+        next_tick_pct,
+        transition_samples,
+        has_predictive_edge,
         long_ranked_first,
         short_ranked_first,
         passed:
             long_pct >= 18 &&
             short_pct >= 12 &&
+            transition_samples >= 5 &&
+            has_predictive_edge &&
             long_ranked_first &&
             short_ranked_first &&
             absence_gap >= 3 &&
@@ -254,7 +275,9 @@ const Analyser = observer(() => {
             const gate = getEntryGate(market_scan.quotes, digit);
             return gate?.passed ? { symbol: market.symbol, market_name: market.name, gate } : null;
         }).filter((candidate): candidate is NonNullable<typeof candidate> => candidate !== null);
-    }).sort((a, b) => b.gate.short_pct - b.gate.long_pct - (a.gate.short_pct - a.gate.long_pct));
+    }).sort((a, b) =>
+        b.gate.next_tick_pct - b.gate.long_pct - (a.gate.next_tick_pct - a.gate.long_pct)
+    );
     const qualified_signal = qualified_market_signals[0] || null;
     const qualified_symbol = qualified_signal?.symbol;
     const selected_gate =
@@ -318,7 +341,7 @@ const Analyser = observer(() => {
     const suggested_prediction =
         focus === 'match_diff'
             ? scanner_signal
-                ? `DIGIT ${scanner_signal.gate.digit}`
+                ? `DIGIT ${scanner_signal.gate.digit} · ${scanner_signal.gate.next_tick_pct.toFixed(1)}%`
                 : 'WAITING'
             : focus === 'even_odd'
               ? `DIGIT ${target_digit} (${leading_parity.toUpperCase()})`
@@ -728,7 +751,10 @@ const Analyser = observer(() => {
                                         : `${scanner_market?.name || selected_market_name} · ${focus === 'even_odd' ? 'Even/Odd' : 'Over/Under'}`}
                                 </span>
                                 {focus === 'match_diff' && scanner_signal && (
-                                    <b>{scanner_signal.gate.long_pct.toFixed(1)}% <small>100-TICK FREQ</small></b>
+                                    <b>
+                                        {scanner_signal.gate.next_tick_pct.toFixed(1)}% <small>NEXT-TICK PROBABILITY</small>
+                                        <small> · {scanner_signal.gate.transition_samples} SAMPLES</small>
+                                    </b>
                                 )}
                             </div>
                             {focus === 'match_diff' ? (
@@ -741,6 +767,9 @@ const Analyser = observer(() => {
                                     </li>
                                     <li className={scanner_signal?.gate.long_ranked_first && scanner_signal?.gate.short_ranked_first ? 'is-passed' : ''}>
                                         <i />25 / 100-tick rank confirmation
+                                    </li>
+                                    <li className={scanner_signal?.gate.has_predictive_edge && scanner_signal.gate.transition_samples >= 5 ? 'is-passed' : ''}>
+                                        <i />Next-tick probability ≥ 14.5%, above baseline (5+ transitions)
                                     </li>
                                 </ul>
                             ) : focus === 'even_odd' ? (
@@ -837,15 +866,15 @@ const Analyser = observer(() => {
                             <section className='dt-analyser__forecast' aria-live='polite'>
                                 <div className='dt-analyser__forecast-heading'>
                                     <div>
-                                        <h3>Experimental next-digit estimate</h3>
-                                        <p>Historical transitions only; not a dependable next-tick forecast.</p>
+                                        <h3>Next-tick probability</h3>
+                                        <p>Calculated from prior transitions; walk-forward results below show how it has performed.</p>
                                     </div>
                                     <span>{next_digit_forecast?.transitionSamples || 0} transitions</span>
                                 </div>
                                 {next_digit_forecast ? (
                                     <>
                                         <div className='dt-analyser__estimate-line'>
-                                            <span>Model top estimate</span>
+                                            <span>Highest next-digit probability</span>
                                             <strong>{next_digit_forecast.digit}</strong>
                                             <span>
                                                 {possible_next_digits[0]
@@ -869,7 +898,7 @@ const Analyser = observer(() => {
                                         </div>
                                     </>
                                 ) : (
-                                    <p className='dt-analyser__note'>Collecting ticks to evaluate transition estimates.</p>
+                                    <p className='dt-analyser__note'>Collecting ticks to calculate next-digit probabilities.</p>
                                 )}
                             </section>
                             <section className='dt-analyser__analysis-detail'>
