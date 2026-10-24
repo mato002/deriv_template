@@ -6,6 +6,3 @@ runs:
   - name: Install npm packages
     run: npm ci --engine-strict=false
     shell: bash
-  - name: Bootstrap 
-    run: npm run bootstrap:ci
-    shell: bash

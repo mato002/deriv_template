@@ -822,7 +822,10 @@ export class BotEngine {
             });
         }
 
-        if (poc.is_sold || poc.status === 'sold' || poc.status === 'won' || poc.status === 'lost') {
+        // Some digit contracts (including Even/Odd) report expiry before the
+        // final status/is_sold fields are populated. Treat is_expired as the
+        // lifecycle completion signal so the bot can release the next trade.
+        if (poc.is_sold || poc.is_expired || poc.status === 'sold' || poc.status === 'won' || poc.status === 'lost') {
             const profit = Number(poc.profit || 0);
             const won = profit >= 0;
             this.last_contract_result = won ? 'win' : 'loss';
