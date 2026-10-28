@@ -113,6 +113,15 @@ export const TRADE_TYPES: Record<
             ],
         },
         {
+            text: 'Rise Equals/Fall Equals',
+            value: 'risefallequals',
+            contracts: [
+                { text: 'Both', value: 'BOTH' },
+                { text: 'Rise Equals', value: 'CALLE' },
+                { text: 'Fall Equals', value: 'PUTE' },
+            ],
+        },
+        {
             text: 'Higher/Lower',
             value: 'higherlower',
             contracts: [
@@ -217,6 +226,8 @@ export const CANDLE_INTERVALS = [
 export const PURCHASE_CHOICES = [
     { text: 'Rise', value: 'CALL' },
     { text: 'Fall', value: 'PUT' },
+    { text: 'Rise Equals', value: 'CALLE' },
+    { text: 'Fall Equals', value: 'PUTE' },
     { text: 'Only Ups', value: 'RUNHIGH' },
     { text: 'Only Downs', value: 'RUNLOW' },
     { text: 'Higher', value: 'CALL' },

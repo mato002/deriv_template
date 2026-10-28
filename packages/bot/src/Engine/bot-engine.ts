@@ -827,8 +827,14 @@ export class BotEngine {
             case 'CALL':
                 won = end > start;
                 break;
+            case 'CALLE':
+                won = end >= start;
+                break;
             case 'PUT':
                 won = end < start;
+                break;
+            case 'PUTE':
+                won = end <= start;
                 break;
             case 'DIGITMATCH':
                 won = end_digit === Number(options.barrier);

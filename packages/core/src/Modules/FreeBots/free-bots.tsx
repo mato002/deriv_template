@@ -1,15 +1,19 @@
 import React from 'react';
 import { useHistory } from 'react-router-dom';
 
-import { queueBotParameters, queueQuickStrategy, routes, TPendingBotParameters } from '@deriv/shared';
+import { queueBotParameters, queueQuickStrategy, queueWorkspaceXml, routes, TPendingBotParameters } from '@deriv/shared';
 import { Localize } from '@deriv-com/translations';
+
+import { MATECH_BOT_TEMPLATES } from './matech-bot-templates';
 
 type TFreeBot = {
     id: string;
     name: string;
     description: string;
-    parameters: TPendingBotParameters;
+    parameters?: TPendingBotParameters;
     tag: string;
+    xml?: string;
+    marketLabel?: string;
 };
 
 const free_bots: TFreeBot[] = [
@@ -69,6 +73,9 @@ const free_bots: TFreeBot[] = [
         tag: 'OVER / UNDER',
         parameters: { symbol: '1HZ100V', mode: 'over_under', digit: 8, barrier: 8, over_under_direction: 'under' },
     },
+    ...MATECH_BOT_TEMPLATES.map(bot => ({
+        ...bot,
+    })),
 ];
 
 const strategy_packs: TFreeBot[] = [
@@ -85,6 +92,12 @@ const FreeBots = () => {
     const filtered_items = items.filter(bot => `${bot.name} ${bot.tag} ${bot.description}`.toLowerCase().includes(query.toLowerCase()));
 
     const loadBot = (bot: TFreeBot) => {
+        if (bot.xml) {
+            queueWorkspaceXml(bot.xml);
+            history.push(routes.bot);
+            return;
+        }
+        if (!bot.parameters) return;
         queueQuickStrategy();
         queueBotParameters(bot.parameters);
         history.push(routes.bot);
@@ -123,7 +136,7 @@ const FreeBots = () => {
                                     <span className='free-bots-page__tag'>{bot.tag}</span>
                                     <h2>{bot.name}</h2>
                                     <p>{bot.description}</p>
-                                    <div className='free-bots-page__meta'><span>◈ Volatility 100 (1s)</span><span>Free</span></div>
+                                    <div className='free-bots-page__meta'><span>◈ {bot.marketLabel || 'Volatility 100 (1s)'}</span><span>Free</span></div>
                                     <button type='button' onClick={() => loadBot(bot)}><span><Localize i18n_default_text='Load bot' /></span><span aria-hidden='true'>↓</span></button>
                                 </article>
                             ))}
