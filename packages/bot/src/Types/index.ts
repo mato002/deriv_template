@@ -88,8 +88,10 @@ export type TMatchesExecutionConfig = {
     alternating: boolean;
     entry_enabled: boolean;
     entry_length: number;
-    entry_condition: 'all' | 'majority';
+    entry_condition: 'all_most' | 'all_least' | 'all_either';
     entry_digits: number[];
+    trade_mode: 'most' | 'least' | 'opposite_entry';
+    single_trade: boolean;
     take_profit: number;
     stop_loss: number;
 };

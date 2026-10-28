@@ -76,27 +76,34 @@ export const applyBotParametersToWorkspace = (
                   : 'DIGITOVER'
               : 'DIGITMATCH';
 
-    // Dropdown options depend on the category. Update all related fields together so
-    // the default Rise/Fall value can never leak into a digit strategy.
-    Blockly.Events.disable();
-    try {
-        if (market) {
-            market.setFieldValue('synthetic_index', 'MARKET_LIST');
-            market.setFieldValue('random_index', 'SUBMARKET_LIST');
-            market.setFieldValue(parameters.symbol, 'SYMBOL_LIST');
-        }
-        trade_type?.setFieldValue('digits', 'TRADETYPECAT_LIST');
-        trade_type?.setFieldValue(selected_type, 'TRADETYPE_LIST');
-        contract_type?.setFieldValue('BOTH', 'TYPE_LIST');
-        purchase?.setFieldValue(purchase_type, 'PURCHASE_LIST');
-        if (trade_options) {
-            const value = parameters.mode === 'over_under' ? parameters.barrier : parameters.digit;
-            setNumberInput(trade_options, 'PREDICTION', value);
-            setNumberInput(trade_options, 'BARRIER', value);
-            if (parameters.amount) setNumberInput(trade_options, 'AMOUNT', parameters.amount);
-        }
-    } finally {
-        Blockly.Events.enable();
+    // Let Blockly process the category change before setting its dependent
+    // trade-type dropdown. Suppressing Blockly events here leaves the default
+    // Rise/Fall option selected in some loaded workspaces.
+    if (market) {
+        market.setFieldValue('synthetic_index', 'MARKET_LIST');
+        market.setFieldValue('random_index', 'SUBMARKET_LIST');
+        market.setFieldValue(parameters.symbol, 'SYMBOL_LIST');
+    }
+    trade_type?.setFieldValue('digits', 'TRADETYPECAT_LIST');
+    trade_type?.setFieldValue(selected_type, 'TRADETYPE_LIST');
+    contract_type?.setFieldValue('BOTH', 'TYPE_LIST');
+    purchase?.setFieldValue(purchase_type, 'PURCHASE_LIST');
+    if (trade_options) {
+        const value = parameters.mode === 'over_under' ? parameters.barrier : parameters.digit;
+        setNumberInput(trade_options, 'PREDICTION', value);
+        setNumberInput(trade_options, 'BARRIER', value);
+        if (parameters.amount) setNumberInput(trade_options, 'AMOUNT', parameters.amount);
+    }
+
+    if (
+        !trade_type ||
+        trade_type.getFieldValue('TRADETYPECAT_LIST') !== 'digits' ||
+        trade_type.getFieldValue('TRADETYPE_LIST') !== selected_type
+    ) {
+        throw new Error('Could not apply the free bot trade type. Reload the bot and check the Trade Type block.');
+    }
+    if (!purchase || purchase.getFieldValue('PURCHASE_LIST') !== purchase_type) {
+        throw new Error('Could not apply the free bot purchase condition. Reload the bot and check Purchase conditions.');
     }
 };
 

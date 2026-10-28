@@ -6,7 +6,7 @@ import { lastDigitFromQuote, pct } from './digit-scan';
 import useDigitScan from './use-digit-scan';
 
 type TView = 'analysis' | 'digit' | 'dcircles' | 'ldp';
-type TTradeType = 'even_odd' | 'over_under' | 'match_diff' | 'rise_fall';
+type TTradeType = 'digit_frequency' | 'even_odd' | 'over_under' | 'match_diff' | 'rise_fall';
 
 const MARKETS = [
     { symbol: 'R_100', label: 'Volatility 100 Index', short: 'Vol. 100' },
@@ -165,6 +165,31 @@ const BasicAnalysisTool = ({
     error: string;
 }) => {
     const riseCount = quotes.slice(1).filter((quote, index) => Number(quote) >= Number(quotes[index])).length;
+    const recentQuotes = quotes.slice(-20);
+    const recentDigits = digits.slice(-20);
+    const recentOutcomes = tradeType === 'even_odd'
+        ? recentDigits.map(digit => ({ label: digit % 2 === 0 ? 'E' : 'O', className: digit % 2 === 0 ? 'is-even' : 'is-odd' }))
+        : tradeType === 'over_under'
+          ? recentDigits.map(digit => ({ label: digit > 4 ? 'O' : 'U', className: digit > 4 ? 'is-over' : 'is-under' }))
+          : tradeType === 'digit_frequency'
+            ? recentDigits.map(digit => ({ label: String(digit), className: `digit-color-${digit}` }))
+          : tradeType === 'match_diff'
+            ? recentDigits.map(digit => ({ label: digit === scan.latest ? 'M' : 'D', className: digit === scan.latest ? 'is-even' : 'is-odd' }))
+            : recentQuotes.slice(1).map((quote, index) => {
+                  const is_rise = Number(quote) >= Number(recentQuotes[index]);
+                  return { label: is_rise ? 'R' : 'F', className: is_rise ? 'is-even' : 'is-odd' };
+              });
+    const priceValues = recentQuotes.map(Number).filter(Number.isFinite);
+    const priceMin = priceValues.length ? Math.min(...priceValues) : 0;
+    const priceMax = priceValues.length ? Math.max(...priceValues) : 0;
+    const priceRange = priceMax - priceMin || 1;
+    const pricePoints = recentQuotes.map((quote, index) => {
+        const x = 2 + (index / Math.max(1, recentQuotes.length - 1)) * 96;
+        const y = 26 - ((Number(quote) - priceMin) / priceRange) * 22;
+        return { x, y };
+    });
+    const priceLine = pricePoints.map(point => `${point.x},${point.y}`).join(' ');
+    const latestPoint = pricePoints[pricePoints.length - 1];
     const result = tradeType === 'even_odd'
         ? { leftLabel: 'Even', left: scan.even, rightLabel: 'Odd', right: scan.odd }
         : tradeType === 'over_under'
@@ -177,21 +202,41 @@ const BasicAnalysisTool = ({
         <main className='analysis-tool-page__basic'>
             <section className='analysis-tool-page__basic-controls'>
                 <label><span>Synthetic Market</span><select value={symbol} onChange={event => onSymbolChange(event.target.value)}>{MARKETS.map(market => <option key={market.symbol} value={market.symbol}>{market.label.replace(' Index', '').replace(' (1s)', ' (1s)')}</option>)}</select></label>
-                <label><span>Trade Type</span><select value={tradeType} onChange={event => onTradeTypeChange(event.target.value as TTradeType)}><option value='even_odd'>Even/Odd</option><option value='over_under'>Over/Under</option><option value='match_diff'>Matches/Differs</option><option value='rise_fall'>Rise/Fall</option></select></label>
+                <label><span>Trade Type</span><select value={tradeType} onChange={event => onTradeTypeChange(event.target.value as TTradeType)}><option value='digit_frequency'>Digit Frequency</option><option value='even_odd'>Even/Odd</option><option value='over_under'>Over/Under</option><option value='match_diff'>Matches/Differs</option><option value='rise_fall'>Rise/Fall</option></select></label>
                 <label><span>Number of Ticks to Analyze</span><input type='number' min={20} max={1000} step={10} value={sampleSize} onChange={event => onSampleSizeChange(Math.min(1000, Math.max(20, Number(event.target.value) || 20)))} /></label>
             </section>
             <div className='analysis-tool-page__basic-price' aria-live='polite'>{price}</div>
+            <section className='analysis-tool-page__basic-ticker' aria-label='Live price movement'>
+                <svg viewBox='0 0 100 30' preserveAspectRatio='none' role='img' aria-label='Recent price movement with latest tick marker'>
+                    <polyline points={priceLine} />
+                    {latestPoint && <circle className='is-live' cx={latestPoint.x} cy={latestPoint.y} r='1.5' />}
+                </svg>
+                <span>LIVE · latest tick</span>
+            </section>
             <section className='analysis-tool-page__basic-digits' aria-label='Last digit distribution'>
-                {scan.counts.map((count, digit) => <div key={digit} className={digit === scan.latest ? 'is-latest' : ''} style={{ '--digit-progress': `${pct(count, scan.sample_size)}%` } as React.CSSProperties}><b>{digit}</b><span>{pct(count, scan.sample_size)}%</span></div>)}
+                {scan.counts.map((count, digit) => <div key={digit} className={digit === scan.latest ? 'is-latest' : ''} style={{ '--digit-progress': `${pct(count, scan.sample_size)}%` } as React.CSSProperties}><b>{digit}</b><span>{pct(count, scan.sample_size)}%</span>{digit === scan.latest && <i aria-label='Latest digit' />}</div>)}
             </section>
             <section className='analysis-tool-page__basic-history' aria-label='Recent outcomes'>
-                {digits.slice(-20).map((digit, index) => <span key={`${index}-${digit}`} className={tradeType === 'even_odd' ? (digit % 2 === 0 ? 'is-even' : 'is-odd') : ''}>{tradeType === 'even_odd' ? (digit % 2 === 0 ? 'E' : 'O') : digit}</span>)}
+                {recentOutcomes.map((outcome, index) => <span key={`${index}-${outcome.label}`} className={`${outcome.className}${index === recentOutcomes.length - 1 ? ' is-current' : ''}`} title={`Recent ${tradeType.replace('_', ' ')} outcome: ${outcome.label}`}>{outcome.label}</span>)}
             </section>
-            <section className='analysis-tool-page__basic-chart' aria-label={`${result.leftLabel} and ${result.rightLabel} frequency`}>
-                {[{ label: result.leftLabel, count: result.left, color: 'is-first' }, { label: result.rightLabel, count: result.right, color: 'is-second' }].map(item => (
-                    <div className='analysis-tool-page__basic-row' key={item.label}><span>{item.label}</span><div><b className={item.color} style={{ width: `${pct(item.count, total)}%` }}>{pct(item.count, total)}%</b></div></div>
-                ))}
-            </section>
+            {tradeType === 'digit_frequency' ? (
+                <section className='analysis-tool-page__frequency-chart' aria-label='Digit frequency for the selected tick sample'>
+                    {scan.counts.map((count, digit) => (
+                        <div key={digit} className={`${digit === scan.hottest ? 'is-hottest' : digit === scan.coldest ? 'is-coldest' : ''} digit-color-${digit}`}>
+                            <b style={{ height: `${scan.sample_size ? Math.max(4, (count / Math.max(...scan.counts, 1)) * 100) : 4}%` }}>
+                                {pct(count, scan.sample_size)}%
+                            </b>
+                            <span>{digit}</span>
+                        </div>
+                    ))}
+                </section>
+            ) : (
+                <section className='analysis-tool-page__basic-chart' aria-label={`${result.leftLabel} and ${result.rightLabel} frequency`}>
+                    {[{ label: result.leftLabel, count: result.left, color: 'is-first' }, { label: result.rightLabel, count: result.right, color: 'is-second' }].map(item => (
+                        <div className='analysis-tool-page__basic-row' key={item.label}><span>{item.label}</span><div><b className={item.color} style={{ width: `${Math.min(100, pct(item.count, total) * 1.15)}%` }}>{pct(item.count, total)}%</b></div>
+                    ))}
+                </section>
+            )}
             <p className='analysis-tool-page__footnote'>{error || `Live analysis based on the latest ${scan.sample_size || sampleSize} ticks. Frequencies describe the sample and do not predict future ticks.`}</p>
             {isLoading && <div className='analysis-tool-page__loading' role='status'><Localize i18n_default_text='Loading live tick data…' /></div>}
         </main>

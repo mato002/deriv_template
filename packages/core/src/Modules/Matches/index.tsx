@@ -14,10 +14,17 @@ const MARKETS = [
     { symbol: 'R_50', name: 'Volatility 50 Index' },
     { symbol: 'R_75', name: 'Volatility 75 Index' },
     { symbol: '1HZ10V', name: 'Volatility 10 (1s)' },
+    { symbol: '1HZ15V', name: 'Volatility 15 (1s)' },
     { symbol: '1HZ25V', name: 'Volatility 25 (1s)' },
+    { symbol: '1HZ30V', name: 'Volatility 30 (1s)' },
     { symbol: '1HZ50V', name: 'Volatility 50 (1s)' },
     { symbol: '1HZ75V', name: 'Volatility 75 (1s)' },
+    { symbol: '1HZ90V', name: 'Volatility 90 (1s)' },
     { symbol: '1HZ100V', name: 'Volatility 100 (1s)' },
+    { symbol: '1HZ150V', name: 'Volatility 150 (1s)' },
+    { symbol: '1HZ200V', name: 'Volatility 200 (1s)' },
+    { symbol: '1HZ250V', name: 'Volatility 250 (1s)' },
+    { symbol: '1HZ300V', name: 'Volatility 300 (1s)' },
 ];
 
 const SAMPLE_SIZES: TSampleSize[] = [100, 500, 1000, 5000];
@@ -38,11 +45,11 @@ const MatchesView = ({
 }) => {
     const history = useHistory();
     const { scan, quotes, quote_precision, is_loading, error, connection_status } = useAIDigitScan(symbol, sampleSize);
-    const [trade_side, setTradeSide] = React.useState<'most' | 'least'>('most');
+    const [trade_mode, setTradeMode] = React.useState<'most' | 'least' | 'opposite_entry'>('most');
     const [alternating, setAlternating] = React.useState(false);
     const [entry_enabled, setEntryEnabled] = React.useState(true);
     const [entry_length, setEntryLength] = React.useState(5);
-    const [entry_condition, setEntryCondition] = React.useState<'all' | 'majority'>('all');
+    const [entry_condition, setEntryCondition] = React.useState<'all_most' | 'all_least' | 'all_either'>('all_most');
     const [use_default_stake, setUseDefaultStake] = React.useState(true);
     const [default_stake, setDefaultStake] = React.useState(0.5);
     const [take_profit, setTakeProfit] = React.useState(5);
@@ -50,42 +57,78 @@ const MatchesView = ({
     const [selected_digits, setSelectedDigits] = React.useState<number[]>([]);
     const [digit_stakes, setDigitStakes] = React.useState<TDigitStake>({});
     const [launch_message, setLaunchMessage] = React.useState('');
+    const has_initialized_digit_selection = React.useRef(false);
 
     const counts = Array.isArray(scan.counts) ? scan.counts : Array.from({ length: 10 }, () => 0);
     const ranked = counts.map((count, digit) => ({ count, digit })).sort((a, b) => b.count - a.count || a.digit - b.digit);
     const most_ranked = [...ranked].slice(0, 5).map(item => item.digit);
     const least_ranked = ranked.slice(-5).map(item => item.digit);
-    const rankedDigits = [...ranked].sort((a, b) => trade_side === 'most' ? b.count - a.count || a.digit - b.digit : a.count - b.count || a.digit - b.digit);
     const maxPercent = Math.max(...ranked.map(({ count }) => scan.sample_size ? count / scan.sample_size * 100 : 0), 1);
-    const recommended = rankedDigits.slice(0, 5).map(item => item.digit);
     const digits = quotes.map(quote => {
         const text = Number(quote).toFixed(quote_precision ?? 2).replace('.', '');
         return Number(text.slice(-1));
     });
     const recent_entry = digits.slice(-entry_length);
-    const matching_count = recent_entry.filter(digit => recommended.includes(digit)).length;
-    const entry_passed = !entry_enabled || (recent_entry.length === entry_length && (entry_condition === 'all' ? matching_count === entry_length : matching_count > entry_length / 2));
+    const enough_entry_ticks = recent_entry.length === entry_length;
+    const entry_most_passed = enough_entry_ticks && recent_entry.every(digit => most_ranked.includes(digit));
+    const entry_least_passed = enough_entry_ticks && recent_entry.every(digit => least_ranked.includes(digit));
+    const entry_passed = !entry_enabled || (entry_condition === 'all_most' ? entry_most_passed : entry_condition === 'all_least' ? entry_least_passed : entry_most_passed || entry_least_passed);
+    const entry_trigger_side = entry_most_passed ? 'most' : entry_least_passed ? 'least' : null;
+    const recommended = trade_mode === 'opposite_entry'
+        ? entry_trigger_side === 'most' ? least_ranked : entry_trigger_side === 'least' ? most_ranked : entry_condition === 'all_most' ? least_ranked : most_ranked
+        : trade_mode === 'least' ? least_ranked : most_ranked;
     const active_digits = selected_digits.length;
     const total_stake = selected_digits.reduce((sum, digit) => sum + (use_default_stake ? default_stake : digit_stakes[digit] || 0), 0);
     const most_selected = selected_digits.filter(digit => most_ranked.includes(digit));
     const least_selected = selected_digits.filter(digit => least_ranked.includes(digit));
     const alternating_ready = !alternating || (most_selected.length > 0 && least_selected.length > 0);
+    const trade_pool_ready = alternating
+        ? alternating_ready
+        : trade_mode === 'most'
+          ? most_selected.length > 0
+          : trade_mode === 'least'
+            ? least_selected.length > 0
+            : entry_condition === 'all_most'
+              ? least_selected.length > 0
+              : entry_condition === 'all_least'
+                ? most_selected.length > 0
+                : most_selected.length > 0 && least_selected.length > 0;
+
+    React.useEffect(() => {
+        if (scan.sample_size > 0 && !has_initialized_digit_selection.current) {
+            has_initialized_digit_selection.current = true;
+            setSelectedDigits(most_ranked);
+        }
+    }, [scan.sample_size, most_ranked]);
+
+    const get_digits_for_trade = (
+        mode: typeof trade_mode,
+        condition: typeof entry_condition,
+        use_alternating: boolean
+    ) => {
+        if (use_alternating || (mode === 'opposite_entry' && condition === 'all_either')) {
+            return [...most_ranked, ...least_ranked].sort((a, b) => a - b);
+        }
+        if (mode === 'least' || (mode === 'opposite_entry' && condition === 'all_most')) return least_ranked;
+        return most_ranked;
+    };
 
     const toggle_digit = (digit: number) => setSelectedDigits(current => current.includes(digit) ? current.filter(item => item !== digit) : [...current, digit].sort());
     const choose_side = (side: 'most' | 'least') => {
-        setTradeSide(side);
+        setTradeMode(side);
+        setSelectedDigits(get_digits_for_trade(side, entry_condition, alternating));
     };
-    const configure_bot = () => {
+    const configure_bot = (single_trade = false) => {
         if (!selected_digits.length) {
             setLaunchMessage('Select at least one digit to configure a bot.');
             return;
         }
-        if (!alternating_ready) {
-            setLaunchMessage('Alternating mode needs at least one selected digit from both the most and least groups.');
+        if (!trade_pool_ready) {
+            setLaunchMessage(alternating || entry_condition === 'all_either'
+                ? 'Select at least one digit from both the most and least groups for this mode.'
+                : `Select at least one digit from the ${trade_mode === 'opposite_entry' ? (entry_condition === 'all_most' ? 'least' : 'most') : trade_mode} appearing group.`);
             return;
         }
-        const most_pool = alternating ? most_selected : most_ranked;
-        const least_pool = alternating ? least_selected : least_ranked;
         const first_digit = selected_digits[0];
         const stakes: TDigitStake = {};
         Array.from({ length: 10 }, (_, digit) => {
@@ -100,14 +143,16 @@ const MatchesView = ({
             run_after_apply: true,
             matches: {
                 digits: selected_digits,
-                most_digits: most_pool,
-                least_digits: least_pool,
+                most_digits: most_ranked,
+                least_digits: least_ranked,
                 digit_stakes: stakes,
                 alternating,
                 entry_enabled,
                 entry_length,
                 entry_condition,
-                entry_digits: recommended,
+                entry_digits: entry_condition === 'all_least' ? least_ranked : most_ranked,
+                trade_mode,
+                single_trade,
                 take_profit,
                 stop_loss,
             },
@@ -121,40 +166,45 @@ const MatchesView = ({
             <section className='matches-page__controls' aria-label='Matches controls'>
                 <label><span>Market</span><select value={symbol} onChange={event => onMarketChange(event.target.value)} aria-label='Market'>{MARKETS.map(market => <option key={market.symbol} value={market.symbol}>{market.name}</option>)}</select></label>
                 <button className='matches-page__refresh' type='button' onClick={onRefresh} aria-label='Refresh ticks'>↻</button>
-                <span className='matches-page__status' role='status'>{is_loading ? 'Loading…' : error || (connection_status === 'connected' ? 'Live' : 'Disconnected')}</span>
                 <label><span>Ticks</span><select value={sampleSize} onChange={event => onSampleSizeChange(Number(event.target.value) as TSampleSize)} aria-label='Tick sample size'>{SAMPLE_SIZES.map(size => <option key={size} value={size}>{size}</option>)}</select></label>
+                <output className='matches-page__latest-digit' aria-label='Latest last digit' title='Latest last digit'>{scan.sample_size ? scan.latest : '—'}</output>
+                <span className='matches-page__status' role='status'>{is_loading ? 'Loading…' : error || (connection_status === 'connected' ? 'Live' : 'Disconnected')}</span>
             </section>
 
             <section className='matches-page__chart' aria-label='Last digit frequency'>
                 {ranked.map(({ digit, count }, index) => {
                     const percent = scan.sample_size ? count / scan.sample_size * 100 : 0;
-                    return <div className={`matches-page__bar ${index < 5 ? 'matches-page__bar--common' : 'matches-page__bar--rare'}`} key={digit}><span className='matches-page__percent'>{percent.toFixed(2)}%</span><div style={{ height: `${Math.max(percent / maxPercent * 100, 8)}%` }}><b>{digit}</b><small>{count}</small></div></div>;
+                    const bar_height = Math.max(percent / maxPercent * 100, 8);
+                    return <div className={`matches-page__bar ${index < 5 ? 'matches-page__bar--common' : 'matches-page__bar--rare'}`} key={digit} style={{ '--bar-height': `${bar_height}%` } as React.CSSProperties}><span className='matches-page__percent'>{percent.toFixed(2)}%</span><div style={{ height: `${bar_height}%` }}><b>{digit}</b><small>{count}</small></div></div>;
                 })}
                 {is_loading && <div className='matches-page__loading'>Loading tick data…</div>}
             </section>
             <section className='matches-page__recent-ticks' aria-label='Recent last digits'>{digits.slice(-20).map((digit, index) => <span key={`${index}-${digit}`} className={digit % 2 ? 'is-odd' : 'is-even'}>{digit}</span>)}</section>
-            <section className='matches-page__legend'><button type='button' aria-pressed={trade_side === 'most'} onClick={() => choose_side('most')}>Match most appearing digits</button><button type='button' aria-pressed={trade_side === 'least'} onClick={() => choose_side('least')}>Match least appearing digits</button></section>
+            <section className='matches-page__legend'><button type='button' aria-pressed={trade_mode === 'most'} onClick={() => choose_side('most')}>Match most appearing digits</button><button type='button' aria-pressed={trade_mode === 'least'} onClick={() => choose_side('least')}>Match least appearing digits</button></section>
 
             <section className='matches-page__builder' aria-labelledby='matches-builder-title'>
                 <h2 id='matches-builder-title'>Predictions ({active_digits}/10 Active)</h2>
                 <div className='matches-page__setting-row'><label className='matches-page__switch'><input type='checkbox' checked={use_default_stake} onChange={event => setUseDefaultStake(event.target.checked)} />Use Default Stake</label><label>Default Stake<input type='number' min='0.35' step='0.01' value={default_stake} onChange={event => setDefaultStake(Math.max(0.35, Number(event.target.value) || 0.35))} /></label></div>
                 <div className='matches-page__setting-row matches-page__setting-row--split'>
-                    <label className='matches-page__switch'><input type='checkbox' checked={alternating} onChange={event => setAlternating(event.target.checked)} />Alternating Mode <small>(Most ↔ Least)</small></label>
+                    <label className='matches-page__switch'><input type='checkbox' checked={alternating} onChange={event => { const enabled = event.target.checked; setAlternating(enabled); setSelectedDigits(get_digits_for_trade(trade_mode, entry_condition, enabled)); }} />Alternating Mode <small>(Most ↔ Least)</small></label>
                     <label className='matches-page__switch'><input type='checkbox' checked={entry_enabled} onChange={event => setEntryEnabled(event.target.checked)} />Enable Entry Point <small>(Wait for condition before trading)</small></label>
                 </div>
                 {alternating && !alternating_ready && <p className='matches-page__feedback'>Select at least one digit from each group: most appearing and least appearing.</p>}
                 <fieldset className='matches-page__entry'>
                     <legend>Entry Point Configuration</legend>
                     <label>Last N Digits<input type='number' min='1' max='50' value={entry_length} onChange={event => setEntryLength(Math.min(50, Math.max(1, Number(event.target.value) || 1)))} /></label>
-                    <label>Condition<select value={entry_condition} onChange={event => setEntryCondition(event.target.value as 'all' | 'majority')}><option value='all'>All {trade_side === 'most' ? 'Most' : 'Least'} Appearing</option><option value='majority'>Majority {trade_side === 'most' ? 'Most' : 'Least'} Appearing</option></select></label>
-                    <label>What to Trade<select value={trade_side} onChange={event => choose_side(event.target.value as 'most' | 'least')}><option value='most'>Most Appearing</option><option value='least'>Least Appearing</option></select></label>
+                    <label>Condition<select value={entry_condition} onChange={event => { const condition = event.target.value as typeof entry_condition; setEntryCondition(condition); setSelectedDigits(get_digits_for_trade(trade_mode, condition, alternating)); }}><option value='all_most'>All Most Appearing</option><option value='all_least'>All Least Appearing</option><option value='all_either'>All Most OR All Least (Trade Opposite)</option></select></label>
+                    <label>What to Trade<select value={trade_mode} onChange={event => { const mode = event.target.value as typeof trade_mode; setTradeMode(mode); setSelectedDigits(get_digits_for_trade(mode, entry_condition, alternating)); }}><option value='most'>Most Appearing</option><option value='least'>Least Appearing</option><option value='opposite_entry'>Opposite of Entry Condition</option></select></label>
                     <div className={`matches-page__entry-status ${entry_passed ? 'is-ready' : 'is-waiting'}`}><strong>Last {entry_length} digits:</strong> {recent_entry.join(', ') || 'Waiting for tick data'} · {entry_passed ? 'Entry condition met' : 'Entry condition not met — waiting'}</div>
                 </fieldset>
                 <div className='matches-page__limits'><label>Take Profit<input type='number' min='0' step='0.01' value={take_profit} onChange={event => setTakeProfit(Math.max(0, Number(event.target.value)))} /></label><label>Stop Loss<input type='number' min='0' step='0.01' value={stop_loss} onChange={event => setStopLoss(Math.max(0, Number(event.target.value)))} /></label></div>
                 <div className='matches-page__digit-grid' aria-label='Digit prediction stakes'>{Array.from({ length: 10 }, (_, digit) => <div className={selected_digits.includes(digit) ? 'is-selected' : ''} key={digit}><label><input type='checkbox' checked={selected_digits.includes(digit)} onChange={() => toggle_digit(digit)} aria-label={`Trade digit ${digit}`} /><strong>{digit}</strong><small>{scan.sample_size ? (counts[digit] / scan.sample_size * 100).toFixed(1) : '0.0'}%</small></label><input type='number' min='0.35' step='0.01' value={use_default_stake ? default_stake : digit_stakes[digit] ?? default_stake} disabled={use_default_stake} onChange={event => setDigitStakes(current => ({ ...current, [digit]: Math.max(0.35, Number(event.target.value) || 0.35) }))} aria-label={`Stake for digit ${digit}`} /></div>)}</div>
                 <div className='matches-page__total-stake'>Total stake: <strong>{total_stake.toFixed(2)} {scan.sample_size ? '' : ''}</strong></div>
                 {launch_message && <p className='matches-page__feedback' role='status'>{launch_message}</p>}
-                <button className='matches-page__launch' type='button' disabled={!selected_digits.length || is_loading || !scan.sample_size || !alternating_ready} onClick={configure_bot}>Start Auto Trading</button>
+                <div className='matches-page__actions'>
+                    <button className='matches-page__launch matches-page__launch--once' type='button' disabled={!selected_digits.length || is_loading || !scan.sample_size || !trade_pool_ready} onClick={() => configure_bot(true)}>Trade Once</button>
+                    <button className='matches-page__launch matches-page__launch--auto' type='button' disabled={!selected_digits.length || is_loading || !scan.sample_size || !trade_pool_ready} onClick={() => configure_bot(false)}>Start Auto Trading</button>
+                </div>
                 <p className='matches-page__handoff-note'>Opens Bot Builder and starts with the selected digits, entry rule, alternating mode, stake plan, and run profit/loss limits. Live mode requires confirmation before trading.</p>
             </section>
             <p className='matches-page__note'>Frequency is descriptive, not predictive. Trading involves risk. Auto trading can place trades and lose money.</p>

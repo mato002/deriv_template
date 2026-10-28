@@ -19,8 +19,10 @@ export type TPendingMatchesConfig = {
     alternating: boolean;
     entry_enabled: boolean;
     entry_length: number;
-    entry_condition: 'all' | 'majority';
+    entry_condition: 'all_most' | 'all_least' | 'all_either';
     entry_digits: number[];
+    trade_mode: 'most' | 'least' | 'opposite_entry';
+    single_trade: boolean;
     take_profit: number;
     stop_loss: number;
 };
@@ -87,8 +89,14 @@ export const consumePendingBotParameters = (): TPendingBotParameters | null => {
                   alternating: raw_matches.alternating === true,
                   entry_enabled: raw_matches.entry_enabled === true,
                   entry_length: Math.min(50, Math.max(1, Math.floor(Number(raw_matches.entry_length) || 1))),
-                  entry_condition: raw_matches.entry_condition === 'majority' ? 'majority' as const : 'all' as const,
+                  entry_condition: ['all_most', 'all_least', 'all_either'].includes(String(raw_matches.entry_condition))
+                      ? raw_matches.entry_condition as TPendingMatchesConfig['entry_condition']
+                      : 'all_most' as const,
                   entry_digits: valid_digits(raw_matches.entry_digits),
+                  trade_mode: ['most', 'least', 'opposite_entry'].includes(String(raw_matches.trade_mode))
+                      ? raw_matches.trade_mode as TPendingMatchesConfig['trade_mode']
+                      : 'most' as const,
+                  single_trade: raw_matches.single_trade === true,
                   take_profit: Math.max(0, Number(raw_matches.take_profit) || 0),
                   stop_loss: Math.max(0, Number(raw_matches.stop_loss) || 0),
               }
