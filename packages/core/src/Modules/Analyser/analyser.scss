@@ -84,6 +84,17 @@
     &__basic-row b { display: flex; min-width: 8rem; height: 100%; align-items: center; justify-content: center; border-radius: 0 0.5rem 0.5rem 0; color: #071b18; font-size: 1.3rem; }
     &__basic-row b.is-first { background: var(--color-interactive-primary, #12b886); }
     &__basic-row b.is-second { background: #ef4444; }
+    &__probability-guide { overflow: hidden; border: 1px solid var(--analysis-border); border-radius: 0.8rem; background: var(--analysis-surface); color: var(--analysis-ink); }
+    &__probability-guide > h2 { margin: 0; padding: 1.2rem; border-bottom: 1px solid var(--analysis-border); color: var(--analysis-ink); font-size: 1.8rem; }
+    &__probability-tables { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; padding: 1.2rem; }
+    &__probability-tables h3, &__signal-guide h3 { margin: 0 0 0.8rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--analysis-border); color: var(--analysis-muted); font-size: 1.5rem; }
+    &__probability-guide table { width: 100%; border-collapse: collapse; text-align: center; }
+    &__probability-guide th, &__probability-guide td { padding: 1rem 0.6rem; border: 1px solid var(--analysis-border); }
+    &__probability-guide thead th, &__probability-tables th { background: var(--color-text-secondary, #6c757d); color: #fff; font-weight: 700; }
+    &__probability-tables td { background: var(--analysis-surface); font-size: 1.4rem; }
+    &__signal-guide { padding: 0 1.2rem 1.2rem; }
+    &__signal-guide tbody tr:nth-child(even) { background: var(--analysis-section); }
+    &__probability-guide > p { margin: 0; padding: 1rem 1.2rem; background: color-mix(in srgb, var(--color-interactive-primary, #00bfa5) 16%, var(--analysis-surface)); color: var(--analysis-ink); }
     &__markets { display: flex; gap: 0.5rem; overflow-x: auto; padding: 0.4rem; background: var(--analysis-section); border-radius: 0.8rem; }
     &__markets button { flex: 1 0 auto; padding: 0.8rem 1rem; border: 1px solid var(--analysis-border); border-radius: 0.6rem; background: var(--analysis-surface); color: var(--analysis-ink); font-weight: 700; cursor: pointer; }
     &__markets button.is-active { background: var(--color-interactive-primary, #00e5c0); color: var(--color-text-primary, #0e1720); }
@@ -175,6 +186,7 @@
         &__basic-controls label:last-child { grid-column: auto; max-width: none; }
         &__basic-digits { grid-template-columns: repeat(5, minmax(0, 1fr)); }
         &__basic-history { justify-content: flex-start; }
+        &__probability-tables { grid-template-columns: 1fr; }
         &__tabs button { padding: 0 0.3rem; font-size: 1.1rem; }
     }
 }

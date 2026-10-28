@@ -64,6 +64,8 @@ const MatchesView = ({
     const most_ranked = [...ranked].slice(0, 5).map(item => item.digit);
     const least_ranked = ranked.slice(-5).map(item => item.digit);
     const maxPercent = Math.max(...ranked.map(({ count }) => scan.sample_size ? count / scan.sample_size * 100 : 0), 1);
+    const minCount = Math.min(...ranked.map(({ count }) => count));
+    const maxCount = Math.max(...ranked.map(({ count }) => count));
     const digits = quotes.map(quote => {
         const text = Number(quote).toFixed(quote_precision ?? 2).replace('.', '');
         return Number(text.slice(-1));
@@ -174,8 +176,12 @@ const MatchesView = ({
             <section className='matches-page__chart' aria-label='Last digit frequency'>
                 {ranked.map(({ digit, count }, index) => {
                     const percent = scan.sample_size ? count / scan.sample_size * 100 : 0;
-                    const bar_height = Math.max(percent / maxPercent * 100, 8);
-                    return <div className={`matches-page__bar ${index < 5 ? 'matches-page__bar--common' : 'matches-page__bar--rare'}`} key={digit} style={{ '--bar-height': `${bar_height}%` } as React.CSSProperties}><span className='matches-page__percent'>{percent.toFixed(2)}%</span><div style={{ height: `${bar_height}%` }}><b>{digit}</b><small>{count}</small></div></div>;
+                    // The chart highlights the selected strategy: least mode inverts
+                    // the height scale so the rarest digit is easiest to spot.
+                    const bar_height = trade_mode === 'least'
+                        ? maxCount === minCount ? 100 : 35 + ((maxCount - count) / (maxCount - minCount)) * 65
+                        : Math.max(percent / maxPercent * 100, 8);
+                    return <div className={`matches-page__bar ${index < 5 ? 'matches-page__bar--common' : 'matches-page__bar--rare'}`} key={digit} style={{ '--bar-height': `${bar_height}%` } as React.CSSProperties}><span className='matches-page__percent'>{percent.toFixed(2)}%</span><div style={{ height: `${bar_height}%` }}><b>{digit}</b></div></div>;
                 })}
                 {is_loading && <div className='matches-page__loading'>Loading tick data…</div>}
             </section>

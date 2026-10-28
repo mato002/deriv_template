@@ -238,6 +238,40 @@ const BasicAnalysisTool = ({
                 </section>
             )}
             <p className='analysis-tool-page__footnote'>{error || `Live analysis based on the latest ${scan.sample_size || sampleSize} ticks. Frequencies describe the sample and do not predict future ticks.`}</p>
+            <section className='analysis-tool-page__probability-guide' aria-labelledby='analysis-probability-guide-title'>
+                <h2 id='analysis-probability-guide-title'>Trading Probability Guide</h2>
+                <div className='analysis-tool-page__probability-tables'>
+                    <div>
+                        <h3>Over Probabilities</h3>
+                        <table><tbody>
+                            <tr>{[1, 2, 3, 4].map(barrier => <th key={barrier} scope='col'>{barrier}</th>)}</tr>
+                            <tr>{['90%', '85%', '70%', '60%'].map((probability, index) => <td key={index}>{probability}</td>)}</tr>
+                            <tr>{[5, 6, 7, 8].map(barrier => <th key={barrier} scope='col'>{barrier}</th>)}</tr>
+                            <tr>{['55%', '40%', '30%', '25%'].map((probability, index) => <td key={index}>{probability}</td>)}</tr>
+                        </tbody></table>
+                    </div>
+                    <div>
+                        <h3>Under Probabilities</h3>
+                        <table><tbody>
+                            <tr>{[1, 2, 3, 4].map(barrier => <th key={barrier} scope='col'>{barrier}</th>)}</tr>
+                            <tr>{['25%', '30%', '40%', '55%'].map((probability, index) => <td key={index}>{probability}</td>)}</tr>
+                            <tr>{[5, 6, 7, 8].map(barrier => <th key={barrier} scope='col'>{barrier}</th>)}</tr>
+                            <tr>{['60%', '70%', '85%', '90%'].map((probability, index) => <td key={index}>{probability}</td>)}</tr>
+                        </tbody></table>
+                    </div>
+                </div>
+                <div className='analysis-tool-page__signal-guide'>
+                    <h3>Signal Strength Guide</h3>
+                    <table><thead><tr><th scope='col'>Pattern</th><th scope='col'>Even/Odd</th><th scope='col'>Rise/Fall</th></tr></thead>
+                        <tbody>
+                            <tr><th scope='row'>Strong Signal</th><td>Above 65%</td><td>Above 65%</td></tr>
+                            <tr><th scope='row'>Moderate Signal</th><td>55–65%</td><td>55–65%</td></tr>
+                            <tr><th scope='row'>Weak Signal</th><td>Below 55%</td><td>Below 55%</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>Use probability patterns as historical context only. They do not predict future outcomes or guarantee a profitable trade.</p>
+            </section>
             {isLoading && <div className='analysis-tool-page__loading' role='status'><Localize i18n_default_text='Loading live tick data…' /></div>}
         </main>
     );

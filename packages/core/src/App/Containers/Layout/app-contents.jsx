@@ -112,7 +112,7 @@ const AppContents = observer(({ children }) => {
             {!isMobile && (
                 <div className='app-contents__main'>
                     <ThemedScrollbars
-                        height={isDesktop ? (show_platform_header ? 'calc(100vh - 5.6rem)' : '100vh') : undefined}
+                        height={isDesktop ? (show_platform_header ? 'calc(100vh - 10rem)' : '100vh') : undefined}
                         has_horizontal
                         refSetter={child_ref}
                     >
