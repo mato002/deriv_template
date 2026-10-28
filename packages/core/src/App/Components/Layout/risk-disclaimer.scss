@@ -21,9 +21,9 @@
     &:focus-visible { outline: 2px solid #0b6bdb; outline-offset: 2px; }
 }
 
-.risk-disclaimer-modal {
-    .dc-modal__content { max-width: 62.5rem; }
-    .dc-modal__container { border-radius: 1.2rem; }
+.dc-modal__container_risk-disclaimer-modal {
+    border-radius: 1.2rem;
+
     .dc-modal-body { color: var(--color-text-secondary, #777); font-size: 1.4rem; line-height: 1.55; }
     p { margin: 0 0 1.2rem; }
     ul { margin: 0 0 1.2rem; padding-left: 2rem; }

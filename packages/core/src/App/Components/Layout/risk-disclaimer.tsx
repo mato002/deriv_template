@@ -22,7 +22,6 @@ const RiskDisclaimer = () => {
                 <Localize i18n_default_text='Risk Disclaimer' />
             </button>
             <Modal
-                small
                 is_open={is_open}
                 title={<Localize i18n_default_text='Risk Disclaimer' />}
                 toggleModal={close}
