@@ -77,7 +77,7 @@
         .dc-themed-scrollbars {
             flex: 1;
             min-height: 0;
-            height: calc(100vh - 5.6rem);
+            height: calc(100vh - 10rem);
         }
 
         .app-shell {
@@ -205,6 +205,12 @@
                 height: 100%;
             }
         }
+    }
+}
+
+@media (max-width: 768px) {
+    .app-contents--with-platform-header .dc-themed-scrollbars {
+        height: calc(100vh - 9rem);
     }
 }
 

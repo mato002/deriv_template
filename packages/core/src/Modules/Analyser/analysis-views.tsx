@@ -233,7 +233,7 @@ const BasicAnalysisTool = ({
             ) : (
                 <section className='analysis-tool-page__basic-chart' aria-label={`${result.leftLabel} and ${result.rightLabel} frequency`}>
                     {[{ label: result.leftLabel, count: result.left, color: 'is-first' }, { label: result.rightLabel, count: result.right, color: 'is-second' }].map(item => (
-                        <div className='analysis-tool-page__basic-row' key={item.label}><span>{item.label}</span><div><b className={item.color} style={{ width: `${Math.min(100, pct(item.count, total) * 1.15)}%` }}>{pct(item.count, total)}%</b></div>
+                        <div className='analysis-tool-page__basic-row' key={item.label}><span>{item.label}</span><div><b className={item.color} style={{ width: `${Math.min(100, pct(item.count, total) * 1.15)}%` }}>{pct(item.count, total)}%</b></div></div>
                     ))}
                 </section>
             )}

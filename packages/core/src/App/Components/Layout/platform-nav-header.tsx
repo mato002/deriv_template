@@ -24,21 +24,26 @@ const PlatformNavHeader = observer(() => {
 
     return (
         <header className='platform-nav-header'>
-            <div className='platform-nav-header__brand' onClick={() => history.push(routes.dashboard)}>
-                <img src={`/${getPlatformLogo()}`} alt={getBrandName()} width={28} height={28} />
-                <Text size='xs' weight='bold'>
-                    {getBrandName()}
-                </Text>
+            <div className='platform-nav-header__top-row'>
+                <div className='platform-nav-header__brand' onClick={() => history.push(routes.dashboard)}>
+                    <img src={`/${getPlatformLogo()}`} alt={getBrandName()} width={28} height={28} />
+                    <Text size='xs' weight='bold'>
+                        {getBrandName()}
+                    </Text>
+                </div>
+                <div className='platform-nav-header__currency' aria-label='Balance display currency' title='Display conversion only. Trades remain in your account currency.'>
+                    <button type='button' className={currency === 'KES' ? 'is-active' : ''} onClick={() => setCurrency('KES')} disabled={!usd_kes_rate} aria-pressed={currency === 'KES'}>
+                        KSh
+                    </button>
+                    <button type='button' className={currency === 'USD' ? 'is-active' : ''} onClick={() => setCurrency('USD')} aria-pressed={currency === 'USD'}>
+                        USD
+                    </button>
+                </div>
+                <div className='platform-nav-header__account'>
+                    <AccountActions />
+                </div>
             </div>
-            <div className='platform-nav-header__currency' aria-label='Balance display currency' title='Display conversion only. Trades remain in your account currency.'>
-                <button type='button' className={currency === 'KES' ? 'is-active' : ''} onClick={() => setCurrency('KES')} disabled={!usd_kes_rate} aria-pressed={currency === 'KES'}>
-                    KSh
-                </button>
-                <button type='button' className={currency === 'USD' ? 'is-active' : ''} onClick={() => setCurrency('USD')} aria-pressed={currency === 'USD'}>
-                    USD
-                </button>
-            </div>
-            <nav className='platform-nav-header__nav'>
+            <nav className='platform-nav-header__nav' aria-label='Main navigation'>
                 <Button
                     className={nav_item(pathname.startsWith(routes.dashboard))}
                     type='button'
@@ -103,9 +108,6 @@ const PlatformNavHeader = observer(() => {
                     <Localize i18n_default_text='Reports' />
                 </Button>
             </nav>
-            <div className='platform-nav-header__account'>
-                <AccountActions />
-            </div>
         </header>
     );
 });
