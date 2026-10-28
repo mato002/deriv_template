@@ -18,6 +18,7 @@ export type TPendingBotParameters = {
     barrier: number;
     over_under_direction?: 'over' | 'under';
     run_after_apply?: boolean;
+    amount?: number;
 };
 
 const BOT_PENDING_PARAMETERS_KEY = 'bot_pending_parameters';
@@ -50,6 +51,7 @@ export const consumePendingBotParameters = (): TPendingBotParameters | null => {
             ...(value as TPendingBotParameters),
             over_under_direction: value.over_under_direction === 'under' ? 'under' : 'over',
             run_after_apply: value.run_after_apply === true,
+            amount: Number.isFinite(Number(value.amount)) && Number(value.amount) > 0 ? Number(value.amount) : undefined,
         };
     } catch {
         return null;

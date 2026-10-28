@@ -74,6 +74,7 @@ const BotWorkspace = observer(({ onReady }: TBotWorkspaceProps) => {
             const value = parameters.mode === 'over_under' ? parameters.barrier : parameters.digit;
             setNumberInput(trade_options, 'PREDICTION', value);
             setNumberInput(trade_options, 'BARRIER', value);
+            if (parameters.amount) setNumberInput(trade_options, 'AMOUNT', parameters.amount);
         }
     };
 
