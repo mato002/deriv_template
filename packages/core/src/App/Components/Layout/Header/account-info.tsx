@@ -4,14 +4,17 @@ import classNames from 'classnames';
 import { TDerivativesAccount } from '@deriv/api';
 import { Text } from '@deriv/components';
 import { LegacyChevronDown1pxIcon } from '@deriv/quill-icons';
-import { addComma, formatMoney, getAccountType, getCurrencyDisplayCode } from '@deriv/shared';
+import { addComma, formatMoney, getAccountType, getCurrencyDisplayCode, useWS } from '@deriv/shared';
 import { observer, useStore } from '@deriv/stores';
 import { Localize, useTranslations } from '@deriv-com/translations';
 import { useDevice } from '@deriv-com/ui';
 import { RefetchOptions, RefetchQueryFilters } from '@tanstack/react-query';
 
+import { resetDemoBalance } from '../../../../Services/accounts-api';
+
 import AccountInfoWrapper from './account-info-wrapper';
 import AccountSwitcher from './account-switcher';
+import { formatDisplayBalance, useCurrencyDisplay } from './currency-display';
 
 interface AccountInfoProps {
     accounts?: TDerivativesAccount[];
@@ -29,6 +32,10 @@ const AccountInfo = observer(
         // Get client data from store
         const { client } = useStore();
         const { loginid, balance, currency } = client;
+        const WS = useWS();
+        const { currency: display_currency, usd_kes_rate } = useCurrencyDisplay();
+        const [is_resetting_demo_balance, setIsResettingDemoBalance] = React.useState(false);
+        const [reset_demo_balance_message, setResetDemoBalanceMessage] = React.useState('');
 
         // Dropdown open/close state
         const [is_dropdown_open, setIsDropdownOpen] = React.useState(false);
@@ -38,7 +45,38 @@ const AccountInfo = observer(
         const accountTypeHeader = accountType === 'real' ? localize('Real account') : localize('Demo account');
         const isDemoAccount = accountType === 'demo';
 
-        const formattedBalance = balance != null ? formatMoney(currency, balance, true) : undefined;
+        const actual_currency = client.current_account?.currency || currency;
+        const can_convert_currency = ['USD', 'KES'].includes(actual_currency) && !!usd_kes_rate;
+        let formattedBalance: string | undefined;
+        if (balance != null) {
+            if (display_currency === actual_currency || !can_convert_currency) {
+                formattedBalance = `${addComma(formatMoney(actual_currency, balance, true), 2)} ${getCurrencyDisplayCode(actual_currency)}`;
+            } else {
+                const converted_balance = actual_currency === 'USD' ? balance * Number(usd_kes_rate) : balance / Number(usd_kes_rate);
+                formattedBalance = formatDisplayBalance(converted_balance, display_currency);
+            }
+        }
+
+        const reset_demo_balance = async () => {
+            const active_demo_account = accounts.find(account => account.account_id === loginid && account.account_type === 'demo');
+            if (!active_demo_account || is_resetting_demo_balance) return;
+            setIsResettingDemoBalance(true);
+            setResetDemoBalanceMessage('');
+            try {
+                await resetDemoBalance(active_demo_account.account_id);
+                setResetDemoBalanceMessage(localize('Demo balance reset successfully.'));
+                await refetch?.();
+                try {
+                    await WS?.send?.({ balance: 1 });
+                } catch {
+                    // The account list refresh still reflects the reset if the balance socket is reconnecting.
+                }
+            } catch (reset_error) {
+                setResetDemoBalanceMessage(reset_error instanceof Error ? reset_error.message : localize('Could not reset demo balance.'));
+            } finally {
+                setIsResettingDemoBalance(false);
+            }
+        };
 
         // Close dropdown when clicking outside
         React.useEffect(() => {
@@ -96,6 +134,7 @@ const AccountInfo = observer(
                                                 className={classNames('acc-info__balance', {
                                                     'acc-info__balance--no-currency': !currency && !isDemoAccount,
                                                 })}
+                                                title={display_currency !== actual_currency && can_convert_currency ? localize('Approximate display conversion only. Trades use the account currency.') : undefined}
                                                 size='s'
                                                 color='primary'
                                                 weight='bold'
@@ -103,7 +142,7 @@ const AccountInfo = observer(
                                                 {!currency ? (
                                                     <Localize i18n_default_text='No currency assigned' />
                                                 ) : (
-                                                    `${addComma(formattedBalance, 2)} ${getCurrencyDisplayCode(currency)}`
+                                                    formattedBalance
                                                 )}
                                             </Text>
                                         </div>
@@ -121,6 +160,9 @@ const AccountInfo = observer(
                         onClose={() => setIsDropdownOpen(false)}
                         onRefetch={refetch}
                         onAccountSwitch={onAccountSwitch}
+                        onResetDemoBalance={reset_demo_balance}
+                        is_resetting_demo_balance={is_resetting_demo_balance}
+                        reset_demo_balance_message={reset_demo_balance_message}
                     />
                 </div>
             </React.Fragment>

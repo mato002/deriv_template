@@ -7,6 +7,7 @@ import { observer } from '@deriv/stores';
 import { Localize } from '@deriv-com/translations';
 
 import { AccountActions } from './Header/account-actions';
+import { useCurrencyDisplay } from './Header/currency-display';
 
 import './platform-nav-header.scss';
 
@@ -16,6 +17,7 @@ const isManualTradePath = (pathname: string) =>
 const PlatformNavHeader = observer(() => {
     const history = useHistory();
     const { pathname } = useLocation();
+    const { currency, setCurrency, usd_kes_rate } = useCurrencyDisplay();
 
     const nav_item = (is_active: boolean) =>
         `platform-nav-header__nav-item${is_active ? ' platform-nav-header__nav-item--active' : ''}`;
@@ -27,6 +29,14 @@ const PlatformNavHeader = observer(() => {
                 <Text size='xs' weight='bold'>
                     {getBrandName()}
                 </Text>
+            </div>
+            <div className='platform-nav-header__currency' aria-label='Balance display currency' title='Display conversion only. Trades remain in your account currency.'>
+                <button type='button' className={currency === 'KES' ? 'is-active' : ''} onClick={() => setCurrency('KES')} disabled={!usd_kes_rate} aria-pressed={currency === 'KES'}>
+                    KSh
+                </button>
+                <button type='button' className={currency === 'USD' ? 'is-active' : ''} onClick={() => setCurrency('USD')} aria-pressed={currency === 'USD'}>
+                    USD
+                </button>
             </div>
             <nav className='platform-nav-header__nav'>
                 <Button

@@ -34,7 +34,7 @@ const emptyScan = (): TDigitScan => ({
     odd_streak: 0,
 });
 
-const useDigitScan = (symbol: string, barrier: number, match_digit: number, refresh_token = 0) => {
+const useDigitScan = (symbol: string, barrier: number, match_digit: number, refresh_token = 0, sample_size = 100) => {
     const WS = useWS();
     const [quotes, setQuotes] = React.useState<string[]>([]);
     const [is_loading, setIsLoading] = React.useState(true);
@@ -58,7 +58,7 @@ const useDigitScan = (symbol: string, barrier: number, match_digit: number, refr
                 const history = (await requestHistory?.call(WS, {
                     ticks_history: symbol,
                     adjust_start_time: 1,
-                    count: 100,
+                    count: sample_size,
                     end: 'latest',
                     style: 'ticks',
                 })) as TTickHistoryResponse;
@@ -67,7 +67,7 @@ const useDigitScan = (symbol: string, barrier: number, match_digit: number, refr
                 if (history?.error?.message) {
                     setError(history.error.message);
                 } else {
-                    const prices = (history?.history?.prices || []).map(price => String(price)).slice(-100);
+                    const prices = (history?.history?.prices || []).map(price => String(price)).slice(-sample_size);
                     setQuotes(prices);
                 }
             } catch (err) {
@@ -93,7 +93,7 @@ const useDigitScan = (symbol: string, barrier: number, match_digit: number, refr
                     (response: TTickStreamResponse) => {
                         if (!is_mounted || response?.tick?.quote == null) return;
                         const quote = String(response.tick.quote);
-                        setQuotes(previous => [...previous.slice(-99), quote]);
+                        setQuotes(previous => [...previous.slice(-(sample_size - 1)), quote]);
                     }
                 );
                 unsubscribe = () => subscription?.unsubscribe?.();
@@ -108,7 +108,7 @@ const useDigitScan = (symbol: string, barrier: number, match_digit: number, refr
             is_mounted = false;
             unsubscribe?.();
         };
-    }, [WS, symbol, refresh_token]);
+    }, [WS, symbol, refresh_token, sample_size]);
 
     const scan = React.useMemo(
         () => (quotes.length ? analyseDigits(quotes, barrier, match_digit) : emptyScan()),

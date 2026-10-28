@@ -24,6 +24,9 @@ type TAccountSwitcherProps = {
     onClose?: () => void;
     onRefetch?: () => void;
     onAccountSwitch?: () => void;
+    onResetDemoBalance?: () => void;
+    is_resetting_demo_balance?: boolean;
+    reset_demo_balance_message?: string;
 };
 
 /**
@@ -40,6 +43,9 @@ const AccountSwitcher = observer(
         onClose,
         onRefetch,
         onAccountSwitch,
+        onResetDemoBalance,
+        is_resetting_demo_balance = false,
+        reset_demo_balance_message = '',
     }: TAccountSwitcherProps) => {
         const { isMobile } = useDevice();
         const { client } = useStore();
@@ -168,6 +174,21 @@ const AccountSwitcher = observer(
                                 );
                             })}
                     </div>
+                    {accounts.some(account => account.account_id === current_loginid && account.account_type === 'demo') && (
+                        <div className='acc-switcher__demo-reset'>
+                            <Button
+                                className='acc-switcher__demo-reset-button'
+                                variant='primary'
+                                color='black-white'
+                                size={isMobile ? 'lg' : 'md'}
+                                fullWidth
+                                disabled={is_resetting_demo_balance}
+                                label={is_resetting_demo_balance ? <Localize i18n_default_text='Resetting…' /> : <Localize i18n_default_text='Reset demo balance' />}
+                                onClick={onResetDemoBalance}
+                            />
+                            {reset_demo_balance_message && <p className='acc-switcher__demo-reset-message' role='status'>{reset_demo_balance_message}</p>}
+                        </div>
+                    )}
                     {!isBridgeAvailable && (
                         <button
                             type='button'
