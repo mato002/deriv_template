@@ -37,7 +37,7 @@ const MatchesView = ({
     onRefresh: () => void;
 }) => {
     const history = useHistory();
-    const { scan, is_loading, error, connection_status } = useAIDigitScan(symbol, sampleSize);
+    const { scan, quotes, quote_precision, is_loading, error, connection_status } = useAIDigitScan(symbol, sampleSize);
     const [trade_side, setTradeSide] = React.useState<'most' | 'least'>('most');
     const [alternating, setAlternating] = React.useState(false);
     const [entry_enabled, setEntryEnabled] = React.useState(true);
@@ -51,14 +51,15 @@ const MatchesView = ({
     const [digit_stakes, setDigitStakes] = React.useState<TDigitStake>({});
     const [launch_message, setLaunchMessage] = React.useState('');
 
-    const ranked = scan.counts.map((count, digit) => ({ count, digit })).sort((a, b) => b.count - a.count || a.digit - b.digit);
+    const counts = Array.isArray(scan.counts) ? scan.counts : Array.from({ length: 10 }, () => 0);
+    const ranked = counts.map((count, digit) => ({ count, digit })).sort((a, b) => b.count - a.count || a.digit - b.digit);
     const most_ranked = [...ranked].slice(0, 5).map(item => item.digit);
     const least_ranked = ranked.slice(-5).map(item => item.digit);
     const rankedDigits = [...ranked].sort((a, b) => trade_side === 'most' ? b.count - a.count || a.digit - b.digit : a.count - b.count || a.digit - b.digit);
     const maxPercent = Math.max(...ranked.map(({ count }) => scan.sample_size ? count / scan.sample_size * 100 : 0), 1);
     const recommended = rankedDigits.slice(0, 5).map(item => item.digit);
-    const digits = scan.quotes.map(quote => {
-        const text = Number(quote).toFixed(scan.quote_precision ?? 2).replace('.', '');
+    const digits = quotes.map(quote => {
+        const text = Number(quote).toFixed(quote_precision ?? 2).replace('.', '');
         return Number(text.slice(-1));
     });
     const recent_entry = digits.slice(-entry_length);
@@ -150,7 +151,7 @@ const MatchesView = ({
                     <div className={`matches-page__entry-status ${entry_passed ? 'is-ready' : 'is-waiting'}`}><strong>Last {entry_length} digits:</strong> {recent_entry.join(', ') || 'Waiting for tick data'} · {entry_passed ? 'Entry condition met' : 'Entry condition not met — waiting'}</div>
                 </fieldset>
                 <div className='matches-page__limits'><label>Take Profit<input type='number' min='0' step='0.01' value={take_profit} onChange={event => setTakeProfit(Math.max(0, Number(event.target.value)))} /></label><label>Stop Loss<input type='number' min='0' step='0.01' value={stop_loss} onChange={event => setStopLoss(Math.max(0, Number(event.target.value)))} /></label></div>
-                <div className='matches-page__digit-grid' aria-label='Digit prediction stakes'>{Array.from({ length: 10 }, (_, digit) => <div className={selected_digits.includes(digit) ? 'is-selected' : ''} key={digit}><label><input type='checkbox' checked={selected_digits.includes(digit)} onChange={() => toggle_digit(digit)} aria-label={`Trade digit ${digit}`} /><strong>{digit}</strong><small>{scan.sample_size ? (scan.counts[digit] / scan.sample_size * 100).toFixed(1) : '0.0'}%</small></label><input type='number' min='0.35' step='0.01' value={use_default_stake ? default_stake : digit_stakes[digit] ?? default_stake} disabled={use_default_stake} onChange={event => setDigitStakes(current => ({ ...current, [digit]: Math.max(0.35, Number(event.target.value) || 0.35) }))} aria-label={`Stake for digit ${digit}`} /></div>)}</div>
+                <div className='matches-page__digit-grid' aria-label='Digit prediction stakes'>{Array.from({ length: 10 }, (_, digit) => <div className={selected_digits.includes(digit) ? 'is-selected' : ''} key={digit}><label><input type='checkbox' checked={selected_digits.includes(digit)} onChange={() => toggle_digit(digit)} aria-label={`Trade digit ${digit}`} /><strong>{digit}</strong><small>{scan.sample_size ? (counts[digit] / scan.sample_size * 100).toFixed(1) : '0.0'}%</small></label><input type='number' min='0.35' step='0.01' value={use_default_stake ? default_stake : digit_stakes[digit] ?? default_stake} disabled={use_default_stake} onChange={event => setDigitStakes(current => ({ ...current, [digit]: Math.max(0.35, Number(event.target.value) || 0.35) }))} aria-label={`Stake for digit ${digit}`} /></div>)}</div>
                 <div className='matches-page__total-stake'>Total stake: <strong>{total_stake.toFixed(2)} {scan.sample_size ? '' : ''}</strong></div>
                 {launch_message && <p className='matches-page__feedback' role='status'>{launch_message}</p>}
                 <button className='matches-page__launch' type='button' disabled={!selected_digits.length || is_loading || !scan.sample_size || !alternating_ready} onClick={configure_bot}>Start Auto Trading</button>

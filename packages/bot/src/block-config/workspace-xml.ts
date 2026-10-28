@@ -1,4 +1,5 @@
 import * as Blockly from 'blockly';
+import type { TPendingBotParameters } from '../../../shared/src/utils/bot-strategies/bot-strategies';
 
 type TXmlElement = Element;
 
@@ -43,6 +44,60 @@ const appendNumberInput = (doc: Document, parent: TXmlElement, name: string, val
     appendField(doc, shadow, 'NUM', value);
     input.appendChild(shadow);
     parent.appendChild(input);
+};
+
+export const applyBotParametersToWorkspace = (
+    workspace: Blockly.Workspace,
+    parameters: TPendingBotParameters
+) => {
+    const setNumberInput = (block: Blockly.Block | undefined, input_name: string, value: number) => {
+        const number_block = block?.getInputTargetBlock(input_name);
+        if (number_block?.getField('NUM')) number_block.setFieldValue(String(value), 'NUM');
+    };
+    const market = workspace.getBlocksByType('trade_definition_market', false)[0];
+    const trade_type = workspace.getBlocksByType('trade_definition_tradetype', false)[0];
+    const contract_type = workspace.getBlocksByType('trade_definition_contracttype', false)[0];
+    const trade_options = workspace.getBlocksByType('trade_definition_tradeoptions', false)[0];
+    const purchase = workspace.getBlocksByType('purchase', false)[0];
+    const selected_type =
+        parameters.mode === 'even_odd'
+            ? 'evenodd'
+            : parameters.mode === 'over_under'
+              ? 'overunder'
+              : 'matchesdiffers';
+    const purchase_type =
+        parameters.mode === 'even_odd'
+            ? parameters.digit % 2 === 0
+                ? 'DIGITEVEN'
+                : 'DIGITODD'
+            : parameters.mode === 'over_under'
+              ? parameters.over_under_direction === 'under'
+                  ? 'DIGITUNDER'
+                  : 'DIGITOVER'
+              : 'DIGITMATCH';
+
+    // Dropdown options depend on the category. Update all related fields together so
+    // the default Rise/Fall value can never leak into a digit strategy.
+    Blockly.Events.disable();
+    try {
+        if (market) {
+            market.setFieldValue('synthetic_index', 'MARKET_LIST');
+            market.setFieldValue('random_index', 'SUBMARKET_LIST');
+            market.setFieldValue(parameters.symbol, 'SYMBOL_LIST');
+        }
+        trade_type?.setFieldValue('digits', 'TRADETYPECAT_LIST');
+        trade_type?.setFieldValue(selected_type, 'TRADETYPE_LIST');
+        contract_type?.setFieldValue('BOTH', 'TYPE_LIST');
+        purchase?.setFieldValue(purchase_type, 'PURCHASE_LIST');
+        if (trade_options) {
+            const value = parameters.mode === 'over_under' ? parameters.barrier : parameters.digit;
+            setNumberInput(trade_options, 'PREDICTION', value);
+            setNumberInput(trade_options, 'BARRIER', value);
+            if (parameters.amount) setNumberInput(trade_options, 'AMOUNT', parameters.amount);
+        }
+    } finally {
+        Blockly.Events.enable();
+    }
 };
 
 /** Convert this app's original flat parameter fields to Deriv's nested trade block XML. */
