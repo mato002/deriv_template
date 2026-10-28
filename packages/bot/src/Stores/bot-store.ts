@@ -1,7 +1,7 @@
 import { action, makeObservable, observable } from 'mobx';
 import * as Blockly from 'blockly';
 
-import { TBotRiskLimits, TBotStats, TBotTransaction, TJournalEntry, TRunMode, TRunSpeed } from '../Types';
+import { TBotRiskLimits, TBotStats, TBotTransaction, TJournalEntry, TMatchesExecutionConfig, TRunMode, TRunSpeed } from '../Types';
 import { BotEngine } from '../Engine/bot-engine';
 import { setDerivSymbolCatalog } from '../Constants';
 
@@ -59,6 +59,7 @@ export class BotStore {
     storage_account_id = 'guest';
     run_error = '';
     run_status = 'Ready';
+    matches_config: TMatchesExecutionConfig | null = null;
 
     constructor() {
         makeObservable(this, {
@@ -87,6 +88,7 @@ export class BotStore {
             resetSession: action.bound,
             setRunning: action.bound,
             setRunError: action.bound,
+            setMatchesConfig: action.bound,
             start: action.bound,
             stop: action.bound,
         });
@@ -95,6 +97,7 @@ export class BotStore {
                 const command = (event as CustomEvent<{ command?: string }>).detail?.command;
                 if (command === 'stop') this.stop();
                 if (command === 'run' && this.workspace) void this.start();
+                if (command === 'reset') this.resetSession();
             });
         }
     }
@@ -230,6 +233,10 @@ export class BotStore {
         this.publishActivity();
     }
 
+    setMatchesConfig(config: TMatchesExecutionConfig | null) {
+        this.matches_config = config;
+    }
+
     async start() {
         if (this.is_running) return;
         if (!this.workspace) {
@@ -256,8 +263,10 @@ export class BotStore {
             this.risk_limits,
             this.run_mode === 'live'
                 ? this.transactions.find(tx => tx.status === 'open' && tx.contract_id) || null
-                : null
+                : null,
+            this.matches_config
         );
+        this.matches_config = null;
         this.engine.setSpeed(this.speed);
         this.setRunning(true);
         const execution_workspace = new Blockly.Workspace();

@@ -11,6 +11,19 @@ export type TSavedStrategy = {
 };
 
 export type TPendingBotAction = 'quick' | 'load';
+export type TPendingMatchesConfig = {
+    digits: number[];
+    most_digits: number[];
+    least_digits: number[];
+    digit_stakes: Record<number, number>;
+    alternating: boolean;
+    entry_enabled: boolean;
+    entry_length: number;
+    entry_condition: 'all' | 'majority';
+    entry_digits: number[];
+    take_profit: number;
+    stop_loss: number;
+};
 export type TPendingBotParameters = {
     symbol: string;
     mode: 'even_odd' | 'over_under' | 'match_diff';
@@ -19,6 +32,7 @@ export type TPendingBotParameters = {
     over_under_direction?: 'over' | 'under';
     run_after_apply?: boolean;
     amount?: number;
+    matches?: TPendingMatchesConfig;
 };
 
 const BOT_PENDING_PARAMETERS_KEY = 'bot_pending_parameters';
@@ -47,11 +61,45 @@ export const consumePendingBotParameters = (): TPendingBotParameters | null => {
         ) {
             return null;
         }
+        const raw_matches = value.matches as Partial<TPendingMatchesConfig> | undefined;
+        const valid_digits = (input: unknown) =>
+            Array.isArray(input)
+                ? [...new Set(input.map(Number).filter(digit => Number.isInteger(digit) && digit >= 0 && digit <= 9))]
+                : [];
+        const digit_stakes: Record<number, number> = {};
+        Object.entries(raw_matches?.digit_stakes || {}).forEach(([digit, stake]) => {
+            if (
+                Number.isInteger(Number(digit)) &&
+                Number(digit) >= 0 &&
+                Number(digit) <= 9 &&
+                Number.isFinite(Number(stake)) &&
+                Number(stake) > 0
+            ) {
+                digit_stakes[Number(digit)] = Number(stake);
+            }
+        });
+        const matches = raw_matches
+            ? {
+                  digits: valid_digits(raw_matches.digits),
+                  most_digits: valid_digits(raw_matches.most_digits),
+                  least_digits: valid_digits(raw_matches.least_digits),
+                  digit_stakes,
+                  alternating: raw_matches.alternating === true,
+                  entry_enabled: raw_matches.entry_enabled === true,
+                  entry_length: Math.min(50, Math.max(1, Math.floor(Number(raw_matches.entry_length) || 1))),
+                  entry_condition: raw_matches.entry_condition === 'majority' ? 'majority' as const : 'all' as const,
+                  entry_digits: valid_digits(raw_matches.entry_digits),
+                  take_profit: Math.max(0, Number(raw_matches.take_profit) || 0),
+                  stop_loss: Math.max(0, Number(raw_matches.stop_loss) || 0),
+              }
+            : undefined;
+        if (matches && !matches.digits.length && !matches.most_digits.length && !matches.least_digits.length) return null;
         return {
             ...(value as TPendingBotParameters),
             over_under_direction: value.over_under_direction === 'under' ? 'under' : 'over',
             run_after_apply: value.run_after_apply === true,
             amount: Number.isFinite(Number(value.amount)) && Number(value.amount) > 0 ? Number(value.amount) : undefined,
+            matches,
         };
     } catch {
         return null;

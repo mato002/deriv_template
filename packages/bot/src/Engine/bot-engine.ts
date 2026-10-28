@@ -13,6 +13,7 @@ import {
     TBotTransaction,
     TDurationUnit,
     TJournalEntry,
+    TMatchesExecutionConfig,
     TRunMode,
     TRunSpeed,
     TTick,
@@ -163,6 +164,8 @@ export class BotEngine {
     private currency = 'USD';
     private mode: TRunMode;
     private risk_limits: TBotRiskLimits;
+    private matches_config: TMatchesExecutionConfig | null;
+    private matches_round = 0;
     private consecutive_losses = 0;
     private resume_trade: TBotTransaction | null;
     private available_contract_types: Set<string> | null = null;
@@ -176,7 +179,8 @@ export class BotEngine {
         currency = 'USD',
         mode: TRunMode = 'paper',
         risk_limits: TBotRiskLimits = { max_stake: 1, max_session_loss: 10, max_trades: 20, max_consecutive_losses: 5 },
-        resume_trade: TBotTransaction | null = null
+        resume_trade: TBotTransaction | null = null,
+        matches_config: TMatchesExecutionConfig | null = null
     ) {
         this.WS = WS ?? {};
         this.callbacks = callbacks;
@@ -184,6 +188,7 @@ export class BotEngine {
         this.mode = mode;
         this.risk_limits = risk_limits;
         this.resume_trade = resume_trade;
+        this.matches_config = matches_config;
     }
 
     setSpeed(speed: TRunSpeed) {
@@ -200,6 +205,7 @@ export class BotEngine {
 
     resetStats() {
         this.stats = emptyStats();
+        this.matches_round = 0;
         this.callbacks.onStats({ ...this.stats });
     }
 
@@ -261,6 +267,23 @@ export class BotEngine {
             throw new Error(
                 `Configured stake ${options.amount} exceeds the stake limit ${this.risk_limits.max_stake}.`
             );
+        }
+        if (this.matches_config) {
+            const planned_digits = this.matches_config.alternating
+                ? [...new Set([...this.matches_config.most_digits, ...this.matches_config.least_digits])]
+                : this.matches_config.digits;
+            if (!planned_digits.length) {
+                this.running = false;
+                throw new Error('Select at least one Matches digit before starting the bot.');
+            }
+            const over_limit = planned_digits.find(digit => {
+                const stake = this.matches_config?.digit_stakes[digit] || options.amount;
+                return this.risk_limits.max_stake > 0 && stake > this.risk_limits.max_stake;
+            });
+            if (over_limit !== undefined) {
+                this.running = false;
+                throw new Error(`Stake for digit ${over_limit} exceeds the current max-stake risk limit.`);
+            }
         }
 
         this.startRiskAlertTracking();
@@ -343,6 +366,14 @@ export class BotEngine {
                     this.log('info', 'Run loss limit reached');
                     break;
                 }
+                if (this.matches_config && this.matches_config.take_profit > 0 && this.stats.profit >= this.matches_config.take_profit) {
+                    this.log('info', 'Matches take-profit target reached');
+                    break;
+                }
+                if (this.matches_config && this.matches_config.stop_loss > 0 && this.stats.profit <= -this.matches_config.stop_loss) {
+                    this.log('info', 'Matches stop-loss limit reached');
+                    break;
+                }
                 if (
                     this.risk_limits.max_consecutive_losses > 0 &&
                     this.consecutive_losses >= this.risk_limits.max_consecutive_losses
@@ -352,8 +383,11 @@ export class BotEngine {
                 }
 
                 try {
+                    if (this.matches_config && !(await this.prepareMatchesRound(options))) break;
+                    const runs_before = this.stats.number_of_runs;
                     this.trade_again_requested = false;
                     await this.executeRound(options, trade_block, purchase_block, sell_block, restart_block);
+                    if (this.matches_config && this.stats.number_of_runs > runs_before) this.matches_round += 1;
                 } catch (error) {
                     const message = error instanceof Error ? error.message : String(error);
                     this.log('error', message);
@@ -408,6 +442,45 @@ export class BotEngine {
                 null;
             await evaluateStatements(after_purchase, this.createContext(options));
         }
+    }
+
+    private async prepareMatchesRound(options: TTradeOptions) {
+        const config = this.matches_config;
+        if (!config) return true;
+        const pool = config.alternating
+            ? (this.matches_round % 2 === 0 ? config.most_digits : config.least_digits)
+            : config.digits;
+        if (!pool.length) {
+            this.log('error', 'Select at least one digit for the active Matches side.');
+            return false;
+        }
+        const digit = pool[Math.floor(this.matches_round / (config.alternating ? 2 : 1)) % pool.length];
+        options.barrier = String(digit);
+        options.prediction = String(digit);
+        options.amount = config.digit_stakes[digit] || options.amount;
+
+        if (!config.entry_enabled) return true;
+        const entry_digits = config.alternating
+            ? (this.matches_round % 2 === 0 ? config.most_digits : config.least_digits)
+            : config.entry_digits;
+        const required_ticks = Math.max(1, config.entry_length);
+        let waiting_logged = false;
+        while (this.running) {
+            const last_digits = this.ticks.slice(-required_ticks).map(tick =>
+                lastDigitFromQuote(tick.quote_text ?? tick.quote)
+            );
+            const matches = last_digits.filter(value => entry_digits.includes(value)).length;
+            const ready = last_digits.length === required_ticks && (
+                config.entry_condition === 'all' ? matches === required_ticks : matches > required_ticks / 2
+            );
+            if (ready) return true;
+            if (!waiting_logged) {
+                this.log('info', `Waiting for Matches entry condition (${matches}/${required_ticks} qualifying ticks)`);
+                waiting_logged = true;
+            }
+            await this.waitForTick();
+        }
+        return false;
     }
 
     private async resolveTradeOptions(

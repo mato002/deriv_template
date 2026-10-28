@@ -20,8 +20,14 @@ type TActivity = {
     };
     transactions: Array<{
         id: string;
+        contract_id?: number;
+        reference?: string;
         trade_type: string;
         symbol?: string;
+        contract_type?: string;
+        barrier?: string;
+        entry_spot?: number | string;
+        exit_spot?: number | string;
         buy_price: number;
         payout?: number;
         profit?: number;
@@ -52,6 +58,20 @@ const readList = <T,>(key: string): T[] => {
     }
 };
 
+const downloadCsv = (filename: string, rows: unknown[][]) => {
+    const csv = rows.map(row => row.map(value => {
+        const text = String(value ?? '');
+        const safe = /^[=+\-@]/.test(text) ? `'${text}` : text;
+        return `"${safe.replace(/"/g, '""')}"`;
+    }).join(',')).join('\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+};
+
 const BotActivityPanel = () => {
     const history = useHistory();
     const { pathname } = useLocation();
@@ -59,6 +79,8 @@ const BotActivityPanel = () => {
     const account_id = client.loginid || 'guest';
     const [tab, setTab] = React.useState<'summary' | 'transactions' | 'journal'>('summary');
     const [is_collapsed, setIsCollapsed] = React.useState(false);
+    const [selected_transaction, setSelectedTransaction] = React.useState<string | null>(null);
+    const [journal_filter, setJournalFilter] = React.useState('all');
     const [activity, setActivity] = React.useState<TActivity>(() => empty_activity(account_id));
 
     React.useEffect(() => {
@@ -98,7 +120,30 @@ const BotActivityPanel = () => {
         window.dispatchEvent(new CustomEvent('deriv-bot-command', { detail: { command: 'run' } }));
     };
     const requestStop = () => window.dispatchEvent(new CustomEvent('deriv-bot-command', { detail: { command: 'stop' } }));
+    const requestReset = () => {
+        if (activity.is_running) return;
+        window.dispatchEvent(new CustomEvent('deriv-bot-command', { detail: { command: 'reset' } }));
+        try {
+            localStorage.removeItem(storage_key(account_id, 'stats'));
+            localStorage.removeItem(storage_key(account_id, 'transactions'));
+            localStorage.removeItem(storage_key(account_id, 'journal'));
+            localStorage.removeItem(storage_key(account_id, 'activity'));
+        } catch {
+            // The panel can still reset its visible state when storage is unavailable.
+        }
+        setActivity(empty_activity(account_id));
+        setSelectedTransaction(null);
+    };
     const money = (value: number) => formatMoney(client.currency || 'USD', Number(value || 0), true);
+    const selected_tx = activity.transactions.find(tx => tx.id === selected_transaction);
+    const filtered_journal = activity.journal.filter(entry => {
+        const message = entry.message.toLowerCase();
+        if (journal_filter === 'bought') return /purchased|bought/.test(message);
+        if (journal_filter === 'wins') return message.includes('won');
+        if (journal_filter === 'losses') return /lost|loss/.test(message);
+        if (journal_filter === 'errors') return entry.type === 'error';
+        return true;
+    });
 
     return (
         <aside className={`bot-activity-panel${is_collapsed ? ' bot-activity-panel--collapsed' : ''}`} aria-label={localize('Bot activity')}>
@@ -146,15 +191,38 @@ const BotActivityPanel = () => {
                             )
                         )}
                         {tab === 'transactions' && (
-                            activity.transactions.length ? (
-                                <ul className='bot-activity-panel__list'>{activity.transactions.map(tx => (
-                                    <li key={tx.id}><div><strong>{tx.trade_type}</strong><small>{tx.symbol || ''} · {new Date(tx.time).toLocaleTimeString()}</small></div><span className={tx.status === 'won' ? 'is-profit' : tx.status === 'lost' ? 'is-loss' : ''}>{tx.profit === undefined ? tx.status : money(tx.profit)}</span></li>
-                                ))}</ul>
-                            ) : <p className='bot-activity-panel__empty-copy'><Localize i18n_default_text='Your bot transactions will appear here when it runs.' /></p>
+                            <>
+                                <div className='bot-activity-panel__table-actions'>
+                                    <button type='button' disabled={!activity.transactions.length} onClick={() => downloadCsv('bot-trades.csv', [['Time', 'Reference', 'Market', 'Trade type', 'Entry', 'Exit', 'Buy price', 'Payout', 'Profit', 'Status'], ...activity.transactions.map(tx => [new Date(tx.time).toISOString(), tx.reference || tx.id, tx.symbol, tx.trade_type, tx.entry_spot, tx.exit_spot, tx.buy_price, tx.payout, tx.profit, tx.status])])}>Download</button>
+                                    <button type='button' disabled={!activity.transactions.length} onClick={() => setSelectedTransaction(selected_tx ? null : activity.transactions[0]?.id || null)}>{selected_tx ? 'Hide Detail' : 'View Detail'}</button>
+                                    <button type='button' disabled={activity.is_running} onClick={requestReset}>Reset</button>
+                                </div>
+                                {activity.transactions.length ? (
+                                    <div className='bot-activity-panel__table-wrap'>
+                                        <table className='bot-activity-panel__table'>
+                                            <thead><tr><th>Type</th><th>Entry/Exit spot</th><th>Buy price and P/L</th></tr></thead>
+                                            <tbody>{activity.transactions.map(tx => (
+                                                <tr key={tx.id} className={selected_transaction === tx.id ? 'is-selected' : ''} tabIndex={0} onClick={() => setSelectedTransaction(selected_transaction === tx.id ? null : tx.id)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedTransaction(selected_transaction === tx.id ? null : tx.id); } }}>
+                                                    <td><strong>{tx.trade_type}</strong><small>{tx.symbol || tx.reference || tx.id}</small><span className={`is-${tx.status}`}>{tx.status}</span></td>
+                                                    <td>{tx.entry_spot ?? '—'}<small>{tx.exit_spot ?? (tx.status === 'open' ? 'Open' : '—')}</small></td>
+                                                    <td>{money(tx.buy_price)}<small className={tx.profit === undefined ? '' : tx.profit >= 0 ? 'is-profit' : 'is-loss'}>{tx.profit === undefined ? 'Open' : money(tx.profit)}</small></td>
+                                                </tr>
+                                            ))}</tbody>
+                                        </table>
+                                        {selected_tx && <div className='bot-activity-panel__detail'><strong>{selected_tx.trade_type} · {selected_tx.status}</strong><span>Reference: {selected_tx.contract_id || selected_tx.reference || selected_tx.id}</span><span>Market: {selected_tx.symbol || 'Deriv market'}</span><span>Purchased: {new Date(selected_tx.time).toLocaleString()}</span><span>Entry spot: {selected_tx.entry_spot ?? '—'}</span><span>Exit spot: {selected_tx.exit_spot ?? (selected_tx.status === 'open' ? 'Open' : '—')}</span><span>Barrier: {selected_tx.barrier ?? '—'}</span><span>Stake: {money(selected_tx.buy_price)}</span><span>Potential payout: {money(selected_tx.payout || 0)}</span>{selected_tx.profit !== undefined && <span>Profit/loss: {money(selected_tx.profit)}</span>}</div>}
+                                    </div>
+                                ) : <p className='bot-activity-panel__empty-copy'><Localize i18n_default_text='Your bot transactions will appear here when it runs.' /></p>}
+                            </>
                         )}
                         {tab === 'journal' && (
                             activity.journal.length ? (
-                                <ul className='bot-activity-panel__list'>{activity.journal.map(entry => <li key={entry.id}><div><strong>{entry.message}</strong><small>{new Date(entry.time).toLocaleTimeString()}</small></div><span>{entry.type}</span></li>)}</ul>
+                                <>
+                                    <div className='bot-activity-panel__table-actions'>
+                                        <label>Filter<select value={journal_filter} onChange={event => setJournalFilter(event.target.value)}><option value='all'>All events</option><option value='bought'>Bought</option><option value='wins'>Wins</option><option value='losses'>Losses</option><option value='errors'>Errors</option></select></label>
+                                        <button type='button' disabled={!filtered_journal.length} onClick={() => downloadCsv('bot-journal.csv', [['Time', 'Type', 'Message'], ...filtered_journal.map(entry => [new Date(entry.time).toISOString(), entry.type, entry.message])])}>Download</button>
+                                    </div>
+                                    <ul className='bot-activity-panel__list'>{filtered_journal.map(entry => <li key={entry.id}><div><strong>{entry.message}</strong><small>{new Date(entry.time).toLocaleString()}</small></div><span>{entry.type}</span></li>)}</ul>
+                                </>
                             ) : <p className='bot-activity-panel__empty-copy'><Localize i18n_default_text='Bot events and messages will appear here.' /></p>
                         )}
                     </div>

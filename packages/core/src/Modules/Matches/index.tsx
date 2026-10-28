@@ -52,6 +52,8 @@ const MatchesView = ({
     const [launch_message, setLaunchMessage] = React.useState('');
 
     const ranked = scan.counts.map((count, digit) => ({ count, digit })).sort((a, b) => b.count - a.count || a.digit - b.digit);
+    const most_ranked = [...ranked].slice(0, 5).map(item => item.digit);
+    const least_ranked = ranked.slice(-5).map(item => item.digit);
     const rankedDigits = [...ranked].sort((a, b) => trade_side === 'most' ? b.count - a.count || a.digit - b.digit : a.count - b.count || a.digit - b.digit);
     const maxPercent = Math.max(...ranked.map(({ count }) => scan.sample_size ? count / scan.sample_size * 100 : 0), 1);
     const recommended = rankedDigits.slice(0, 5).map(item => item.digit);
@@ -64,19 +66,51 @@ const MatchesView = ({
     const entry_passed = !entry_enabled || (recent_entry.length === entry_length && (entry_condition === 'all' ? matching_count === entry_length : matching_count > entry_length / 2));
     const active_digits = selected_digits.length;
     const total_stake = selected_digits.reduce((sum, digit) => sum + (use_default_stake ? default_stake : digit_stakes[digit] || 0), 0);
+    const most_selected = selected_digits.filter(digit => most_ranked.includes(digit));
+    const least_selected = selected_digits.filter(digit => least_ranked.includes(digit));
+    const alternating_ready = !alternating || (most_selected.length > 0 && least_selected.length > 0);
 
     const toggle_digit = (digit: number) => setSelectedDigits(current => current.includes(digit) ? current.filter(item => item !== digit) : [...current, digit].sort());
     const choose_side = (side: 'most' | 'least') => {
         setTradeSide(side);
-        setSelectedDigits([]);
     };
     const configure_bot = () => {
-        const digit = selected_digits[0] ?? recommended[0] ?? scan.hottest;
         if (!selected_digits.length) {
             setLaunchMessage('Select at least one digit to configure a bot.');
             return;
         }
-        queueBotParameters({ symbol, mode: 'match_diff', digit, barrier: digit, amount: use_default_stake ? default_stake : digit_stakes[digit] || default_stake });
+        if (!alternating_ready) {
+            setLaunchMessage('Alternating mode needs at least one selected digit from both the most and least groups.');
+            return;
+        }
+        const most_pool = alternating ? most_selected : most_ranked;
+        const least_pool = alternating ? least_selected : least_ranked;
+        const first_digit = selected_digits[0];
+        const stakes: TDigitStake = {};
+        Array.from({ length: 10 }, (_, digit) => {
+            stakes[digit] = use_default_stake ? default_stake : digit_stakes[digit] || default_stake;
+        });
+        queueBotParameters({
+            symbol,
+            mode: 'match_diff',
+            digit: first_digit,
+            barrier: first_digit,
+            amount: stakes[first_digit],
+            run_after_apply: true,
+            matches: {
+                digits: selected_digits,
+                most_digits: most_pool,
+                least_digits: least_pool,
+                digit_stakes: stakes,
+                alternating,
+                entry_enabled,
+                entry_length,
+                entry_condition,
+                entry_digits: recommended,
+                take_profit,
+                stop_loss,
+            },
+        });
         history.push(routes.bot);
     };
 
@@ -102,11 +136,12 @@ const MatchesView = ({
 
             <section className='matches-page__builder' aria-labelledby='matches-builder-title'>
                 <h2 id='matches-builder-title'>Predictions ({active_digits}/10 Active)</h2>
-                <div className='matches-page__setting-row'><label className='matches-page__switch'><input type='checkbox' checked={use_default_stake} onChange={event => setUseDefaultStake(event.target.checked)} />Use Default Stake</label><label>Default Stake<input type='number' min='0.35' step='0.01' value={default_stake} onChange={event => setDefaultStake(Math.max(0, Number(event.target.value)))} /></label></div>
+                <div className='matches-page__setting-row'><label className='matches-page__switch'><input type='checkbox' checked={use_default_stake} onChange={event => setUseDefaultStake(event.target.checked)} />Use Default Stake</label><label>Default Stake<input type='number' min='0.35' step='0.01' value={default_stake} onChange={event => setDefaultStake(Math.max(0.35, Number(event.target.value) || 0.35))} /></label></div>
                 <div className='matches-page__setting-row matches-page__setting-row--split'>
                     <label className='matches-page__switch'><input type='checkbox' checked={alternating} onChange={event => setAlternating(event.target.checked)} />Alternating Mode <small>(Most ↔ Least)</small></label>
                     <label className='matches-page__switch'><input type='checkbox' checked={entry_enabled} onChange={event => setEntryEnabled(event.target.checked)} />Enable Entry Point <small>(Wait for condition before trading)</small></label>
                 </div>
+                {alternating && !alternating_ready && <p className='matches-page__feedback'>Select at least one digit from each group: most appearing and least appearing.</p>}
                 <fieldset className='matches-page__entry'>
                     <legend>Entry Point Configuration</legend>
                     <label>Last N Digits<input type='number' min='1' max='50' value={entry_length} onChange={event => setEntryLength(Math.min(50, Math.max(1, Number(event.target.value) || 1)))} /></label>
@@ -115,11 +150,11 @@ const MatchesView = ({
                     <div className={`matches-page__entry-status ${entry_passed ? 'is-ready' : 'is-waiting'}`}><strong>Last {entry_length} digits:</strong> {recent_entry.join(', ') || 'Waiting for tick data'} · {entry_passed ? 'Entry condition met' : 'Entry condition not met — waiting'}</div>
                 </fieldset>
                 <div className='matches-page__limits'><label>Take Profit<input type='number' min='0' step='0.01' value={take_profit} onChange={event => setTakeProfit(Math.max(0, Number(event.target.value)))} /></label><label>Stop Loss<input type='number' min='0' step='0.01' value={stop_loss} onChange={event => setStopLoss(Math.max(0, Number(event.target.value)))} /></label></div>
-                <div className='matches-page__digit-grid' aria-label='Digit prediction stakes'>{Array.from({ length: 10 }, (_, digit) => <div className={selected_digits.includes(digit) ? 'is-selected' : ''} key={digit}><label><input type='checkbox' checked={selected_digits.includes(digit)} onChange={() => toggle_digit(digit)} aria-label={`Trade digit ${digit}`} /><strong>{digit}</strong><small>{scan.sample_size ? (scan.counts[digit] / scan.sample_size * 100).toFixed(1) : '0.0'}%</small></label><input type='number' min='0.35' step='0.01' value={use_default_stake ? default_stake : digit_stakes[digit] ?? default_stake} disabled={use_default_stake} onChange={event => setDigitStakes(current => ({ ...current, [digit]: Math.max(0, Number(event.target.value)) }))} aria-label={`Stake for digit ${digit}`} /></div>)}</div>
+                <div className='matches-page__digit-grid' aria-label='Digit prediction stakes'>{Array.from({ length: 10 }, (_, digit) => <div className={selected_digits.includes(digit) ? 'is-selected' : ''} key={digit}><label><input type='checkbox' checked={selected_digits.includes(digit)} onChange={() => toggle_digit(digit)} aria-label={`Trade digit ${digit}`} /><strong>{digit}</strong><small>{scan.sample_size ? (scan.counts[digit] / scan.sample_size * 100).toFixed(1) : '0.0'}%</small></label><input type='number' min='0.35' step='0.01' value={use_default_stake ? default_stake : digit_stakes[digit] ?? default_stake} disabled={use_default_stake} onChange={event => setDigitStakes(current => ({ ...current, [digit]: Math.max(0.35, Number(event.target.value) || 0.35) }))} aria-label={`Stake for digit ${digit}`} /></div>)}</div>
                 <div className='matches-page__total-stake'>Total stake: <strong>{total_stake.toFixed(2)} {scan.sample_size ? '' : ''}</strong></div>
                 {launch_message && <p className='matches-page__feedback' role='status'>{launch_message}</p>}
-                <button className='matches-page__launch' type='button' disabled={!selected_digits.length || is_loading} onClick={configure_bot}>Configure selected prediction in Bot Builder</button>
-                <p className='matches-page__handoff-note'>Bot Builder currently accepts one prediction per setup. This handoff sends the first selected digit and its stake; multi-digit execution, alternating mode, entry gating, and profit/loss limits still need to be connected.</p>
+                <button className='matches-page__launch' type='button' disabled={!selected_digits.length || is_loading || !scan.sample_size || !alternating_ready} onClick={configure_bot}>Start Auto Trading</button>
+                <p className='matches-page__handoff-note'>Opens Bot Builder and starts with the selected digits, entry rule, alternating mode, stake plan, and run profit/loss limits. Live mode requires confirmation before trading.</p>
             </section>
             <p className='matches-page__note'>Frequency is descriptive, not predictive. Trading involves risk. Auto trading can place trades and lose money.</p>
         </main>

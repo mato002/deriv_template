@@ -80,6 +80,20 @@ export type TBotRiskLimits = {
     max_consecutive_losses: number;
 };
 
+export type TMatchesExecutionConfig = {
+    digits: number[];
+    most_digits: number[];
+    least_digits: number[];
+    digit_stakes: Record<number, number>;
+    alternating: boolean;
+    entry_enabled: boolean;
+    entry_length: number;
+    entry_condition: 'all' | 'majority';
+    entry_digits: number[];
+    take_profit: number;
+    stop_loss: number;
+};
+
 export type TTick = {
     epoch: number;
     quote: number;

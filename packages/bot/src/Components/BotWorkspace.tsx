@@ -30,6 +30,7 @@ const BotWorkspace = observer(({ onReady }: TBotWorkspaceProps) => {
         parameters: ReturnType<typeof consumePendingBotParameters>
     ) => {
         if (!parameters) return;
+        bot.setMatchesConfig(parameters.matches ?? null);
 
         const setNumberInput = (block: Blockly.Block | null, input_name: string, value: number) => {
             const number_block = block?.getInputTargetBlock(input_name);
@@ -112,6 +113,7 @@ const BotWorkspace = observer(({ onReady }: TBotWorkspaceProps) => {
 
         const pending = consumePendingWorkspace();
         const pending_parameters = consumePendingBotParameters();
+        bot.setMatchesConfig(pending_parameters?.matches ?? null);
         const saved =
             pending.action === 'quick'
                 ? DEFAULT_WORKSPACE_XML
@@ -156,13 +158,17 @@ const BotWorkspace = observer(({ onReady }: TBotWorkspaceProps) => {
         const auto_run_timeout = pending_parameters?.run_after_apply
             ? window.setTimeout(() => {
                   if (!client.is_logged_in) {
+                      bot.setMatchesConfig(null);
                       redirectToLogin(common.current_language);
                       return;
                   }
                   if (
                       bot.run_mode === 'live' &&
                       !window.confirm('Start LIVE trading? This can place real trades and lose money.')
-                  ) return;
+                  ) {
+                      bot.setMatchesConfig(null);
+                      return;
+                  }
                   void bot.start();
               }, 0)
             : undefined;
