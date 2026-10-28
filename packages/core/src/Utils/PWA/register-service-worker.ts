@@ -1,90 +1,67 @@
 import { getUrlBase } from '@deriv/shared';
 
-const EVERY_HOUR = 3600000; // 1000 * 60 * 60
-
-let interval_id: NodeJS.Timeout | undefined;
-
-function refreshOnUpdate() {
-    return (swRegistrationObject: ServiceWorkerRegistration) => {
-        swRegistrationObject.onupdatefound = () => {
-            const updatingWorker = swRegistrationObject.installing;
-            if (updatingWorker) {
-                updatingWorker.onstatechange = () => {
-                    if (updatingWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                        // eslint-disable-next-line no-console
-                        console.log('New version is found, refreshing the page...');
-                        if (interval_id) {
-                            clearInterval(interval_id);
-                        }
-                    }
-                };
-            }
-        };
-    };
-}
+const UPDATE_CHECK_INTERVAL = 5 * 60 * 1000;
 
 export default function register() {
-    // Register the service worker
-    if (/* process.env.NODE_ENV === 'production' && */ 'serviceWorker' in navigator) {
-        // A newly activated worker can serve a different set of hashed bundles.
-        // Reload controlled tabs when it takes over so lazy routes never request
-        // chunks from the previous deployment after those files have been rotated.
-        const already_controlled = Boolean(navigator.serviceWorker.controller);
-        if (already_controlled) {
-            let is_reloading = false;
-            navigator.serviceWorker.addEventListener(
-                'controllerchange',
-                () => {
-                    if (is_reloading) return;
-                    is_reloading = true;
-                    window.location.reload();
-                },
-                { once: true }
-            );
-        }
+    if (!('serviceWorker' in navigator)) return;
 
-        window.addEventListener('load', () => {
+    // A new worker takes over existing tabs because the build uses skipWaiting
+    // and clientsClaim. Reload so the HTML and lazy-loaded chunks come from the
+    // same deployment.
+    let had_controller = Boolean(navigator.serviceWorker.controller);
+    let is_reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+        // Do not reload on a first-time installation; only on a later update.
+        if (!had_controller) {
+            had_controller = true;
+            return;
+        }
+        if (is_reloading) return;
+        is_reloading = true;
+        window.location.reload();
+    });
+
+    window.addEventListener(
+        'load',
+        () => {
             const sw_url = `${window.location.origin}${getUrlBase('/service-worker.js')}`;
             navigator.serviceWorker
                 .register(sw_url)
                 .then(registration => {
-                    interval_id = setInterval(() => {
-                        registration
-                            .update()
-                            .then(refreshOnUpdate)
-                            .catch(error => {
-                                console.error('Error during service worker update:', error); // eslint-disable-line no-console
-                            });
-                    }, EVERY_HOUR);
-
-                    registration.onupdatefound = () => {
-                        const installingWorker = registration.installing;
-                        if (installingWorker) {
-                            installingWorker.onstatechange = () => {
-                                if (installingWorker.state === 'installed') {
-                                    if (navigator.serviceWorker.controller && performance.now() > EVERY_HOUR) {
-                                        // User's first visit:
-                                        // At this point, the old content will have been purged and
-                                        // the fresh content will have been added to the cache.
-                                        // It's the perfect time to display a "New content is
-                                        // available; please refresh." message in your web app.
-                                        const new_version_received = new Event('UpdateAvailable');
-                                        document.dispatchEvent(new_version_received);
-                                    } else {
-                                        // At this point, everything has been precached.
-                                        // It's the perfect time to display a
-                                        // "Content is cached for offline use." message.
-                                    }
-                                }
-                            };
-                        }
+                    let last_check = 0;
+                    const check_for_update = () => {
+                        if (document.visibilityState !== 'visible' || Date.now() - last_check < 30_000) return;
+                        last_check = Date.now();
+                        registration.update().catch(error => {
+                            console.error('Error during service worker update:', error); // eslint-disable-line no-console
+                        });
                     };
+
+                    // Check immediately and again when the user returns to the
+                    // tab, since a deployment may happen while it is backgrounded.
+                    last_check = Date.now();
+                    registration.update().catch(error => {
+                        console.error('Error during service worker update:', error); // eslint-disable-line no-console
+                    });
+                    const interval_id = window.setInterval(check_for_update, UPDATE_CHECK_INTERVAL);
+                    document.addEventListener('visibilitychange', check_for_update);
+                    window.addEventListener('focus', check_for_update);
+                    window.addEventListener(
+                        'beforeunload',
+                        () => {
+                            window.clearInterval(interval_id);
+                            document.removeEventListener('visibilitychange', check_for_update);
+                            window.removeEventListener('focus', check_for_update);
+                        },
+                        { once: true }
+                    );
                 })
                 .catch(error => {
                     console.error('Error during service worker registration:', error, sw_url); // eslint-disable-line no-console
                 });
-        });
-    }
+        },
+        { once: true }
+    );
 }
 
 export function unregister() {

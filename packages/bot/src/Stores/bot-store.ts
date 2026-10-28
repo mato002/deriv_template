@@ -15,6 +15,8 @@ const emptyStats = (): TBotStats => ({
 });
 
 const STORAGE_KEY_PREFIX = 'deriv_bot_v1';
+export const BOT_ACTIVITY_EVENT = 'deriv-bot-activity';
+export const BOT_COMMAND_EVENT = 'deriv-bot-command';
 
 const readStoredList = <T>(key: string): T[] => {
     try {
@@ -88,6 +90,13 @@ export class BotStore {
             start: action.bound,
             stop: action.bound,
         });
+        if (typeof window !== 'undefined') {
+            window.addEventListener(BOT_COMMAND_EVENT, event => {
+                const command = (event as CustomEvent<{ command?: string }>).detail?.command;
+                if (command === 'stop') this.stop();
+                if (command === 'run' && this.workspace) void this.start();
+            });
+        }
     }
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -121,7 +130,14 @@ export class BotStore {
                 0,
                 200
             );
+            try {
+                const saved_stats = localStorage.getItem(`${STORAGE_KEY_PREFIX}_${scope}_stats`);
+                this.stats = saved_stats ? { ...emptyStats(), ...JSON.parse(saved_stats) } : emptyStats();
+            } catch {
+                this.stats = emptyStats();
+            }
         }
+        this.publishActivity();
     }
 
     setWorkspace(workspace: Blockly.WorkspaceSvg | null) {
@@ -147,6 +163,7 @@ export class BotStore {
     setTab(tab: BotStore['active_tab']) {
         this.active_tab = tab;
         this.is_drawer_open = true;
+        this.publishActivity();
     }
 
     toggleDrawer() {
@@ -155,12 +172,14 @@ export class BotStore {
 
     setStats(stats: TBotStats) {
         this.stats = stats;
+        this.publishActivity();
     }
 
     addJournal(entry: TJournalEntry) {
         this.journal = [entry, ...this.journal].slice(0, 300);
         this.run_status = entry.message;
         persistList(`${STORAGE_KEY_PREFIX}_${encodeURIComponent(this.storage_account_id)}_journal`, this.journal);
+        this.publishActivity();
     }
 
     addTransaction(tx: TBotTransaction) {
@@ -169,6 +188,7 @@ export class BotStore {
             `${STORAGE_KEY_PREFIX}_${encodeURIComponent(this.storage_account_id)}_transactions`,
             this.transactions
         );
+        this.publishActivity();
     }
 
     updateTransaction(id: string, patch: Partial<TBotTransaction>) {
@@ -177,6 +197,7 @@ export class BotStore {
             `${STORAGE_KEY_PREFIX}_${encodeURIComponent(this.storage_account_id)}_transactions`,
             this.transactions
         );
+        this.publishActivity();
     }
 
     resetSession() {
@@ -188,21 +209,25 @@ export class BotStore {
             const scope = encodeURIComponent(this.storage_account_id);
             localStorage.removeItem(`${STORAGE_KEY_PREFIX}_${scope}_journal`);
             localStorage.removeItem(`${STORAGE_KEY_PREFIX}_${scope}_transactions`);
+            localStorage.removeItem(`${STORAGE_KEY_PREFIX}_${scope}_stats`);
         } catch {
             // Storage is optional; the in-memory session has still been reset.
         }
         this.run_error = '';
         this.run_status = 'Ready';
+        this.publishActivity();
         this.engine?.resetStats();
     }
 
     setRunning(value: boolean) {
         this.is_running = value;
+        this.publishActivity();
     }
 
     setRunError(message: string) {
         this.run_error = message;
         if (message) this.run_status = `Error: ${message}`;
+        this.publishActivity();
     }
 
     async start() {
@@ -217,6 +242,7 @@ export class BotStore {
         }
         this.run_error = '';
         this.run_status = `Starting ${this.run_mode === 'paper' ? 'paper simulation' : 'live trading'}…`;
+        this.publishActivity();
         this.engine = new BotEngine(
             this.WS,
             {
@@ -234,17 +260,48 @@ export class BotStore {
         );
         this.engine.setSpeed(this.speed);
         this.setRunning(true);
+        const execution_workspace = new Blockly.Workspace();
         try {
-            await this.engine.run(this.workspace);
+            const workspace_xml = Blockly.Xml.workspaceToDom(this.workspace);
+            Blockly.Xml.domToWorkspace(workspace_xml, execution_workspace);
+            await this.engine.run(execution_workspace);
         } catch (error) {
             this.setRunError(error instanceof Error ? error.message : String(error));
         } finally {
+            execution_workspace.dispose();
             this.setRunning(false);
         }
     }
 
     stop() {
         this.engine?.stop();
+    }
+
+    private publishActivity() {
+        if (typeof window === 'undefined') return;
+        const scope = encodeURIComponent(this.storage_account_id || 'guest');
+        try {
+            localStorage.setItem(`${STORAGE_KEY_PREFIX}_${scope}_stats`, JSON.stringify(this.stats));
+            localStorage.setItem(
+                `${STORAGE_KEY_PREFIX}_${scope}_activity`,
+                JSON.stringify({ is_running: this.is_running, run_status: this.run_status, run_error: this.run_error })
+            );
+        } catch {
+            // Keep the in-memory activity usable when storage is unavailable.
+        }
+        window.dispatchEvent(
+            new CustomEvent(BOT_ACTIVITY_EVENT, {
+                detail: {
+                    account_id: this.storage_account_id,
+                    is_running: this.is_running,
+                    run_status: this.run_status,
+                    run_error: this.run_error,
+                    stats: this.stats,
+                    transactions: this.transactions,
+                    journal: this.journal,
+                },
+            })
+        );
     }
 }
 

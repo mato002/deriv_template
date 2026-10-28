@@ -10,7 +10,6 @@ import BotHeader from './BotHeader';
 import BotToolbar from './BotToolbar';
 import BotWorkspace from './BotWorkspace';
 import ControlBar from './ControlBar';
-import RunPanel from './RunPanel/RunPanel';
 import RunSettingsFooter from './RunSettingsFooter';
 import { useBotStore } from '../Stores/bot-store-context';
 
@@ -25,12 +24,6 @@ const BotBuilder = observer(() => {
         bot.attachSocket(WS, client.currency || 'USD', client.loginid || 'guest');
     }, [WS, client.currency, client.loginid, bot]);
 
-    React.useEffect(() => {
-        return () => {
-            if (bot.is_running) bot.stop();
-        };
-    }, [bot]);
-
     return (
         <div className='bot-builder' data-testid='dt_bot_builder'>
             {!isMobile && <BotHeader />}
@@ -40,7 +33,6 @@ const BotBuilder = observer(() => {
                     <BotWorkspace onReady={setWorkspace} />
                     <RunSettingsFooter />
                 </div>
-                <RunPanel />
             </div>
             <ControlBar />
         </div>

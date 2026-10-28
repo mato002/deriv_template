@@ -162,21 +162,13 @@ export const createBotToolbox = (): Blockly.utils.toolbox.ToolboxDefinition => (
         },
         {
             kind: 'category',
-            name: 'Virtual Hook Switcher',
-            colour: '#5c6bc0',
-            contents: [{ kind: 'block', type: 'virtual_hook' }],
-        },
-        {
-            kind: 'category',
-            name: 'Custom Notification',
-            colour: '#e67e22',
-            contents: [{ kind: 'block', type: 'custom_notification' }],
-        },
-        {
-            kind: 'category',
-            name: 'Strategy controls',
-            colour: '#5c81a6',
+            name: 'BMBTRADERS.SITE Tools',
+            colour: '#176a84',
             contents: [
+                { kind: 'block', type: 'virtual_hook' },
+                { kind: 'block', type: 'custom_notification' },
+                { kind: 'block', type: 'trade_metric' },
+                { kind: 'block', type: 'next_trade_condition' },
                 { kind: 'block', type: 'set_strategy_parameter' },
                 { kind: 'block', type: 'strategy_parameter' },
             ],

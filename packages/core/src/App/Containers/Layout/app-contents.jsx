@@ -10,6 +10,9 @@ import { useDevice } from '@deriv-com/ui';
 
 import CookieBanner from '../../Components/Elements/CookieBanner/cookie-banner.jsx';
 import PlatformNavHeader from '../../Components/Layout/platform-nav-header';
+import BotActivityPanel from '../../Components/Layout/bot-activity-panel';
+
+import '../../Components/Layout/bot-activity-panel.scss';
 
 const AppContents = observer(({ children }) => {
     const [show_cookie_banner, setShowCookieBanner] = React.useState(false);
@@ -106,13 +109,16 @@ const AppContents = observer(({ children }) => {
             {show_platform_header && <PlatformNavHeader />}
             {isMobile && children}
             {!isMobile && (
-                <ThemedScrollbars
-                    height={isDesktop ? (show_platform_header ? 'calc(100vh - 5.6rem)' : '100vh') : undefined}
-                    has_horizontal
-                    refSetter={child_ref}
-                >
-                    {children}
-                </ThemedScrollbars>
+                <div className='app-contents__main'>
+                    <ThemedScrollbars
+                        height={isDesktop ? (show_platform_header ? 'calc(100vh - 5.6rem)' : '100vh') : undefined}
+                        has_horizontal
+                        refSetter={child_ref}
+                    >
+                        {children}
+                    </ThemedScrollbars>
+                    {show_platform_header && <BotActivityPanel />}
+                </div>
             )}
             {show_cookie_banner && (
                 <CookieBanner

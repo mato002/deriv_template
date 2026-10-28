@@ -1,5 +1,18 @@
 export const DEFAULT_WORKSPACE_XML = `
 <xml xmlns="https://developers.google.com/blockly/xml">
+  <variables>
+    <variable id="var_search_number">Search Number</variable>
+    <variable id="var_stake">Stake</variable>
+    <variable id="var_initial_stake">Initial Stake</variable>
+    <variable id="var_prediction_before_loss">prediction before loss</variable>
+    <variable id="var_prediction_after_loss">prediction after loss</variable>
+    <variable id="var_prediction">prediction</variable>
+    <variable id="var_martangle">Martangle</variable>
+    <variable id="var_take_profit">Take Profit</variable>
+    <variable id="var_stop_loss">Stop Loss</variable>
+    <variable id="var_martangle_level">Martangle Level</variable>
+    <variable id="var_loss_counter">Loss Counter</variable>
+  </variables>
   <block type="trade_definition" id="trade_root" x="40" y="40" deletable="false">
     <statement name="TRADE_OPTIONS">
       <block type="trade_definition_market" id="trade_market">

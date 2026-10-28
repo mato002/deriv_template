@@ -171,14 +171,14 @@ export class BotEngine {
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     constructor(
-        WS: Record<string, any>,
+        WS: Record<string, any> | null | undefined,
         callbacks: TEngineCallbacks,
         currency = 'USD',
         mode: TRunMode = 'paper',
         risk_limits: TBotRiskLimits = { max_stake: 1, max_session_loss: 10, max_trades: 20, max_consecutive_losses: 5 },
         resume_trade: TBotTransaction | null = null
     ) {
-        this.WS = WS;
+        this.WS = WS ?? {};
         this.callbacks = callbacks;
         this.currency = currency;
         this.mode = mode;
@@ -812,8 +812,8 @@ export class BotEngine {
     }
 
     private async validateMarketSelection(symbol: string) {
-        const activeSymbolsSocket = typeof this.WS.activeSymbols === 'function' ? this.WS : this.WS.authorized;
-        const contractsSocket = this.WS.storage?.contractsFor ? this.WS : this.WS.authorized;
+        const activeSymbolsSocket = typeof this.WS?.activeSymbols === 'function' ? this.WS : this.WS?.authorized;
+        const contractsSocket = this.WS?.storage?.contractsFor ? this.WS : this.WS?.authorized;
         const activeSymbolsApi = activeSymbolsSocket?.activeSymbols;
         const contractsForApi = contractsSocket?.storage?.contractsFor;
         if (typeof activeSymbolsApi !== 'function' || typeof contractsForApi !== 'function') {

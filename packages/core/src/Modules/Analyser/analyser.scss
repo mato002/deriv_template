@@ -1,5 +1,110 @@
 /* Workstation overrides intentionally extend the analyser component rules above. */
 /* stylelint-disable no-duplicate-selectors */
+.analysis-tool-page {
+    min-width: 0;
+
+    &__tabs {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.4rem;
+        padding: 0.4rem 0.8rem;
+        background: var(--color-surface-secondary, #f1f3f5);
+        border-bottom: 1px solid var(--color-surface-border, #d4d9dc);
+
+        button {
+            min-height: 3.8rem;
+            border: 0;
+            border-radius: 0.8rem;
+            background: transparent;
+            color: var(--color-text-secondary, #78828b);
+            font-weight: 700;
+            cursor: pointer;
+
+            &[aria-selected='true'] {
+                background: linear-gradient(100deg, #108a9a, #18b9ad);
+                color: #fff;
+            }
+        }
+    }
+
+    &__view { position: relative; display: flex; flex-direction: column; gap: 1.2rem; padding: 1.2rem; }
+    &__markets { display: flex; gap: 0.5rem; overflow-x: auto; padding: 0.4rem; background: #f5f7fa; border-radius: 0.8rem; }
+    &__markets button { flex: 1 0 auto; padding: 0.8rem 1rem; border: 1px solid #d7e0e9; border-radius: 0.6rem; background: #fff; color: #172b4d; font-weight: 700; cursor: pointer; }
+    &__markets button.is-active { background: #4385d1; color: #fff; }
+
+    &__controls {
+        display: grid;
+        grid-template-columns: minmax(16rem, 1fr) minmax(8rem, 0.45fr) minmax(10rem, 0.6fr);
+        align-items: end;
+        gap: 1rem;
+        padding: 1.2rem;
+        border: 1px solid var(--color-surface-border, #d4d9dc);
+        border-radius: 0.8rem;
+        background: var(--color-surface-primary, #fff);
+
+        label { display: flex; flex-direction: column; gap: 0.4rem; color: var(--color-text-secondary, #78828b); font-size: 1.2rem; }
+        select, input { width: 100%; height: 4rem; padding: 0 1rem; border: 1px solid #d4d9dc; border-radius: 0.6rem; background: var(--color-surface-primary, #fff); color: var(--color-text-primary, #172b4d); }
+    }
+    &__price { display: flex; flex-direction: column; gap: 0.2rem; color: var(--color-text-secondary, #78828b); font-size: 1.2rem; }
+    &__price strong { color: #07966f; font-size: 2.4rem; }
+
+    &__circles { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 0.8rem; padding: 1.2rem; border: 1px solid #d4d9dc; border-radius: 0.8rem; background: #f1f3f5; }
+    &__circles div { display: flex; aspect-ratio: 1; max-width: 7.2rem; flex-direction: column; align-items: center; justify-content: center; justify-self: center; border: 0.4rem solid #d4d9dc; border-radius: 50%; background: #fff; box-shadow: 0 0.3rem 0.8rem #122b431c; }
+    &__circles b { font-size: 1.8rem; }
+    &__circles span { font-size: 1.1rem; }
+    &__circles .is-latest { border-color: #111; background: #111; color: #fff; }
+
+    &__tick-strip { display: flex; justify-content: center; gap: 0.5rem; overflow: hidden; padding: 1rem; border: 1px solid #d4d9dc; border-radius: 0.8rem; background: #f7f8f9; }
+    &__tick-strip span { display: grid; width: 3.2rem; height: 3.2rem; flex: 0 0 auto; place-items: center; border-radius: 50%; color: #fff; font-weight: 700; }
+    &__tick-strip .is-even { background: #3985ef; }
+    &__tick-strip .is-odd { background: #f04444; }
+
+    &__quadrants { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    &__quadrants article { min-width: 0; padding: 1.2rem; border: 1px solid #d4d9dc; border-radius: 0.8rem; background: #f1f3f5; }
+    &__quadrants h2, &__movement h2, &__heatmap h2 { margin: 0 0 0.8rem; font-size: 1.4rem; }
+    &__metric-bar { display: flex; min-height: 4.2rem; overflow: hidden; border-radius: 0.5rem; color: #fff; font-size: 1.2rem; font-weight: 700; }
+    &__metric-bar span { display: flex; min-width: 0; align-items: center; justify-content: space-between; padding: 0.6rem; overflow: hidden; background: #17834c; white-space: nowrap; }
+    &__metric-bar span + span { justify-content: flex-end; background: #df2628; }
+    &__footnote { color: var(--color-text-secondary, #78828b); font-size: 1.2rem; }
+
+    &__price-chart, &__movement, &__heatmap { position: relative; overflow: hidden; padding: 1.2rem; border: 1px solid #d4d9dc; border-radius: 0.8rem; background: #fff; }
+    &__price-chart { height: 22rem; }
+    &__price-chart > div { position: relative; z-index: 1; display: flex; gap: 1rem; align-items: center; color: #078846; }
+    &__price-chart svg { position: absolute; inset: 3.2rem 1.2rem 1.2rem; width: calc(100% - 2.4rem); height: calc(100% - 4.4rem); }
+    &__price-chart polyline { fill: none; stroke: #8796ad; stroke-width: 0.8; vector-effect: non-scaling-stroke; }
+    &__digits { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 0.3rem; }
+    &__digits span { display: grid; min-height: 4rem; place-items: center; border-radius: 0.4rem; background: #229bd0; color: #fff; font-size: 1.7rem; font-weight: 700; }
+    &__digits span:nth-child(4n + 2), &__digits span:nth-child(4n + 4) { background: #ce0044; }
+    &__digits span.is-current { outline: 3px solid #14bd49; }
+    &__movement > div { display: flex; height: 10rem; align-items: flex-end; gap: 0.5rem; border-bottom: 1px solid #d4d9dc; }
+    &__movement > div span { position: relative; display: grid; flex: 1; place-items: start center; background: #d9edf7; color: #2989c6; }
+    &__heatmap small { margin-left: 0.8rem; color: #76849b; font-weight: 400; }
+    &__heatmap > div { display: grid; height: 13rem; grid-template-columns: repeat(10, 1fr); align-items: end; gap: 0.6rem; }
+    &__heatmap > div span { display: flex; height: 100%; flex-direction: column; justify-content: flex-end; text-align: center; }
+    &__heatmap > div b { display: grid; min-height: 2rem; place-items: center; background: #328cbd; color: #fff; }
+    &__heatmap > div span:nth-child(4) b { background: #ed1450; }
+    &__heatmap > div small { margin: 0.4rem 0 0; }
+    &__summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.8rem; }
+    &__summary span { display: flex; justify-content: space-between; padding: 1.2rem; border: 1px solid #d4d9dc; border-radius: 0.6rem; background: #fff; color: #59677c; }
+    &__summary b { color: #259be1; font-size: 1.6rem; }
+    &__loading { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; background: rgb(255 255 255 / 45%); color: #334155; }
+}
+
+@media (max-width: 768px) {
+    .analysis-tool-page {
+        &__controls { grid-template-columns: 1fr 1fr; }
+        &__price { grid-column: 1 / -1; }
+        &__circles { grid-template-columns: repeat(5, 1fr); }
+        &__quadrants { grid-template-columns: 1fr; }
+        &__tick-strip { justify-content: flex-start; }
+        &__digits { grid-template-columns: repeat(10, 1fr); }
+        &__summary { grid-template-columns: repeat(2, 1fr); }
+    }
+}
+
 .dt-analyser {
     &__content {
         gap: 1.6rem;
