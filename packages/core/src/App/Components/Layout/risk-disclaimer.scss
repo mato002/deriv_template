@@ -1,0 +1,30 @@
+.risk-disclaimer-trigger {
+    position: fixed;
+    z-index: 20;
+    bottom: 1.2rem;
+    left: 1.2rem;
+    display: inline-flex;
+    min-height: 3.6rem;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.8rem 1.2rem;
+    border: 0;
+    border-radius: 0.6rem;
+    background: #ffad32;
+    box-shadow: 0 0.2rem 0.8rem rgb(0 0 0 / 16%);
+    color: #1c1c1c;
+    font-size: 1.2rem;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:hover { background: #ff9f17; }
+    &:focus-visible { outline: 2px solid #0b6bdb; outline-offset: 2px; }
+}
+
+.risk-disclaimer-modal {
+    .dc-modal__content { max-width: 62.5rem; }
+    .dc-modal__container { border-radius: 1.2rem; }
+    .dc-modal-body { color: var(--color-text-secondary, #777); font-size: 1.4rem; line-height: 1.55; }
+    p { margin: 0 0 1.2rem; }
+    ul { margin: 0 0 1.2rem; padding-left: 2rem; }
+}

@@ -11,6 +11,7 @@ import { useDevice } from '@deriv-com/ui';
 import CookieBanner from '../../Components/Elements/CookieBanner/cookie-banner.jsx';
 import PlatformNavHeader from '../../Components/Layout/platform-nav-header';
 import BotActivityPanel from '../../Components/Layout/bot-activity-panel';
+import RiskDisclaimer from '../../Components/Layout/risk-disclaimer';
 
 import '../../Components/Layout/bot-activity-panel.scss';
 
@@ -120,6 +121,7 @@ const AppContents = observer(({ children }) => {
                     {show_platform_header && <BotActivityPanel />}
                 </div>
             )}
+            {!isMobile && show_platform_header && <RiskDisclaimer />}
             {show_cookie_banner && (
                 <CookieBanner
                     onAccept={onAccept}
