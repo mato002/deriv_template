@@ -98,6 +98,20 @@ const buildEntrySignal = (strategy: TStrategyId, digits: number[]): TEntrySignal
 const buildScannerXml = (signal: TEntrySignal, marketSymbol: string) =>
     `
 <xml xmlns="https://developers.google.com/blockly/xml">
+  <variables>
+    <variable id="scanner_initial_stake">Initial Stake</variable>
+    <variable id="scanner_stake">Stake</variable>
+    <variable id="scanner_loss_counter">Loss Counter</variable>
+    <variable id="scanner_take_profit">Take Profit</variable>
+    <variable id="scanner_stop_loss">Stop Loss</variable>
+    <variable id="scanner_martingale">Martingale</variable>
+    <variable id="scanner_search_number">Search Number</variable>
+    <variable id="scanner_martingale_level">Martingale Level</variable>
+    <variable id="scanner_loop_stop">Loop Stop</variable>
+    <variable id="scanner_prediction_before_loss">prediction before loss</variable>
+    <variable id="scanner_prediction_after_loss">prediction after loss</variable>
+    <variable id="scanner_prediction">prediction</variable>
+  </variables>
   <block type="trade_definition" id="trade_root" x="40" y="40" deletable="false">
     <field name="MARKET">synthetic_index</field>
     <field name="SUBMARKET">random_index</field>
@@ -108,13 +122,98 @@ const buildScannerXml = (signal: TEntrySignal, marketSymbol: string) =>
     <field name="CANDLE_INTERVAL">60</field>
     <field name="RESTART_ON_ERROR">FALSE</field>
     <field name="RESTART_LAST_TRADE">FALSE</field>
+    <statement name="INITIALIZATION">
+      <block type="variables_set" id="scanner_set_initial_stake">
+        <field name="VAR" id="scanner_initial_stake">Initial Stake</field>
+        <value name="VALUE"><block type="math_number_positive"><field name="NUM">1</field></block></value>
+        <next>
+          <block type="variables_set" id="scanner_set_stake">
+            <field name="VAR" id="scanner_stake">Stake</field>
+            <value name="VALUE"><block type="variables_get"><field name="VAR" id="scanner_initial_stake">Initial Stake</field></block></value>
+            <next>
+              <block type="variables_set" id="scanner_set_loss_counter">
+                <field name="VAR" id="scanner_loss_counter">Loss Counter</field>
+                <value name="VALUE"><block type="math_number"><field name="NUM">0</field></block></value>
+                <next>
+                  <block type="variables_set" id="scanner_set_take_profit">
+                    <field name="VAR" id="scanner_take_profit">Take Profit</field>
+                    <value name="VALUE"><block type="math_number_positive"><field name="NUM">5</field></block></value>
+                    <next>
+                      <block type="variables_set" id="scanner_set_stop_loss">
+                        <field name="VAR" id="scanner_stop_loss">Stop Loss</field>
+                        <value name="VALUE"><block type="math_number_positive"><field name="NUM">5</field></block></value>
+                        <next>
+                          <block type="variables_set" id="scanner_set_martingale">
+                            <field name="VAR" id="scanner_martingale">Martingale</field>
+                            <value name="VALUE"><block type="math_number"><field name="NUM">1.67</field></block></value>
+                            <next>
+                              <block type="variables_set" id="scanner_set_prediction_before_loss">
+                                <field name="VAR" id="scanner_prediction_before_loss">prediction before loss</field>
+                                <value name="VALUE"><block type="math_number"><field name="NUM">${signal.barrier || '0'}</field></block></value>
+                                <next>
+                                  <block type="variables_set" id="scanner_set_prediction_after_loss">
+                                    <field name="VAR" id="scanner_prediction_after_loss">prediction after loss</field>
+                                    <value name="VALUE"><block type="math_number"><field name="NUM">${signal.barrier || '0'}</field></block></value>
+                                    <next>
+                                      <block type="variables_set" id="scanner_set_prediction">
+                                        <field name="VAR" id="scanner_prediction">prediction</field>
+                                        <value name="VALUE"><block type="math_number"><field name="NUM">${signal.barrier || '0'}</field></block></value>
+                                        <next>
+                                      <block type="variables_set" id="scanner_set_search_number">
+                                        <field name="VAR" id="scanner_search_number">Search Number</field>
+                                        <value name="VALUE"><block type="math_number"><field name="NUM">3</field></block></value>
+                                        <next>
+                                          <block type="variables_set" id="scanner_set_martingale_level">
+                                            <field name="VAR" id="scanner_martingale_level">Martingale Level</field>
+                                            <value name="VALUE"><block type="math_number"><field name="NUM">9</field></block></value>
+                                            <next>
+                                              <block type="variables_set" id="scanner_set_loop_stop">
+                                                <field name="VAR" id="scanner_loop_stop">Loop Stop</field>
+                                                <value name="VALUE"><block type="logic_boolean"><field name="BOOL">FALSE</field></block></value>
+                                                <next>
+                                                  <block type="set_strategy_parameter" id="scanner_set_expected_profit">
+                                                    <field name="PARAMETER">expected_profit</field>
+                                                    <value name="VALUE"><block type="variables_get"><field name="VAR" id="scanner_take_profit">Take Profit</field></block></value>
+                                                    <next>
+                                                      <block type="set_strategy_parameter" id="scanner_set_max_loss">
+                                                        <field name="PARAMETER">max_acceptable_loss</field>
+                                                        <value name="VALUE"><block type="variables_get"><field name="VAR" id="scanner_stop_loss">Stop Loss</field></block></value>
+                                                      </block>
+                                                    </next>
+                                                  </block>
+                                                </next>
+                                              </block>
+                                            </next>
+                                          </block>
+                                        </next>
+                                      </block>
+                                        </next>
+                                      </block>
+                                    </next>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
     <statement name="TRADE_OPTIONS">
       <block type="trade_options" id="trade_opts">
         <field name="DURATION">1</field>
         <field name="DURATION_UNIT">t</field>
-        <field name="AMOUNT">1</field>
+        <value name="AMOUNT"><block type="variables_get"><field name="VAR" id="scanner_stake">Stake</field></block></value>
         <field name="CURRENCY">USD</field>
-        <field name="BARRIER">${signal.barrier}</field>
+        <value name="PREDICTION"><block type="variables_get"><field name="VAR" id="scanner_prediction">prediction</field></block></value>
+        <value name="BARRIER"><block type="variables_get"><field name="VAR" id="scanner_prediction">prediction</field></block></value>
       </block>
     </statement>
   </block>
@@ -128,7 +227,101 @@ const buildScannerXml = (signal: TEntrySignal, marketSymbol: string) =>
   <block type="sell_conditions" id="sell_root" x="40" y="860" deletable="false"></block>
   <block type="restart_conditions" id="restart_root" x="40" y="1040" deletable="false">
     <statement name="RESTART_LOGIC">
-      <block type="trade_again" id="trade_again_1"></block>
+      <block type="max_loss" id="scanner_max_loss"><field name="AMOUNT">5</field>
+        <next>
+          <block type="pause_after_loss" id="scanner_pause_after_loss"><field name="COUNT">10</field>
+            <next>
+              <block type="controls_if" id="scanner_take_profit_check">
+                <value name="IF0">
+                  <block type="logic_compare">
+                    <field name="OP">GTE</field>
+                    <value name="A"><block type="trade_metric"><field name="METRIC">profit</field></block></value>
+                    <value name="B"><block type="variables_get"><field name="VAR" id="scanner_take_profit">Take Profit</field></block></value>
+                  </block>
+                </value>
+                <statement name="DO0">
+                  <block type="custom_notification"><field name="COLOR">green</field><field name="SOUND">silent</field><field name="MESSAGE">Take profit reached</field></block>
+                </statement>
+                <next>
+                  <block type="controls_if" id="scanner_stop_loss_check">
+                    <value name="IF0">
+                      <block type="logic_compare">
+                        <field name="OP">LTE</field>
+                        <value name="A"><block type="trade_metric"><field name="METRIC">profit</field></block></value>
+                        <value name="B">
+                          <block type="math_arithmetic">
+                            <field name="OP">MINUS</field>
+                            <value name="A"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+                            <value name="B"><block type="variables_get"><field name="VAR" id="scanner_stop_loss">Stop Loss</field></block></value>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <statement name="DO0">
+                      <block type="custom_notification"><field name="COLOR">red</field><field name="SOUND">silent</field><field name="MESSAGE">Maximum loss reached</field></block>
+                    </statement>
+                    <next>
+                      <block type="controls_if" id="scanner_result_branch">
+                        <mutation else="1"></mutation>
+                        <value name="IF0"><block type="contract_check_result"><field name="CHECK_RESULT">win</field></block></value>
+                        <statement name="DO0">
+                          <block type="variables_set" id="scanner_reset_stake">
+                            <field name="VAR" id="scanner_stake">Stake</field>
+                            <value name="VALUE"><block type="variables_get"><field name="VAR" id="scanner_initial_stake">Initial Stake</field></block></value>
+                            <next>
+                              <block type="variables_set" id="scanner_reset_loss_counter">
+                                <field name="VAR" id="scanner_loss_counter">Loss Counter</field>
+                                <value name="VALUE"><block type="math_number"><field name="NUM">0</field></block></value>
+                                <next>
+                                  <block type="variables_set" id="scanner_reset_prediction">
+                                    <field name="VAR" id="scanner_prediction">prediction</field>
+                                    <value name="VALUE"><block type="variables_get"><field name="VAR" id="scanner_prediction_before_loss">prediction before loss</field></block></value>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </statement>
+                        <statement name="ELSE">
+                          <block type="variables_set" id="scanner_increase_stake">
+                            <field name="VAR" id="scanner_stake">Stake</field>
+                            <value name="VALUE">
+                              <block type="math_arithmetic">
+                                <field name="OP">MULTIPLY</field>
+                                <value name="A"><block type="variables_get"><field name="VAR" id="scanner_stake">Stake</field></block></value>
+                                <value name="B"><block type="variables_get"><field name="VAR" id="scanner_martingale">Martingale</field></block></value>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="variables_set" id="scanner_increment_loss_counter">
+                                <field name="VAR" id="scanner_loss_counter">Loss Counter</field>
+                                <value name="VALUE">
+                                  <block type="math_arithmetic">
+                                    <field name="OP">ADD</field>
+                                    <value name="A"><block type="variables_get"><field name="VAR" id="scanner_loss_counter">Loss Counter</field></block></value>
+                                    <value name="B"><block type="math_number"><field name="NUM">1</field></block></value>
+                                  </block>
+                                </value>
+                                <next>
+                                  <block type="variables_set" id="scanner_after_loss_prediction">
+                                    <field name="VAR" id="scanner_prediction">prediction</field>
+                                    <value name="VALUE"><block type="variables_get"><field name="VAR" id="scanner_prediction_after_loss">prediction after loss</field></block></value>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </statement>
+                        <next><block type="trade_again" id="trade_again_1"></block></next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
     </statement>
   </block>
 </xml>

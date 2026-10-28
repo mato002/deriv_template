@@ -157,17 +157,32 @@ export const normalizeWorkspaceXml = (xml_text: string): string => {
             const duration = legacy_options ? readField(legacy_options, 'DURATION', '1') : '1';
             const duration_unit = legacy_options ? readField(legacy_options, 'DURATION_UNIT', 't') : 't';
             const amount = legacy_options ? readField(legacy_options, 'AMOUNT', '1') : '1';
+            const amount_expression = legacy_options ? directChild(legacy_options, 'value', 'AMOUNT') : null;
             const currency = legacy_options ? readField(legacy_options, 'CURRENCY', 'USD') : 'USD';
             const barrier = legacy_options ? readField(legacy_options, 'BARRIER', '') : '';
+            const prediction_expression = legacy_options ? directChild(legacy_options, 'value', 'PREDICTION') : null;
+            const barrier_expression = legacy_options ? directChild(legacy_options, 'value', 'BARRIER') : null;
 
             appendStatement(doc, trade_root, 'TRADE_OPTIONS', market);
             const contract_options = createBlock(doc, 'trade_definition_tradeoptions', {});
             appendField(doc, contract_options, 'DURATIONTYPE_LIST', duration_unit);
             appendField(doc, contract_options, 'CURRENCY_LIST', currency);
             appendNumberInput(doc, contract_options, 'DURATION', duration);
-            appendNumberInput(doc, contract_options, 'AMOUNT', amount);
-            appendNumberInput(doc, contract_options, 'PREDICTION', barrier || '0');
-            appendNumberInput(doc, contract_options, 'BARRIER', barrier || '0');
+            if (amount_expression) {
+                contract_options.appendChild(amount_expression.cloneNode(true));
+            } else {
+                appendNumberInput(doc, contract_options, 'AMOUNT', amount);
+            }
+            if (prediction_expression) {
+                contract_options.appendChild(prediction_expression.cloneNode(true));
+            } else {
+                appendNumberInput(doc, contract_options, 'PREDICTION', barrier || '0');
+            }
+            if (barrier_expression) {
+                contract_options.appendChild(barrier_expression.cloneNode(true));
+            } else {
+                appendNumberInput(doc, contract_options, 'BARRIER', barrier || '0');
+            }
             appendNumberInput(doc, contract_options, 'SECOND_BARRIER', '0');
             appendStatement(doc, trade_root, 'SUBMARKET', contract_options);
         }
