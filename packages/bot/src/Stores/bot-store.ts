@@ -3,7 +3,6 @@ import * as Blockly from 'blockly';
 
 import { TBotRiskLimits, TBotStats, TBotTransaction, TJournalEntry, TMatchesExecutionConfig, TRunMode, TRunSpeed } from '../Types';
 import { BotEngine } from '../Engine/bot-engine';
-import { setDerivSymbolCatalog } from '../Constants';
 
 const emptyStats = (): TBotStats => ({
     total_stake: 0,
@@ -106,25 +105,6 @@ export class BotStore {
     attachSocket(WS: Record<string, any> | null | undefined, currency: string, account_id = 'guest') {
         this.WS = WS ?? null;
         this.currency = currency;
-        const activeSymbolsSocket = WS ? (typeof WS.activeSymbols === 'function' ? WS : WS.authorized) : undefined;
-        const activeSymbolsApi = activeSymbolsSocket?.activeSymbols;
-        if (typeof activeSymbolsApi === 'function') {
-            activeSymbolsApi
-                .call(activeSymbolsSocket, 'brief')
-                .then(
-                    (response: {
-                        active_symbols?: Array<{
-                            symbol: string;
-                            display_name?: string;
-                            market?: string;
-                            submarket?: string;
-                        }>;
-                    }) => {
-                        if (Array.isArray(response?.active_symbols)) setDerivSymbolCatalog(response.active_symbols);
-                    }
-                )
-                .catch(() => undefined);
-        }
         if (account_id !== this.storage_account_id) {
             this.storage_account_id = account_id;
             const scope = encodeURIComponent(account_id || 'guest');
