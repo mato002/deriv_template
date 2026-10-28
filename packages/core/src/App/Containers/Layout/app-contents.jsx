@@ -20,7 +20,7 @@ const AppContents = observer(({ children }) => {
     const show_platform_header = !isMobile && !location.pathname.startsWith('/endpoint');
     const is_mobile_scrollable_page =
         isMobile &&
-        [routes.dashboard, routes.analyser, routes.scanner, routes.reports, routes.menu, routes.trader_positions].some(
+        [routes.dashboard, routes.free_bots, routes.analyser, routes.scanner, routes.matches, routes.risk_calculator, routes.reports, routes.menu, routes.trader_positions].some(
             route => location.pathname.startsWith(route)
         );
 

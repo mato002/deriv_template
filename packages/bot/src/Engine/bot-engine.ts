@@ -18,7 +18,7 @@ import {
     TTick,
     TTradeOptions,
 } from '../Types';
-import { getContracts, SPEED_DELAY_MS } from '../Constants';
+import { getContracts, getSymbols, SPEED_DELAY_MS } from '../Constants';
 
 type TWorkspaceLike = {
     getTopBlocks: (ordered: boolean) => TBlockLike[];
@@ -273,6 +273,22 @@ export class BotEngine {
             const initialization = trade_block?.getInputTargetBlock('INITIALIZATION') ?? null;
             if (initialization) await evaluateStatements(initialization, this.createContext(options));
 
+            const market_block = trade_block?.getInputTargetBlock('TRADE_OPTIONS') ?? null;
+            const rotation_field = market_block?.getFieldValue('ROTATE_SYMBOLS');
+            const rotation_enabled =
+                market_block?.type === 'trade_definition_market' &&
+                (rotation_field === 'TRUE' || rotation_field === true) &&
+                market_block.getFieldValue('MARKET_LIST') === 'synthetic_index' &&
+                market_block.getFieldValue('SUBMARKET_LIST') === 'random_index';
+            const rotate_every = Math.max(1, Number(market_block?.getFieldValue('ROTATE_EVERY')) || 1);
+            const symbol_options = rotation_enabled
+                ? getSymbols('synthetic_index', 'random_index')
+                      .map(item => item.value)
+                      .filter(symbol => /^R_\d+$/.test(symbol) || /^1HZ\d+V$/.test(symbol))
+                : [];
+            const symbols = [options.symbol, ...symbol_options.filter(symbol => symbol !== options.symbol)];
+            let rotated_after_run = 0;
+
             if (this.mode === 'live' && this.resume_trade?.contract_id) {
                 await this.confirmContractIsOpen(this.resume_trade.contract_id);
                 this.open_contract_id = this.resume_trade.contract_id;
@@ -287,6 +303,30 @@ export class BotEngine {
             }
 
             while (this.running) {
+                if (
+                    symbols.length > 1 &&
+                    this.stats.number_of_runs > 0 &&
+                    this.stats.number_of_runs % rotate_every === 0 &&
+                    this.stats.number_of_runs !== rotated_after_run
+                ) {
+                    const symbol_index = symbols.indexOf(options.symbol);
+                    options.symbol = symbols[(symbol_index + 1) % symbols.length];
+                    rotated_after_run = this.stats.number_of_runs;
+                    this.available_contract_types = null;
+                    await this.validateMarketSelection(options.symbol);
+                    await this.subscribeTicks(options.symbol);
+                    this.log('info', `Rotating to ${options.symbol} after ${rotated_after_run} run(s)`);
+                }
+                const expected_profit = Number(this.variables.__strategy_expected_profit) || 0;
+                const max_acceptable_loss = Number(this.variables.__strategy_max_acceptable_loss) || 0;
+                if (expected_profit > 0 && this.stats.profit >= expected_profit) {
+                    this.log('info', 'Expected profit reached');
+                    break;
+                }
+                if (max_acceptable_loss > 0 && this.stats.profit <= -max_acceptable_loss) {
+                    this.log('info', 'Max acceptable loss reached');
+                    break;
+                }
                 if (restart.max_trades && this.stats.number_of_runs >= restart.max_trades) {
                     this.log('info', 'Max trades reached');
                     break;
@@ -505,7 +545,44 @@ export class BotEngine {
                     await this.waitForTick();
                 }
             },
-            notify: (message: string) => this.log('notify', message),
+            getTradeMetric: (metric: string) => {
+                const metrics: Record<string, number> = {
+                    profit: this.stats.profit,
+                    total_stake: this.stats.total_stake,
+                    total_payout: this.stats.total_payout,
+                    runs: this.stats.number_of_runs,
+                    won: this.stats.contracts_won,
+                    lost: this.stats.contracts_lost,
+                    last_profit: Number(this.last_contract_details['4']) || 0,
+                };
+                return metrics[metric] ?? 0;
+            },
+            getStrategyParameter: (parameter: string) => Number(this.variables[`__strategy_${parameter}`]) || 0,
+            setStrategyParameter: (parameter: string, value: number) => {
+                this.variables[`__strategy_${parameter}`] = value;
+            },
+            notify: (message: string, color?: 'blue' | 'green' | 'red' | 'yellow', sound?: 'silent' | 'chime' | 'alert') => {
+                this.log('notify', message, color);
+                if (sound && sound !== 'silent' && typeof window !== 'undefined' && window.AudioContext) {
+                    try {
+                        const audio = new window.AudioContext();
+                        const oscillator = audio.createOscillator();
+                        const gain = audio.createGain();
+                        oscillator.type = 'sine';
+                        oscillator.frequency.value = sound === 'alert' ? 880 : 660;
+                        gain.gain.setValueAtTime(0.0001, audio.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.12, audio.currentTime + 0.02);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + (sound === 'alert' ? 0.32 : 0.18));
+                        oscillator.connect(gain);
+                        gain.connect(audio.destination);
+                        oscillator.start();
+                        oscillator.stop(audio.currentTime + (sound === 'alert' ? 0.34 : 0.2));
+                        oscillator.onended = () => void audio.close();
+                    } catch {
+                        // Browser audio can be unavailable or blocked; the journal notification still appears.
+                    }
+                }
+            },
             isRunning: () => this.running,
         };
     }
@@ -1046,12 +1123,13 @@ export class BotEngine {
         this.reconnectHandler = null;
     }
 
-    private log(type: TJournalEntry['type'], message: string) {
+    private log(type: TJournalEntry['type'], message: string, color?: TJournalEntry['color']) {
         this.callbacks.onJournal({
             id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
             time: Date.now(),
             type,
             message,
+            color,
         });
     }
 }

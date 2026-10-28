@@ -100,6 +100,20 @@ const MenuPage = observer(() => {
                                 suffix_icon={<StandaloneChevronRightRegularIcon iconSize='sm' />}
                             />
                         </div>
+                        <div className='menu-page__item' onClick={() => history.push(routes.risk_calculator)}>
+                            <MenuLink
+                                icon={<StandaloneShieldCheckRegularIcon iconSize='sm' />}
+                                text={localize('Risk Calculator')}
+                                suffix_icon={<StandaloneChevronRightRegularIcon iconSize='sm' />}
+                            />
+                        </div>
+                        <div className='menu-page__item' onClick={() => history.push(routes.matches)}>
+                            <MenuLink
+                                icon={<StandaloneShieldCheckRegularIcon iconSize='sm' />}
+                                text={localize('Matches')}
+                                suffix_icon={<StandaloneChevronRightRegularIcon iconSize='sm' />}
+                            />
+                        </div>
                         <div className='menu-page__item' onClick={() => history.push(routes.admin)}>
                             <MenuLink
                                 icon={<StandaloneShieldCheckRegularIcon iconSize='sm' />}

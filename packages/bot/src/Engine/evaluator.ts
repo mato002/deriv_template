@@ -16,7 +16,10 @@ export type TRuntimeContext = {
     purchase: (contract_type: string) => Promise<void>;
     sellAtMarket: () => Promise<void>;
     waitTicks: (count: number) => Promise<void>;
-    notify: (message: string) => void;
+    notify: (message: string, color?: 'blue' | 'green' | 'red' | 'yellow', sound?: 'silent' | 'chime' | 'alert') => void;
+    getTradeMetric?: (metric: string) => number;
+    getStrategyParameter?: (parameter: string) => number;
+    setStrategyParameter?: (parameter: string, value: number) => void;
     isRunning: () => boolean;
     isSellAvailable?: () => boolean;
     isLastResult?: (result: string) => boolean;
@@ -381,6 +384,12 @@ export const evaluateValue = async (block: TBlockLike | null, ctx: TRuntimeConte
         }
         case 'variables_get':
             return ctx.variables[fieldString(block, 'VAR')] ?? 0;
+        case 'trade_metric':
+            return ctx.getTradeMetric?.(fieldString(block, 'METRIC', 'profit')) ?? 0;
+        case 'strategy_parameter':
+            return ctx.getStrategyParameter?.(fieldString(block, 'PARAMETER', 'initial_amount')) ?? 0;
+        case 'next_trade_condition':
+            return fieldString(block, 'CONDITION', 'even');
         case 'text_join': {
             const children = block.getChildren?.(false) ?? [];
             const parts = await Promise.all(children.map(child => evaluateValue(child, ctx)));
@@ -450,7 +459,11 @@ export const evaluateStatements = async (block: TBlockLike | null, ctx: TRuntime
                 if (ctx.isLastResult?.('loss')) await ctx.waitTicks(fieldNumber(current, 'COUNT', 10));
                 break;
             case 'custom_notification':
-                ctx.notify(fieldString(current, 'MESSAGE', 'Notification'));
+                ctx.notify(
+                    fieldString(current, 'MESSAGE', 'Notification'),
+                    fieldString(current, 'COLOR', 'blue') as 'blue' | 'green' | 'red' | 'yellow',
+                    fieldString(current, 'SOUND', 'silent') as 'silent' | 'chime' | 'alert'
+                );
                 break;
             case 'virtual_hook':
                 ctx.virtual_mode = fieldChecked(current, 'ENABLED');
@@ -462,6 +475,12 @@ export const evaluateStatements = async (block: TBlockLike | null, ctx: TRuntime
                     ctx
                 );
                 break;
+            case 'set_strategy_parameter': {
+                const parameter = fieldString(current, 'PARAMETER', 'initial_amount');
+                const value = Number(await evaluateValue(current.getInputTargetBlock('VALUE'), ctx));
+                if (Number.isFinite(value) && value >= 0) ctx.setStrategyParameter?.(parameter, value);
+                break;
+            }
             case 'controls_if': {
                 const cond = Boolean(await evaluateValue(current.getInputTargetBlock('IF0'), ctx));
                 if (cond) {

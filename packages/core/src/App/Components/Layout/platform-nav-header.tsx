@@ -37,6 +37,13 @@ const PlatformNavHeader = observer(() => {
                     <Localize i18n_default_text='Dashboard' />
                 </Button>
                 <Button
+                    className={nav_item(pathname.startsWith(routes.free_bots))}
+                    type='button'
+                    onClick={() => history.push(routes.free_bots)}
+                >
+                    <Localize i18n_default_text='Free Bots' />
+                </Button>
+                <Button
                     className={nav_item(pathname.startsWith(routes.bot))}
                     type='button'
                     onClick={() => history.push(routes.bot)}
@@ -56,6 +63,20 @@ const PlatformNavHeader = observer(() => {
                     onClick={() => history.push(routes.scanner)}
                 >
                     <Localize i18n_default_text='Signal' />
+                </Button>
+                <Button
+                    className={nav_item(pathname.startsWith(routes.matches))}
+                    type='button'
+                    onClick={() => history.push(routes.matches)}
+                >
+                    <Localize i18n_default_text='Matches' />
+                </Button>
+                <Button
+                    className={nav_item(pathname.startsWith(routes.risk_calculator))}
+                    type='button'
+                    onClick={() => history.push(routes.risk_calculator)}
+                >
+                    <Localize i18n_default_text='Risk Calculator' />
                 </Button>
                 <Button
                     className={nav_item(isManualTradePath(pathname))}

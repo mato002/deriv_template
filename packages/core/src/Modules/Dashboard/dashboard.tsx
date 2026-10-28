@@ -42,6 +42,14 @@ const Dashboard = observer(() => {
             onClick: goToBot,
         },
         {
+            id: 'free-bots',
+            title: localize('Free Bots'),
+            description: localize('Browse ready-made digit strategies and load one into Bot Builder.'),
+            action: localize('Browse free bots'),
+            icon: <StandaloneFolderOpenRegularIcon iconSize='md' fill='var(--color-interactive-primary)' />,
+            onClick: () => history.push(routes.free_bots),
+        },
+        {
             id: 'analyser',
             title: localize('Analyser'),
             description: localize('Scan last digits on Volatility markets, then add strategies you get.'),
@@ -56,6 +64,14 @@ const Dashboard = observer(() => {
             action: localize('Open scanner'),
             icon: <StandaloneFileChartColumnRegularIcon iconSize='md' fill='var(--color-interactive-primary)' />,
             onClick: goToScanner,
+        },
+        {
+            id: 'risk-calculator',
+            title: localize('Risk Calculator'),
+            description: localize('Plan stake sizes and see how consecutive losses affect your trading capital.'),
+            action: localize('Calculate risk'),
+            icon: <StandaloneFileChartColumnRegularIcon iconSize='md' fill='var(--color-interactive-primary)' />,
+            onClick: () => history.push(routes.risk_calculator),
         },
         {
             id: 'quick',

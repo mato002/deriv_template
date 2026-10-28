@@ -71,6 +71,12 @@ const registerTradeDefinition = () => {
                     ),
                     'SYMBOL_LIST'
                 );
+            this.appendDummyInput()
+                .appendField('Alternate continuous indices')
+                .appendField(new Blockly.FieldCheckbox('FALSE'), 'ROTATE_SYMBOLS')
+                .appendField('every')
+                .appendField(new Blockly.FieldNumber(1, 1, 100, 1), 'ROTATE_EVERY')
+                .appendField('run(s)');
             this.setPreviousStatement(true);
             this.setNextStatement(true);
             this.setColour(COLOURS.trade);
@@ -641,10 +647,78 @@ const registerAnalysis = () => {
         init() {
             this.appendDummyInput()
                 .appendField('Notify')
+                .appendField(new Blockly.FieldDropdown([['blue', 'blue'], ['green', 'green'], ['red', 'red'], ['yellow', 'yellow']]), 'COLOR')
+                .appendField('with sound')
+                .appendField(new Blockly.FieldDropdown([['Silent', 'silent'], ['Chime', 'chime'], ['Alert', 'alert']]), 'SOUND')
                 .appendField(new Blockly.FieldTextInput('Custom notification'), 'MESSAGE');
             this.setPreviousStatement(true, null);
             this.setNextStatement(true, null);
             this.setColour(COLOURS.notify);
+        },
+    };
+
+    Blockly.Blocks.trade_metric = {
+        init() {
+            this.appendDummyInput()
+                .appendField('Trading result')
+                .appendField(new Blockly.FieldDropdown([
+                    ['Total profit/loss', 'profit'],
+                    ['Total stake', 'total_stake'],
+                    ['Total payout', 'total_payout'],
+                    ['Number of runs', 'runs'],
+                    ['Contracts won', 'won'],
+                    ['Contracts lost', 'lost'],
+                    ['Last contract profit', 'last_profit'],
+                ]), 'METRIC');
+            this.setOutput(true, 'Number');
+            this.setColour(COLOURS.analysis);
+            this.setTooltip('Read a live session metric for use in purchase and restart conditions.');
+        },
+    };
+
+    Blockly.Blocks.strategy_parameter = {
+        init() {
+            this.appendDummyInput()
+                .appendField('Strategy value')
+                .appendField(new Blockly.FieldDropdown([
+                    ['Initial amount', 'initial_amount'],
+                    ['Win amount', 'win_amount'],
+                    ['Expected profit', 'expected_profit'],
+                    ['Max acceptable loss', 'max_acceptable_loss'],
+                ]), 'PARAMETER');
+            this.setOutput(true, 'Number');
+            this.setColour(COLOURS.utility);
+        },
+    };
+
+    Blockly.Blocks.set_strategy_parameter = {
+        init() {
+            this.appendDummyInput()
+                .appendField('Set strategy value')
+                .appendField(new Blockly.FieldDropdown([
+                    ['Initial amount', 'initial_amount'],
+                    ['Win amount', 'win_amount'],
+                    ['Expected profit', 'expected_profit'],
+                    ['Max acceptable loss', 'max_acceptable_loss'],
+                ]), 'PARAMETER');
+            this.appendValueInput('VALUE').setCheck('Number');
+            this.setPreviousStatement(true, null);
+            this.setNextStatement(true, null);
+            this.setColour(COLOURS.utility);
+            this.setTooltip('Set a reusable strategy amount. Expected profit and max acceptable loss also stop the bot when reached.');
+        },
+    };
+
+    Blockly.Blocks.next_trade_condition = {
+        init() {
+            this.appendDummyInput()
+                .appendField('Next trade condition')
+                .appendField(new Blockly.FieldDropdown([
+                    ['Even', 'even'], ['Odd', 'odd'], ['Win', 'win'], ['Loss', 'loss'],
+                ]), 'CONDITION');
+            this.setOutput(true, 'String');
+            this.setColour(COLOURS.purchase);
+            this.setTooltip('A condition value that can be stored in a variable and compared in your strategy.');
         },
     };
 };

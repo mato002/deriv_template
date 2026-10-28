@@ -3,8 +3,8 @@ import { useHistory } from 'react-router-dom';
 import classNames from 'classnames';
 
 import { Button, Text } from '@deriv/components';
-import { getSavedStrategies, queueBotParameters, routes } from '@deriv/shared';
-import { observer } from '@deriv/stores';
+import { getSavedStrategies, queueBotParameters, redirectToLogin, routes, useWS } from '@deriv/shared';
+import { observer, useStore } from '@deriv/stores';
 import { Localize, localize } from '@deriv-com/translations';
 
 import LoadStrategyModal from '../Dashboard/load-strategy-modal';
@@ -232,6 +232,8 @@ const DigitRadar = ({
 
 const Analyser = observer(() => {
     const history = useHistory();
+    const { client, common } = useStore();
+    const websocket = useWS();
     const [symbol, setSymbol] = React.useState('1HZ100V');
     const [focus, setFocus] = React.useState<TTradeFocus>('even_odd');
     const [barrier, setBarrier] = React.useState(5);
@@ -240,6 +242,16 @@ const Analyser = observer(() => {
     const [strategies, setStrategies] = React.useState<TSavedStrategy[]>(getSavedStrategies());
     const [follow_scan, setFollowScan] = React.useState(true);
     const [refresh_token, setRefreshToken] = React.useState(0);
+    const [toast_alerts_enabled, setToastAlertsEnabled] = React.useState(
+        () => localStorage.getItem('analyser_gate_toasts') !== 'false'
+    );
+    const [sound_alerts_enabled, setSoundAlertsEnabled] = React.useState(
+        () => localStorage.getItem('analyser_gate_sound') === 'true'
+    );
+    const [gate_toast, setGateToast] = React.useState<{ id: string; message: string } | null>(null);
+    const [is_running_signal, setIsRunningSignal] = React.useState(false);
+    const [stop_signal_bot, setStopSignalBot] = React.useState<(() => void) | null>(null);
+    const [signal_run_error, setSignalRunError] = React.useState('');
 
     React.useEffect(() => {
         if (!is_analysis_open) return undefined;
@@ -283,6 +295,48 @@ const Analyser = observer(() => {
     const selected_gate =
         qualified_signal?.symbol === symbol ? qualified_signal.gate : getEntryGate(quotes, scan.hottest);
     const selected_market_name = MARKETS.find(market => market.symbol === symbol)?.name || symbol;
+
+    const previous_gate_ids = React.useRef<Set<string> | null>(null);
+    React.useEffect(() => {
+        const current_gate_ids = new Set(
+            qualified_market_signals.map(signal => `${signal.symbol}:${signal.gate.digit}`)
+        );
+        const newly_opened = previous_gate_ids.current
+            ? qualified_market_signals.find(signal => !previous_gate_ids.current?.has(`${signal.symbol}:${signal.gate.digit}`))
+            : undefined;
+        previous_gate_ids.current = current_gate_ids;
+        if (!newly_opened) return;
+
+        const message = `Digit ${newly_opened.gate.digit} Gate Opened · ${newly_opened.gate.long_pct.toFixed(1)}% Match · ${newly_opened.market_name}`;
+        if (toast_alerts_enabled) {
+            setGateToast({ id: `${newly_opened.symbol}:${newly_opened.gate.digit}:${Date.now()}`, message });
+        }
+        if (sound_alerts_enabled && typeof window !== 'undefined' && window.AudioContext) {
+            try {
+                const audio = new window.AudioContext();
+                const oscillator = audio.createOscillator();
+                const gain = audio.createGain();
+                oscillator.type = 'sine';
+                oscillator.frequency.value = 740;
+                gain.gain.setValueAtTime(0.0001, audio.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.12, audio.currentTime + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.24);
+                oscillator.connect(gain);
+                gain.connect(audio.destination);
+                oscillator.start();
+                oscillator.stop(audio.currentTime + 0.26);
+                oscillator.onended = () => void audio.close();
+            } catch {
+                // Browser audio may be blocked; gate notifications remain available in the page.
+            }
+        }
+    }, [qualified_market_signals, sound_alerts_enabled, toast_alerts_enabled]);
+
+    React.useEffect(() => {
+        if (!gate_toast) return undefined;
+        const timeout = window.setTimeout(() => setGateToast(null), 6000);
+        return () => window.clearTimeout(timeout);
+    }, [gate_toast]);
 
     React.useEffect(() => {
         if (follow_scan && qualified_symbol && symbol !== qualified_symbol) {
@@ -420,17 +474,47 @@ const Analyser = observer(() => {
         history.push(`${routes.index}?trade_type=${focus}&symbol=${symbol}`);
     };
 
-    const openBotWithSignal = () => {
+    const runBotWithSignal = async () => {
+        if (is_running_signal) return;
+        if (!client.is_logged_in) {
+            await redirectToLogin(common.current_language);
+            return;
+        }
+        if (!websocket) {
+            setSignalRunError('The trading connection is not ready. Reconnect and try again.');
+            return;
+        }
         const use_scanner_signal = focus === 'match_diff' ? scanner_signal : null;
-        queueBotParameters({
+        const parameters = {
             symbol: use_scanner_signal ? use_scanner_signal.symbol : symbol,
             mode: focus,
             digit: use_scanner_signal ? use_scanner_signal.gate.digit : target_digit,
             barrier,
             over_under_direction: focus === 'over_under' ? leading_over_under : undefined,
-            run_after_apply: true,
-        });
-        history.push(routes.bot);
+        } as const;
+        setSignalRunError('');
+        setIsRunningSignal(true);
+        try {
+            const { runBotFromAnalyser } = await import('../../../../bot/src/run-from-analyser');
+            const stop = runBotFromAnalyser(
+                parameters,
+                websocket,
+                client.currency || 'USD',
+                client.loginid || 'guest',
+                error_message => {
+                    setIsRunningSignal(false);
+                    setStopSignalBot(null);
+                    if (error_message) setSignalRunError(error_message);
+                }
+            );
+            if (!stop) return;
+            setStopSignalBot(() => stop);
+            setIsRunningSignal(true);
+        } catch (error) {
+            setSignalRunError(error instanceof Error ? error.message : 'Could not start the signal bot.');
+        } finally {
+            setIsRunningSignal(false);
+        }
     };
 
     const openRiskSettings = () => {
@@ -446,6 +530,12 @@ const Analyser = observer(() => {
 
     return (
         <div className='platform-dashboard dt-analyser' data-testid='dt_analyser'>
+            {gate_toast && (
+                <div key={gate_toast.id} className='dt-analyser__gate-toast' role='status' aria-live='polite'>
+                    <strong>Entry gate opened</strong>
+                    <span>{gate_toast.message}</span>
+                </div>
+            )}
             <main className='platform-dashboard__main dt-analyser__content'>
                 <header className='dt-analyser__page-heading'>
                     <div className='dt-analyser__title'>
@@ -455,6 +545,28 @@ const Analyser = observer(() => {
                         <span className='dt-analyser__live-label'>5 LIVE MARKETS</span>
                     </div>
                     <div className='dt-analyser__tools'>
+                        <label className='dt-analyser__alert-toggle'>
+                            <input
+                                type='checkbox'
+                                checked={toast_alerts_enabled}
+                                onChange={event => {
+                                    setToastAlertsEnabled(event.target.checked);
+                                    localStorage.setItem('analyser_gate_toasts', String(event.target.checked));
+                                }}
+                            />
+                            Toast alerts
+                        </label>
+                        <label className='dt-analyser__alert-toggle'>
+                            <input
+                                type='checkbox'
+                                checked={sound_alerts_enabled}
+                                onChange={event => {
+                                    setSoundAlertsEnabled(event.target.checked);
+                                    localStorage.setItem('analyser_gate_sound', String(event.target.checked));
+                                }}
+                            />
+                            Sound
+                        </label>
                         <button type='button' onClick={() => setRefreshToken(value => value + 1)}>
                             Refresh
                         </button>
@@ -797,9 +909,31 @@ const Analyser = observer(() => {
                                     </li>
                                 </ul>
                             )}
-                            <Button primary onClick={openBotWithSignal} disabled={!can_apply_signal}>
-                                <Localize i18n_default_text={is_overheated ? 'Cooldown · Wait for Reset' : 'Apply & Run Bot'} />
+                            <Button
+                                primary
+                                onClick={runBotWithSignal}
+                                disabled={!can_apply_signal || is_running_signal}
+                            >
+                                <Localize
+                                    i18n_default_text={
+                                        is_overheated
+                                            ? 'Cooldown · Wait for Reset'
+                                            : is_running_signal
+                                              ? 'Starting Bot…'
+                                              : 'Apply & Run Bot'
+                                    }
+                                />
                             </Button>
+                            {is_running_signal && stop_signal_bot && (
+                                <Button secondary onClick={stop_signal_bot}>
+                                    <Localize i18n_default_text='Stop Bot' />
+                                </Button>
+                            )}
+                            {(signal_run_error || is_running_signal) && (
+                                <p className={`dt-analyser__bot-status${signal_run_error ? ' is-error' : ''}`} role='status'>
+                                    {signal_run_error || 'Bot is running on the selected Deriv account.'}
+                                </p>
+                            )}
                             <Button secondary onClick={openRiskSettings}>
                                 <Localize i18n_default_text='Customize Risk' />
                             </Button>

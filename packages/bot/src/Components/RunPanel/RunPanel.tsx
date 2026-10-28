@@ -496,7 +496,22 @@ const JournalTab = observer(() => {
                                           : localize('Info')}
                             </span>
                             <div>
-                                <strong>{entry.message}</strong>
+                                <strong
+                                    style={
+                                        entry.color
+                                            ? {
+                                                  color: {
+                                                      blue: '#55a8ff',
+                                                      green: '#32c997',
+                                                      red: '#ff6b78',
+                                                      yellow: '#ffc857',
+                                                  }[entry.color],
+                                              }
+                                            : undefined
+                                    }
+                                >
+                                    {entry.message}
+                                </strong>
                                 <small>{new Date(entry.time).toLocaleString()}</small>
                             </div>
                         </li>

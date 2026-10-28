@@ -73,6 +73,8 @@ export const createBotToolbox = (): Blockly.utils.toolbox.ToolboxDefinition => (
                         { kind: 'block', type: 'analysis_last_digit' },
                         { kind: 'block', type: 'analysis_digit_frequency' },
                         { kind: 'block', type: 'analysis_tick_direction' },
+                        { kind: 'block', type: 'trade_metric' },
+                        { kind: 'block', type: 'next_trade_condition' },
                         { kind: 'block', type: 'tick' },
                         { kind: 'block', type: 'tick_string' },
                         { kind: 'block', type: 'last_digit' },
@@ -169,6 +171,15 @@ export const createBotToolbox = (): Blockly.utils.toolbox.ToolboxDefinition => (
             name: 'Custom Notification',
             colour: '#e67e22',
             contents: [{ kind: 'block', type: 'custom_notification' }],
+        },
+        {
+            kind: 'category',
+            name: 'Strategy controls',
+            colour: '#5c81a6',
+            contents: [
+                { kind: 'block', type: 'set_strategy_parameter' },
+                { kind: 'block', type: 'strategy_parameter' },
+            ],
         },
     ],
 });

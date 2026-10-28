@@ -33,6 +33,7 @@ export type TJournalEntry = {
     time: number;
     type: 'info' | 'success' | 'error' | 'notify';
     message: string;
+    color?: 'blue' | 'green' | 'red' | 'yellow';
 };
 
 export type TBotTransaction = {

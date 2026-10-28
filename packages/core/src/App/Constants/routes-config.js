@@ -13,9 +13,15 @@ const MenuPage = React.lazy(() => import(/* webpackChunkName: "menu" */ 'Modules
 
 const Dashboard = React.lazy(() => import(/* webpackChunkName: "dashboard" */ 'Modules/Dashboard'));
 
+const FreeBots = React.lazy(() => import(/* webpackChunkName: "free-bots" */ 'Modules/FreeBots'));
+
 const Analyser = React.lazy(() => import(/* webpackChunkName: "analyser" */ 'Modules/Analyser'));
 
 const SignalScanner = React.lazy(() => import(/* webpackChunkName: "scanner" */ 'Modules/Scanner'));
+
+const Matches = React.lazy(() => import(/* webpackChunkName: "matches" */ 'Modules/Matches'));
+
+const RiskCalculator = React.lazy(() => import(/* webpackChunkName: "risk-calculator" */ 'Modules/RiskCalculator'));
 
 const Trader = React.lazy(() => import(/* webpackChunkName: "trader" */ '@deriv/trader'));
 
@@ -103,6 +109,13 @@ const getModules = () => {
             protected: false,
         },
         {
+            path: routes.free_bots,
+            component: FreeBots,
+            getTitle: () => localize('Free Bots'),
+            getDescription: () => localize('Browse free starter bots and load a strategy into Bot Builder.'),
+            protected: false,
+        },
+        {
             path: routes.bot,
             component: Bot,
             getTitle: () => localize('Bot Builder'),
@@ -126,6 +139,20 @@ const getModules = () => {
             getTitle: () => localize('Digit Analyser'),
             getDescription: () =>
                 localize('Scan last digits on Volatility markets and add matching strategies on Matech traders.'),
+            protected: false,
+        },
+        {
+            path: routes.matches,
+            component: Matches,
+            getTitle: () => localize('Matches'),
+            getDescription: () => localize('Track the frequency of each last digit on a live market.'),
+            protected: false,
+        },
+        {
+            path: routes.risk_calculator,
+            component: RiskCalculator,
+            getTitle: () => localize('Risk Calculator'),
+            getDescription: () => localize('Plan your trades, size your stake, and understand your potential exposure.'),
             protected: false,
         },
         {
