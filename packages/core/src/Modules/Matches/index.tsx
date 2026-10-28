@@ -63,9 +63,12 @@ const MatchesView = ({
     const ranked = counts.map((count, digit) => ({ count, digit })).sort((a, b) => b.count - a.count || a.digit - b.digit);
     const most_ranked = [...ranked].slice(0, 5).map(item => item.digit);
     const least_ranked = ranked.slice(-5).map(item => item.digit);
-    const maxPercent = Math.max(...ranked.map(({ count }) => scan.sample_size ? count / scan.sample_size * 100 : 0), 1);
-    const minCount = Math.min(...ranked.map(({ count }) => count));
-    const maxCount = Math.max(...ranked.map(({ count }) => count));
+    const most_counts = ranked.slice(0, 5).map(({ count }) => count);
+    const least_counts = ranked.slice(-5).map(({ count }) => count);
+    const most_min = Math.min(...most_counts);
+    const most_max = Math.max(...most_counts);
+    const least_min = Math.min(...least_counts);
+    const least_max = Math.max(...least_counts);
     const digits = quotes.map(quote => {
         const text = Number(quote).toFixed(quote_precision ?? 2).replace('.', '');
         return Number(text.slice(-1));
@@ -176,11 +179,17 @@ const MatchesView = ({
             <section className='matches-page__chart' aria-label='Last digit frequency'>
                 {ranked.map(({ digit, count }, index) => {
                     const percent = scan.sample_size ? count / scan.sample_size * 100 : 0;
-                    // The chart highlights the selected strategy: least mode inverts
-                    // the height scale so the rarest digit is easiest to spot.
-                    const bar_height = trade_mode === 'least'
-                        ? maxCount === minCount ? 100 : 35 + ((maxCount - count) / (maxCount - minCount)) * 65
-                        : Math.max(percent / maxPercent * 100, 8);
+                    // Match the reference chart: common digits grow with frequency,
+                    // while the rare group is inverted so its rarest digit stands tallest.
+                    const is_common = index < 5;
+                    const group_min = is_common ? most_min : least_min;
+                    const group_max = is_common ? most_max : least_max;
+                    const relative_frequency = group_max === group_min
+                        ? 1
+                        : is_common
+                          ? (count - group_min) / (group_max - group_min)
+                          : (group_max - count) / (group_max - group_min);
+                    const bar_height = 35 + relative_frequency * 65;
                     return <div className={`matches-page__bar ${index < 5 ? 'matches-page__bar--common' : 'matches-page__bar--rare'}`} key={digit} style={{ '--bar-height': `${bar_height}%` } as React.CSSProperties}><span className='matches-page__percent'>{percent.toFixed(2)}%</span><div style={{ height: `${bar_height}%` }}><b>{digit}</b></div></div>;
                 })}
                 {is_loading && <div className='matches-page__loading'>Loading tick data…</div>}
