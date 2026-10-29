@@ -412,7 +412,7 @@ const ScannerMarketCard = ({
 
             {signal && (
                 <Button primary className='dt-scanner__use-signal' type='button' onClick={loadSignal}>
-                    <Localize i18n_default_text='Use signal in Bot Builder' /> <span aria-hidden='true'>→</span>
+                    <Localize i18n_default_text='Trade with Matech' /> <span aria-hidden='true'>→</span>
                 </Button>
             )}
 

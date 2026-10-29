@@ -10,7 +10,6 @@ import BotHeader from './BotHeader';
 import BotToolbar from './BotToolbar';
 import BotWorkspace from './BotWorkspace';
 import ControlBar from './ControlBar';
-import RunPanel from './RunPanel/RunPanel';
 import RunSettingsFooter from './RunSettingsFooter';
 import QuickStrategyModal from './QuickStrategyModal';
 import { useBotStore } from '../Stores/bot-store-context';
@@ -39,7 +38,6 @@ const BotBuilder = observer(() => {
                     }} />
                     <RunSettingsFooter />
                 </div>
-                <RunPanel />
             </div>
             <ControlBar />
             {is_quick_strategy_open && workspace && <QuickStrategyModal workspace={workspace} onClose={() => setIsQuickStrategyOpen(false)} />}

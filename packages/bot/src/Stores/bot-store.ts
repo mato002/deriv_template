@@ -59,6 +59,7 @@ export class BotStore {
     run_error = '';
     run_status = 'Ready';
     matches_config: TMatchesExecutionConfig | null = null;
+    private pending_run = false;
 
     constructor() {
         makeObservable(this, {
@@ -95,7 +96,13 @@ export class BotStore {
             window.addEventListener(BOT_COMMAND_EVENT, event => {
                 const command = (event as CustomEvent<{ command?: string }>).detail?.command;
                 if (command === 'stop') this.stop();
-                if (command === 'run' && this.workspace) void this.start();
+                if (command === 'run') {
+                    if (this.workspace) void this.start();
+                    else {
+                        this.pending_run = true;
+                        this.setRunError('Waiting for the Bot Builder workspace to load…');
+                    }
+                }
                 if (command === 'reset') this.resetSession();
             });
         }
@@ -125,6 +132,11 @@ export class BotStore {
 
     setWorkspace(workspace: Blockly.WorkspaceSvg | null) {
         this.workspace = workspace;
+        if (workspace && this.pending_run) {
+            this.pending_run = false;
+            this.setRunError('');
+            void this.start();
+        }
     }
 
     setSpeed(speed: TRunSpeed) {

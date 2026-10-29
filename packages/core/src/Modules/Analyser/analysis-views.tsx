@@ -112,7 +112,21 @@ const AnalysisViews = ({ analysisTool }: { analysisTool: React.ReactNode }) => {
                     {view === 'dcircles' ? (
                         <>
                             <section className='analysis-tool-page__circles' aria-label='Last digit percentages'>
-                                {scan.counts.map((count, digit) => <div key={digit} className={digit === scan.latest ? 'is-latest' : ''} style={{ '--digit-progress': `${pct(count, scan.sample_size)}%` } as React.CSSProperties}><b>{digit}</b><span>{pct(count, scan.sample_size)}%</span></div>)}
+                                {scan.counts.map((count, digit) => (
+                                    <button
+                                        key={digit}
+                                        type='button'
+                                        className={`${digit === scan.latest ? 'is-latest ' : ''}${digit === matchDigit ? 'is-selected' : ''}`}
+                                        style={{ '--digit-progress': `${pct(count, scan.sample_size)}%` } as React.CSSProperties}
+                                        aria-label={`Select digit ${digit}, frequency ${pct(count, scan.sample_size)} percent`}
+                                        aria-pressed={digit === matchDigit}
+                                        title={`Select digit ${digit} for Matches/Differs analysis`}
+                                        onClick={() => setMatchDigit(digit)}
+                                    >
+                                        <b>{digit}</b>
+                                        <span>{pct(count, scan.sample_size)}%</span>
+                                    </button>
+                                ))}
                             </section>
                             <section className='analysis-tool-page__quadrants'>
                                 <AnalysisMetric title='Over / Under Analysis' left={`Over ${overBarrier} ${pct(over, digits.length)}%`} right={`Under ${underBarrier} ${pct(under, digits.length)}%`} leftValue={over} rightValue={under} history={overHistory} streak={`Current streak: ${digitStreak(digit => digit > overBarrier ? scan.latest > overBarrier : digit < underBarrier ? scan.latest < underBarrier : false)}x ${scan.latest > overBarrier ? 'Over' : scan.latest < underBarrier ? 'Under' : 'Neither'}`} control={<div className='analysis-tool-page__threshold-controls'><PredictionSelect label='Over value' value={overBarrier} onChange={setOverBarrier} /><PredictionSelect label='Under value' value={underBarrier} onChange={setUnderBarrier} /></div>} />

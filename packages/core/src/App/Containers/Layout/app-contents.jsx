@@ -13,7 +13,7 @@ import PlatformNavHeader from '../../Components/Layout/platform-nav-header';
 import BotActivityPanel from '../../Components/Layout/bot-activity-panel';
 import RiskDisclaimer from '../../Components/Layout/risk-disclaimer';
 
-import '@deriv/bot/dist/bot/css/bot.css';
+import '../../Components/Layout/bot-activity-panel.scss';
 
 const AppContents = observer(({ children }) => {
     const [show_cookie_banner, setShowCookieBanner] = React.useState(false);

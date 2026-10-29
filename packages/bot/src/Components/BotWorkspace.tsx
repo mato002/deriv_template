@@ -104,7 +104,14 @@ const BotWorkspace = observer(({ onReady }: TBotWorkspaceProps) => {
         onReady(workspace, pending.action === 'quick_modal');
         bot.setWorkspace(workspace);
 
-        const auto_run_timeout = pending_parameters?.run_after_apply
+        let run_after_navigation = false;
+        try {
+            run_after_navigation = sessionStorage.getItem('deriv_bot_pending_run') === 'true';
+            if (run_after_navigation) sessionStorage.removeItem('deriv_bot_pending_run');
+        } catch {
+            // A run request can still be made from the shared panel after the workspace loads.
+        }
+        const auto_run_timeout = (pending_parameters?.run_after_apply || run_after_navigation)
             ? window.setTimeout(() => {
                   if (!client.is_logged_in) {
                       bot.setMatchesConfig(null);

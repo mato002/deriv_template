@@ -116,10 +116,13 @@
     &__price strong { color: #07966f; font-size: 2.4rem; }
 
     &__circles { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 0.8rem; padding: 1.2rem; border: 1px solid var(--analysis-border); border-radius: 0.8rem; background: var(--analysis-section); }
-    &__circles div { display: flex; aspect-ratio: 1; max-width: 7.2rem; flex-direction: column; align-items: center; justify-content: center; justify-self: center; border: 0.4rem solid var(--analysis-border); border-radius: 50%; background: conic-gradient(var(--color-interactive-primary, #00e5c0) var(--digit-progress), #dfe3e6 0); box-shadow: inset 0 0 0 0.4rem var(--analysis-surface), 0 0.3rem 0.8rem #122b431c; color: var(--analysis-ink); }
-    &__circles b { font-size: 1.8rem; }
-    &__circles span { font-size: 1.1rem; }
+    &__circles button { display: flex; width: min(100%, 9rem); aspect-ratio: 1; flex-direction: column; align-items: center; justify-content: center; justify-self: center; padding: 0.4rem; border: 0.4rem solid var(--analysis-border); border-radius: 50%; appearance: none; background: conic-gradient(var(--color-interactive-primary, #00e5c0) var(--digit-progress), #dfe3e6 0); box-shadow: inset 0 0 0 0.4rem var(--analysis-surface), 0 0.3rem 0.8rem #122b431c; color: var(--analysis-ink); font: inherit; cursor: pointer; transition: transform 120ms ease, box-shadow 120ms ease; }
+    &__circles button:hover { transform: scale(1.06); box-shadow: inset 0 0 0 0.4rem var(--analysis-surface), 0 0.4rem 1rem #122b4340; }
+    &__circles button:focus-visible { outline: 0.3rem solid var(--color-interactive-primary, #00e5c0); outline-offset: 0.3rem; }
+    &__circles b { font-size: 2rem; line-height: 1.2; }
+    &__circles span { font-size: 1.2rem; line-height: 1.2; }
     &__circles .is-latest { border-color: #111; background: #111; color: #fff; }
+    &__circles .is-selected:not(.is-latest) { outline: 0.2rem solid var(--color-interactive-primary, #00bfa5); outline-offset: 0.2rem; }
 
     &__tick-strip { display: flex; justify-content: center; gap: 0.5rem; overflow: hidden; padding: 1rem; border: 1px solid var(--analysis-border); border-radius: 0.8rem; background: var(--analysis-section); }
     &__tick-strip span { display: grid; width: 3.2rem; height: 3.2rem; flex: 0 0 auto; place-items: center; border-radius: 50%; color: #fff; font-weight: 700; }
@@ -176,7 +179,7 @@
     .analysis-tool-page {
         &__controls { grid-template-columns: 1fr 1fr; }
         &__price { grid-column: 1 / -1; }
-        &__circles { grid-template-columns: repeat(5, 1fr); }
+        &__circles { grid-template-columns: repeat(5, minmax(0, 1fr)); }
         &__quadrants { grid-template-columns: 1fr; }
         &__tick-strip { justify-content: flex-start; }
         &__digits { grid-template-columns: repeat(10, 1fr); }
