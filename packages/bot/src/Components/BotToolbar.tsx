@@ -14,6 +14,7 @@ import { useBotStore } from '../Stores/bot-store-context';
 type TBotToolbarProps = {
     workspace: Blockly.WorkspaceSvg | null;
     onQuickStrategy: () => void;
+    isMobile: boolean;
 };
 
 const downloadText = (filename: string, content: string) => {
@@ -26,9 +27,29 @@ const downloadText = (filename: string, content: string) => {
     URL.revokeObjectURL(url);
 };
 
-const BotToolbar = ({ workspace, onQuickStrategy }: TBotToolbarProps) => {
+const BotToolbar = ({ workspace, onQuickStrategy, isMobile }: TBotToolbarProps) => {
     const file_input_ref = React.useRef<HTMLInputElement>(null);
     const bot = useBotStore();
+    const [is_toolbox_visible, setIsToolboxVisible] = React.useState(!isMobile);
+
+    React.useEffect(() => {
+        const toolbox = workspace?.getToolbox();
+        if (!toolbox) return;
+        toolbox.setVisible(!isMobile);
+        setIsToolboxVisible(!isMobile);
+        window.requestAnimationFrame(() => Blockly.svgResize(workspace));
+    }, [workspace, isMobile]);
+
+    const toggleToolbox = () => {
+        const active_workspace = workspace;
+        if (!active_workspace) return;
+        const toolbox = active_workspace.getToolbox();
+        if (!toolbox) return;
+        const next_visibility = !is_toolbox_visible;
+        toolbox.setVisible(next_visibility);
+        setIsToolboxVisible(next_visibility);
+        window.requestAnimationFrame(() => Blockly.svgResize(active_workspace));
+    };
 
     const saveWorkspace = () => {
         if (!workspace) return;
@@ -108,6 +129,20 @@ const BotToolbar = ({ workspace, onQuickStrategy }: TBotToolbarProps) => {
             </Button>
             <Button tertiary small type='button' onClick={() => workspace?.zoomCenter(-1)} title={localize('Zoom -')} aria-label={localize('Zoom -')}>
                 <span className='bot-toolbar__icon' aria-hidden='true'>−</span><span className='bot-toolbar__label'>{localize('Zoom -')}</span>
+            </Button>
+            <Button
+                tertiary
+                small
+                type='button'
+                onClick={toggleToolbox}
+                disabled={!workspace}
+                aria-pressed={is_toolbox_visible}
+                title={localize(is_toolbox_visible ? 'Hide block menu' : 'Show block menu')}
+                aria-label={localize(is_toolbox_visible ? 'Hide block menu' : 'Show block menu')}
+                className='bot-toolbar__toolbox-toggle'
+            >
+                <span className='bot-toolbar__icon' aria-hidden='true'>{is_toolbox_visible ? '◧' : '▤'}</span>
+                <span className='bot-toolbar__label'>{localize(is_toolbox_visible ? 'Hide blocks' : 'Show blocks')}</span>
             </Button>
         </div>
     );

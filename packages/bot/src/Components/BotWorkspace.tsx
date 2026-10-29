@@ -15,10 +15,11 @@ import { WORKSPACE_STORAGE_KEY } from '../Constants';
 import { useBotStore } from '../Stores/bot-store-context';
 
 type TBotWorkspaceProps = {
+    isMobile: boolean;
     onReady: (workspace: Blockly.WorkspaceSvg, open_quick_strategy?: boolean) => void;
 };
 
-const BotWorkspace = observer(({ onReady }: TBotWorkspaceProps) => {
+const BotWorkspace = observer(({ isMobile, onReady }: TBotWorkspaceProps) => {
     const container_ref = React.useRef<HTMLDivElement>(null);
     const workspace_ref = React.useRef<Blockly.WorkspaceSvg | null>(null);
     const { ui, client, common } = useStore();
@@ -56,6 +57,7 @@ const BotWorkspace = observer(({ onReady }: TBotWorkspaceProps) => {
             },
             sounds: false,
         });
+        if (isMobile) workspace.getToolbox()?.setVisible(false);
 
         const pending = consumePendingWorkspace();
         const pending_parameters = consumePendingBotParameters();

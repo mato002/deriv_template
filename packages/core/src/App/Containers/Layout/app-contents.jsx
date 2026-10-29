@@ -21,7 +21,8 @@ const AppContents = observer(({ children }) => {
     const { isDesktop, isMobile } = useDevice();
     const location = useLocation();
     const has_access_denied_error = location.search.includes('access_denied');
-    const show_platform_header = !location.pathname.startsWith('/endpoint') && (!isMobile || location.pathname.startsWith(routes.bot));
+    const is_mobile_bot_builder = isMobile && location.pathname.startsWith(routes.bot);
+    const show_platform_header = !location.pathname.startsWith('/endpoint') && !isMobile;
     const show_shared_bot_activity = show_platform_header && !location.pathname.startsWith(routes.bot);
     const is_mobile_scrollable_page =
         isMobile &&
@@ -100,6 +101,7 @@ const AppContents = observer(({ children }) => {
                 'app-contents--show-positions-drawer': active_sidebar_flyout,
                 'app-contents--is-disabled': is_app_disabled,
                 'app-contents--is-mobile': isMobile,
+                'app-contents--is-mobile-bot-builder': is_mobile_bot_builder,
                 'app-contents--is-scrollable': is_mobile_scrollable_page,
                 'app-contents--is-route-modal': is_route_modal_on,
                 'app-contents--is-hidden': has_access_denied_error,

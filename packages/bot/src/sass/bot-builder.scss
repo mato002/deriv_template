@@ -9,7 +9,7 @@
 
     @include mobile-screen {
         min-height: 0;
-        height: calc(100dvh - var(--platform-nav-header-height, 9rem));
+        height: 100%;
     }
 
     &__workspace-wrap {
@@ -238,6 +238,12 @@
         padding: 0 1rem;
         border-radius: 0.6rem;
         font-weight: 600;
+    }
+
+    .bot-toolbar__toolbox-toggle {
+        margin-left: 0.6rem;
+        border-left: 1px solid var(--color-surface-border, #e6e9eb);
+        padding-left: 1.4rem;
     }
 }
 
@@ -592,9 +598,13 @@
 }
 
 @include mobile-screen {
-    .app-contents--with-platform-header .bot-builder {
+    .bot-header {
+        display: none;
+    }
+
+    .app-contents--is-mobile-bot-builder .bot-builder {
         min-height: 0;
-        height: calc(100dvh - var(--platform-nav-header-height, 9rem));
+        height: 100%;
     }
 
     .bot-toolbar {

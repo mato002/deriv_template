@@ -37,8 +37,8 @@ const BotBuilder = observer(() => {
             {!isMobile && <BotHeader />}
             <div className='bot-builder__body'>
                 <div className='bot-builder__workspace-wrap'>
-                    <BotToolbar workspace={workspace} onQuickStrategy={() => setIsQuickStrategyOpen(true)} />
-                    <BotWorkspace onReady={(ready_workspace, open_quick_strategy) => {
+                    <BotToolbar workspace={workspace} isMobile={isMobile} onQuickStrategy={() => setIsQuickStrategyOpen(true)} />
+                    <BotWorkspace isMobile={isMobile} onReady={(ready_workspace, open_quick_strategy) => {
                         setWorkspace(ready_workspace);
                         if (open_quick_strategy) setIsQuickStrategyOpen(true);
                     }} />
