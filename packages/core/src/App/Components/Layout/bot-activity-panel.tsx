@@ -234,7 +234,6 @@ const BotActivityPanel = () => {
                 {(['summary', 'transactions', 'journal'] as const).map(item => (
                     <button key={item} type='button' role='tab' aria-selected={tab === item} className={tab === item ? 'is-active' : ''} onClick={() => setTab(item)}>
                         {item === 'summary' ? localize('Summary') : item === 'transactions' ? localize('Transactions') : localize('Journal')}
-                        {item === 'transactions' && activity.transactions.some(tx => tx.status === 'open') && <b>{activity.transactions.filter(tx => tx.status === 'open').length}</b>}
                     </button>
                 ))}
                 <button type='button' className='bot-activity-panel__toggle' aria-label={localize('Toggle panel')} onClick={() => setIsCollapsed(value => !value)}>{is_collapsed ? '‹' : '›'}</button>

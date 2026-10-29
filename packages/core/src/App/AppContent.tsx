@@ -1,6 +1,8 @@
 import React from 'react';
+import { useLocation } from 'react-router-dom';
 
 import { useMobileBridge } from '@deriv/api';
+import { routes } from '@deriv/shared';
 import { observer, useStore } from '@deriv/stores';
 import { ThemeProvider } from '@deriv-com/quill-ui';
 import { getInitialLanguage, useTranslations } from '@deriv-com/translations';
@@ -22,6 +24,8 @@ const AppContent: React.FC<{ passthrough: any }> = observer(({ passthrough }) =>
     const { is_dark_mode_on } = store.ui;
 
     const { isMobile } = useDevice();
+    const { pathname } = useLocation();
+    const is_bot_builder = pathname.startsWith(routes.bot);
 
     const { switchLanguage } = useTranslations();
     const { isBridgeAvailable, sendBridgeEvent } = useMobileBridge();
@@ -48,13 +52,13 @@ const AppContent: React.FC<{ passthrough: any }> = observer(({ passthrough }) =>
     return (
         <ThemeProvider theme={is_dark_mode_on ? 'dark' : 'light'}>
             <LandscapeBlocker />
-            {isMobile && <Header />}
+            {isMobile && !is_bot_builder && <Header />}
             <ErrorBoundary root_store={store}>
                 <AppContents>
                     <Routes {...({ passthrough } as any)} />
                 </AppContents>
             </ErrorBoundary>
-            {isMobile && <BottomNav />}
+            {isMobile && !is_bot_builder && <BottomNav />}
             <ErrorBoundary root_store={store}>
                 <AppModals />
             </ErrorBoundary>

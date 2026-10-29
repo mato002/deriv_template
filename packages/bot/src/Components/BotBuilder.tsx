@@ -12,6 +12,7 @@ import BotWorkspace from './BotWorkspace';
 import ControlBar from './ControlBar';
 import RunSettingsFooter from './RunSettingsFooter';
 import QuickStrategyModal from './QuickStrategyModal';
+import RunPanel from './RunPanel/RunPanel';
 import { useBotStore } from '../Stores/bot-store-context';
 
 const BotBuilder = observer(() => {
@@ -26,6 +27,11 @@ const BotBuilder = observer(() => {
         bot.attachSocket(WS, client.currency || 'USD', client.loginid || 'guest');
     }, [WS, client.currency, client.loginid, bot]);
 
+    React.useEffect(() => {
+        if (isMobile && bot.is_drawer_open) bot.toggleDrawer();
+        else if (!isMobile && !bot.is_drawer_open) bot.toggleDrawer();
+    }, [isMobile, bot]);
+
     return (
         <div className='bot-builder' data-testid='dt_bot_builder'>
             {!isMobile && <BotHeader />}
@@ -38,8 +44,10 @@ const BotBuilder = observer(() => {
                     }} />
                     <RunSettingsFooter />
                 </div>
+                {!isMobile && <RunPanel />}
             </div>
             <ControlBar />
+            {isMobile && <RunPanel mobile />}
             {is_quick_strategy_open && workspace && <QuickStrategyModal workspace={workspace} onClose={() => setIsQuickStrategyOpen(false)} />}
         </div>
     );

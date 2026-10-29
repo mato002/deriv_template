@@ -85,29 +85,29 @@ const BotToolbar = ({ workspace, onQuickStrategy }: TBotToolbarProps) => {
                 className='bot-toolbar__file'
                 onChange={onFile}
             />
-            <Button primary small type='button' onClick={onQuickStrategy}>
-                {localize('Quick strategy')}
+            <Button primary small type='button' onClick={onQuickStrategy} title={localize('Quick strategy')} aria-label={localize('Quick strategy')}>
+                <span className='bot-toolbar__icon' aria-hidden='true'>✦</span><span className='bot-toolbar__label'>{localize('Quick strategy')}</span>
             </Button>
-            <Button tertiary small type='button' onClick={() => file_input_ref.current?.click()}>
-                {localize('Import')}
+            <Button tertiary small type='button' onClick={() => file_input_ref.current?.click()} title={localize('Import')} aria-label={localize('Import')}>
+                <span className='bot-toolbar__icon' aria-hidden='true'>↓</span><span className='bot-toolbar__label'>{localize('Import')}</span>
             </Button>
-            <Button tertiary small type='button' onClick={saveWorkspace}>
-                {localize('Export')}
+            <Button tertiary small type='button' onClick={saveWorkspace} title={localize('Export')} aria-label={localize('Export')}>
+                <span className='bot-toolbar__icon' aria-hidden='true'>↑</span><span className='bot-toolbar__label'>{localize('Export')}</span>
             </Button>
-            <Button tertiary small type='button' onClick={() => workspace?.undo(false)}>
-                {localize('Undo')}
+            <Button tertiary small type='button' onClick={() => workspace?.undo(false)} title={localize('Undo')} aria-label={localize('Undo')}>
+                <span className='bot-toolbar__icon' aria-hidden='true'>↶</span><span className='bot-toolbar__label'>{localize('Undo')}</span>
             </Button>
-            <Button tertiary small type='button' onClick={() => workspace?.undo(true)}>
-                {localize('Redo')}
+            <Button tertiary small type='button' onClick={() => workspace?.undo(true)} title={localize('Redo')} aria-label={localize('Redo')}>
+                <span className='bot-toolbar__icon' aria-hidden='true'>↷</span><span className='bot-toolbar__label'>{localize('Redo')}</span>
             </Button>
-            <Button tertiary small type='button' onClick={resetWorkspace}>
-                {localize('Reset')}
+            <Button tertiary small type='button' onClick={resetWorkspace} title={localize('Reset')} aria-label={localize('Reset')}>
+                <span className='bot-toolbar__icon' aria-hidden='true'>⟲</span><span className='bot-toolbar__label'>{localize('Reset')}</span>
             </Button>
-            <Button tertiary small type='button' onClick={() => workspace?.zoomCenter(1)}>
-                {localize('Zoom +')}
+            <Button tertiary small type='button' onClick={() => workspace?.zoomCenter(1)} title={localize('Zoom +')} aria-label={localize('Zoom +')}>
+                <span className='bot-toolbar__icon' aria-hidden='true'>＋</span><span className='bot-toolbar__label'>{localize('Zoom +')}</span>
             </Button>
-            <Button tertiary small type='button' onClick={() => workspace?.zoomCenter(-1)}>
-                {localize('Zoom -')}
+            <Button tertiary small type='button' onClick={() => workspace?.zoomCenter(-1)} title={localize('Zoom -')} aria-label={localize('Zoom -')}>
+                <span className='bot-toolbar__icon' aria-hidden='true'>−</span><span className='bot-toolbar__label'>{localize('Zoom -')}</span>
             </Button>
         </div>
     );
