@@ -9,7 +9,7 @@ import {
     StandalonePlayRegularIcon,
     StandalonePuzzleRegularIcon,
 } from '@deriv/quill-icons';
-import { queueQuickStrategy, routes } from '@deriv/shared';
+import { queueQuickStrategyModal, routes } from '@deriv/shared';
 import { observer } from '@deriv/stores';
 import { Localize, localize } from '@deriv-com/translations';
 
@@ -76,11 +76,11 @@ const Dashboard = observer(() => {
         {
             id: 'quick',
             title: localize('Quick strategy'),
-            description: localize('Start with a ready Volatility 100 (1s) Rise/Fall bot and run it.'),
+            description: localize('Choose a strategy template, then set the market, stake, and duration in Bot Builder.'),
             action: localize('Use quick bot'),
             icon: <StandalonePlayRegularIcon iconSize='md' fill='var(--color-interactive-primary)' />,
             onClick: () => {
-                queueQuickStrategy();
+                queueQuickStrategyModal();
                 goToBot();
             },
         },

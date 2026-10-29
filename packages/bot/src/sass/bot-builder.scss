@@ -1279,3 +1279,154 @@ html.dark .bot-workspace .blocklyToolboxDiv {
     }
 }
 /* stylelint-enable no-duplicate-selectors */
+.quick-strategy-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    background: rgba(8, 12, 18, 0.72);
+
+    &__dialog {
+        display: grid;
+        grid-template-columns: minmax(20rem, 30%) minmax(0, 1fr);
+        width: min(90rem, 100%);
+        min-height: 58rem;
+        max-height: min(82vh, 78rem);
+        overflow: hidden;
+        border-radius: 1.2rem;
+        background: var(--color-surface-primary, #fff);
+        color: var(--color-text-primary, #1d1d1d);
+        box-shadow: 0 2rem 6rem rgba(0, 0, 0, 0.25);
+    }
+
+    &__steps {
+        padding: 2.4rem;
+        background: #f3f4f5;
+
+        h2 { margin: 0 0 1.6rem; font-size: 2rem; }
+        p { margin: 0 0 2.4rem; line-height: 1.5; }
+
+        div {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin: 1.2rem 0;
+            color: #8b9097;
+            font-weight: 600;
+        }
+
+        b {
+            display: grid;
+            place-items: center;
+            width: 2.8rem;
+            height: 2.8rem;
+            border: 2px solid currentColor;
+            border-radius: 50%;
+        }
+
+        .is-active { color: #20242b; }
+        .is-complete { color: #00a887; }
+    }
+
+    &__content {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        padding: 6.4rem 2rem 2rem;
+
+        footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 1rem;
+            margin-top: auto;
+            padding-top: 2rem;
+        }
+
+        footer button {
+            min-height: 4rem;
+            padding: 0 1.6rem;
+            border: 1px solid #d5d8dc;
+            border-radius: 0.8rem;
+            background: #fff;
+            cursor: pointer;
+            font-weight: 600;
+        }
+    }
+
+    &__close {
+        position: absolute;
+        top: 1.6rem;
+        right: 1.6rem;
+        border: 0;
+        background: transparent;
+        color: #555;
+        cursor: pointer;
+        font-size: 2.8rem;
+        line-height: 1;
+    }
+
+    &__search {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        min-height: 4rem;
+        padding: 0 1.2rem;
+        border-radius: 0.8rem;
+        background: #f2f3f4;
+
+        input { width: 100%; border: 0; outline: 0; background: transparent; }
+    }
+
+    &__template-list {
+        overflow-y: auto;
+        padding-top: 1.6rem;
+
+        h3 { margin: 0 0 0.8rem; font-size: 1.5rem; }
+
+        button {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            padding: 1.2rem 0.8rem;
+            border: 0;
+            border-bottom: 1px solid #eceef0;
+            background: transparent;
+            color: inherit;
+            cursor: pointer;
+            text-align: left;
+        }
+
+        button.is-selected { color: #007e68; font-weight: 700; }
+        button span { font-size: 2rem; line-height: 1; }
+    }
+
+    &__primary {
+        border: 0 !important;
+        background: #00c9a7 !important;
+        color: #06251f;
+    }
+
+    &__form {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.6rem;
+
+        label { display: flex; flex-direction: column; gap: 0.8rem; font-size: 1.3rem; font-weight: 600; }
+        input, select, strong { min-height: 4.4rem; padding: 1rem; border: 1px solid #d5d8dc; border-radius: 0.6rem; background: #fff; color: #1d1d1d; font: inherit; }
+        strong { display: flex; align-items: center; }
+    }
+}
+
+@media (max-width: 700px) {
+    .quick-strategy-modal { padding: 0.8rem; }
+    .quick-strategy-modal__dialog { grid-template-columns: 1fr; min-height: 0; max-height: 94vh; overflow-y: auto; }
+    .quick-strategy-modal__steps { padding: 1.6rem; }
+    .quick-strategy-modal__steps p { margin-bottom: 1rem; }
+    .quick-strategy-modal__steps div { display: inline-flex; margin: 0 1rem 0 0; }
+    .quick-strategy-modal__content { min-height: 38rem; padding: 5.2rem 1.6rem 1.6rem; }
+    .quick-strategy-modal__form { grid-template-columns: 1fr; }
+}

@@ -13,6 +13,7 @@ import { useBotStore } from '../Stores/bot-store-context';
 
 type TBotToolbarProps = {
     workspace: Blockly.WorkspaceSvg | null;
+    onQuickStrategy: () => void;
 };
 
 const downloadText = (filename: string, content: string) => {
@@ -25,7 +26,7 @@ const downloadText = (filename: string, content: string) => {
     URL.revokeObjectURL(url);
 };
 
-const BotToolbar = ({ workspace }: TBotToolbarProps) => {
+const BotToolbar = ({ workspace, onQuickStrategy }: TBotToolbarProps) => {
     const file_input_ref = React.useRef<HTMLInputElement>(null);
     const bot = useBotStore();
 
@@ -84,7 +85,7 @@ const BotToolbar = ({ workspace }: TBotToolbarProps) => {
                 className='bot-toolbar__file'
                 onChange={onFile}
             />
-            <Button primary small type='button' onClick={resetWorkspace}>
+            <Button primary small type='button' onClick={onQuickStrategy}>
                 {localize('Quick strategy')}
             </Button>
             <Button tertiary small type='button' onClick={() => file_input_ref.current?.click()}>

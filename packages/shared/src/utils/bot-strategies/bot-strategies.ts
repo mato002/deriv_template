@@ -10,7 +10,7 @@ export type TSavedStrategy = {
     updated_at: number;
 };
 
-export type TPendingBotAction = 'quick' | 'load';
+export type TPendingBotAction = 'quick' | 'quick_modal' | 'load';
 export type TPendingMatchesConfig = {
     digits: number[];
     most_digits: number[];
@@ -166,6 +166,12 @@ export const queueQuickStrategy = () => {
     if (typeof sessionStorage === 'undefined') return;
     sessionStorage.removeItem(BOT_PENDING_XML_KEY);
     sessionStorage.setItem(BOT_PENDING_ACTION_KEY, 'quick');
+};
+
+export const queueQuickStrategyModal = () => {
+    if (typeof sessionStorage === 'undefined') return;
+    sessionStorage.removeItem(BOT_PENDING_XML_KEY);
+    sessionStorage.setItem(BOT_PENDING_ACTION_KEY, 'quick_modal');
 };
 
 export const consumePendingWorkspace = (): { action: TPendingBotAction | null; xml: string | null } => {

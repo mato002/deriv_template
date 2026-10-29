@@ -12,6 +12,7 @@ import BotWorkspace from './BotWorkspace';
 import ControlBar from './ControlBar';
 import RunPanel from './RunPanel/RunPanel';
 import RunSettingsFooter from './RunSettingsFooter';
+import QuickStrategyModal from './QuickStrategyModal';
 import { useBotStore } from '../Stores/bot-store-context';
 
 const BotBuilder = observer(() => {
@@ -20,6 +21,7 @@ const BotBuilder = observer(() => {
     const WS = useWS();
     const { isMobile } = useDevice();
     const [workspace, setWorkspace] = React.useState<Blockly.WorkspaceSvg | null>(null);
+    const [is_quick_strategy_open, setIsQuickStrategyOpen] = React.useState(false);
 
     React.useEffect(() => {
         bot.attachSocket(WS, client.currency || 'USD', client.loginid || 'guest');
@@ -30,13 +32,17 @@ const BotBuilder = observer(() => {
             {!isMobile && <BotHeader />}
             <div className='bot-builder__body'>
                 <div className='bot-builder__workspace-wrap'>
-                    <BotToolbar workspace={workspace} />
-                    <BotWorkspace onReady={setWorkspace} />
+                    <BotToolbar workspace={workspace} onQuickStrategy={() => setIsQuickStrategyOpen(true)} />
+                    <BotWorkspace onReady={(ready_workspace, open_quick_strategy) => {
+                        setWorkspace(ready_workspace);
+                        if (open_quick_strategy) setIsQuickStrategyOpen(true);
+                    }} />
                     <RunSettingsFooter />
                 </div>
                 <RunPanel />
             </div>
             <ControlBar />
+            {is_quick_strategy_open && workspace && <QuickStrategyModal workspace={workspace} onClose={() => setIsQuickStrategyOpen(false)} />}
         </div>
     );
 });

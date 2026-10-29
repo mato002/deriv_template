@@ -15,7 +15,7 @@ import { WORKSPACE_STORAGE_KEY } from '../Constants';
 import { useBotStore } from '../Stores/bot-store-context';
 
 type TBotWorkspaceProps = {
-    onReady: (workspace: Blockly.WorkspaceSvg) => void;
+    onReady: (workspace: Blockly.WorkspaceSvg, open_quick_strategy?: boolean) => void;
 };
 
 const BotWorkspace = observer(({ onReady }: TBotWorkspaceProps) => {
@@ -101,7 +101,7 @@ const BotWorkspace = observer(({ onReady }: TBotWorkspaceProps) => {
         });
 
         workspace_ref.current = workspace;
-        onReady(workspace);
+        onReady(workspace, pending.action === 'quick_modal');
         bot.setWorkspace(workspace);
 
         const auto_run_timeout = pending_parameters?.run_after_apply
