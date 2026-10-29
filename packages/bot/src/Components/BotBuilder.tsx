@@ -44,10 +44,9 @@ const BotBuilder = observer(() => {
                     }} />
                     <RunSettingsFooter />
                 </div>
-                {!isMobile && <RunPanel />}
+                {isMobile ? <RunPanel mobile /> : <RunPanel />}
             </div>
             <ControlBar />
-            {isMobile && <RunPanel mobile />}
             {is_quick_strategy_open && workspace && <QuickStrategyModal workspace={workspace} onClose={() => setIsQuickStrategyOpen(false)} />}
         </div>
     );

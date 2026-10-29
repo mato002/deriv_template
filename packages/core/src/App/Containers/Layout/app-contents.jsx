@@ -25,7 +25,7 @@ const AppContents = observer(({ children }) => {
     const show_shared_bot_activity = show_platform_header && !location.pathname.startsWith(routes.bot);
     const is_mobile_scrollable_page =
         isMobile &&
-        [routes.dashboard, routes.free_bots, routes.analyser, routes.scanner, routes.matches, routes.risk_calculator, routes.reports, routes.menu, routes.trader_positions].some(
+        [routes.dashboard, routes.free_bots, routes.analyser, routes.scanner, routes.matches, routes.risk_calculator, routes.hedging_tool, routes.reports, routes.menu, routes.trader_positions].some(
             route => location.pathname.startsWith(route)
         );
 

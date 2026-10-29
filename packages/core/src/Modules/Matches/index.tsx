@@ -1,7 +1,7 @@
 import React from 'react';
-import { useHistory } from 'react-router-dom';
 
-import { queueBotParameters, routes } from '@deriv/shared';
+import { redirectToLogin, useWS } from '@deriv/shared';
+import { useStore } from '@deriv/stores';
 
 import useAIDigitScan, { TSampleSize } from '../Analyser/use-ai-digit-scan';
 
@@ -43,7 +43,8 @@ const MatchesView = ({
     onSampleSizeChange: (value: TSampleSize) => void;
     onRefresh: () => void;
 }) => {
-    const history = useHistory();
+    const websocket = useWS();
+    const { client, common } = useStore();
     const { scan, quotes, quote_precision, is_loading, error, connection_status } = useAIDigitScan(symbol, sampleSize);
     const [trade_mode, setTradeMode] = React.useState<'most' | 'least' | 'opposite_entry'>('most');
     const [alternating, setAlternating] = React.useState(false);
@@ -57,6 +58,8 @@ const MatchesView = ({
     const [selected_digits, setSelectedDigits] = React.useState<number[]>([]);
     const [digit_stakes, setDigitStakes] = React.useState<TDigitStake>({});
     const [launch_message, setLaunchMessage] = React.useState('');
+    const [active_run, setActiveRun] = React.useState<'once' | 'auto' | null>(null);
+    const [stop_run, setStopRun] = React.useState<(() => void) | null>(null);
     const has_initialized_digit_selection = React.useRef(false);
 
     const counts = Array.isArray(scan.counts) ? scan.counts : Array.from({ length: 10 }, () => 0);
@@ -123,7 +126,7 @@ const MatchesView = ({
         setTradeMode(side);
         setSelectedDigits(get_digits_for_trade(side, entry_condition, alternating));
     };
-    const configure_bot = (single_trade = false) => {
+    const configure_bot = async (single_trade = false) => {
         if (!selected_digits.length) {
             setLaunchMessage('Select at least one digit to configure a bot.');
             return;
@@ -139,30 +142,61 @@ const MatchesView = ({
         Array.from({ length: 10 }, (_, digit) => {
             stakes[digit] = use_default_stake ? default_stake : digit_stakes[digit] || default_stake;
         });
-        queueBotParameters({
-            symbol,
-            mode: 'match_diff',
-            digit: first_digit,
-            barrier: first_digit,
-            amount: stakes[first_digit],
-            run_after_apply: true,
-            matches: {
-                digits: selected_digits,
-                most_digits: most_ranked,
-                least_digits: least_ranked,
-                digit_stakes: stakes,
-                alternating,
-                entry_enabled,
-                entry_length,
-                entry_condition,
-                entry_digits: entry_condition === 'all_least' ? least_ranked : most_ranked,
-                trade_mode,
-                single_trade,
-                take_profit,
-                stop_loss,
-            },
-        });
-        history.push(routes.bot);
+        if (!client.is_logged_in) {
+            await redirectToLogin(common.current_language);
+            return;
+        }
+        if (!websocket) {
+            setLaunchMessage('The Deriv connection is not ready. Reconnect and try again.');
+            return;
+        }
+        if (active_run) return;
+        setLaunchMessage(single_trade ? 'Starting one Matches contract…' : 'Starting Matches auto trading…');
+        setActiveRun(single_trade ? 'once' : 'auto');
+        try {
+            const { runBotFromAnalyser } = await import('../../../../bot/src/run-from-analyser');
+            const stop = runBotFromAnalyser({
+                symbol,
+                mode: 'match_diff',
+                digit: first_digit,
+                barrier: first_digit,
+                amount: stakes[first_digit],
+                matches: {
+                    digits: selected_digits,
+                    most_digits: most_ranked,
+                    least_digits: least_ranked,
+                    digit_stakes: stakes,
+                    alternating,
+                    entry_enabled,
+                    entry_length,
+                    entry_condition,
+                    entry_digits: entry_condition === 'all_least' ? least_ranked : most_ranked,
+                    trade_mode,
+                    single_trade,
+                    take_profit,
+                    stop_loss,
+                },
+            }, websocket, client.currency || 'USD', client.loginid || 'guest', error_message => {
+                setActiveRun(null);
+                setStopRun(null);
+                setLaunchMessage(error_message || (single_trade ? 'Matches trade completed.' : 'Matches auto trading stopped.'));
+            });
+            if (!stop) {
+                setActiveRun(null);
+                setLaunchMessage('Live run was not started.');
+                return;
+            }
+            setStopRun(() => stop);
+        } catch (error) {
+            setActiveRun(null);
+            setStopRun(null);
+            setLaunchMessage(error instanceof Error ? error.message : 'Could not start Matches trading.');
+        }
+    };
+
+    const stop_auto_trading = () => {
+        stop_run?.();
+        setLaunchMessage('Stop requested. The current contract will continue to be monitored until settlement.');
     };
 
     return (
@@ -217,10 +251,11 @@ const MatchesView = ({
                 <div className='matches-page__total-stake'>Total stake: <strong>{total_stake.toFixed(2)} {scan.sample_size ? '' : ''}</strong></div>
                 {launch_message && <p className='matches-page__feedback' role='status'>{launch_message}</p>}
                 <div className='matches-page__actions'>
-                    <button className='matches-page__launch matches-page__launch--once' type='button' disabled={!selected_digits.length || is_loading || !scan.sample_size || !trade_pool_ready} onClick={() => configure_bot(true)}>Trade Once</button>
-                    <button className='matches-page__launch matches-page__launch--auto' type='button' disabled={!selected_digits.length || is_loading || !scan.sample_size || !trade_pool_ready} onClick={() => configure_bot(false)}>Start Auto Trading</button>
+                    <button className='matches-page__launch matches-page__launch--once' type='button' disabled={!!active_run || !selected_digits.length || is_loading || !scan.sample_size || !trade_pool_ready} onClick={() => void configure_bot(true)}>Trade Once</button>
+                    <button className='matches-page__launch matches-page__launch--auto' type='button' disabled={active_run === 'once' || (!active_run && (!selected_digits.length || is_loading || !scan.sample_size || !trade_pool_ready))} onClick={active_run === 'auto' ? stop_auto_trading : () => void configure_bot(false)}>{active_run === 'auto' ? 'Stop Auto Trading' : 'Start Auto Trading'}</button>
+                    {active_run === 'once' && <button className='matches-page__launch matches-page__launch--stop' type='button' onClick={stop_auto_trading} disabled={!stop_run}>Stop Trade Once</button>}
                 </div>
-                <p className='matches-page__handoff-note'>Opens Bot Builder and starts with the selected digits, entry rule, alternating mode, stake plan, and run profit/loss limits. Live mode requires confirmation before trading.</p>
+                <p className='matches-page__handoff-note'>Runs here using Deriv’s live market feed and the shared trade activity panel. Live mode requires confirmation before real purchases.</p>
             </section>
             <p className='matches-page__note'>Frequency is descriptive, not predictive. Trading involves risk. Auto trading can place trades and lose money.</p>
         </main>

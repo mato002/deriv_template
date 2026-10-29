@@ -23,6 +23,8 @@ const Matches = React.lazy(() => import(/* webpackChunkName: "matches" */ 'Modul
 
 const RiskCalculator = React.lazy(() => import(/* webpackChunkName: "risk-calculator" */ 'Modules/RiskCalculator'));
 
+const HedgingTool = React.lazy(() => import(/* webpackChunkName: "hedging-tool" */ 'Modules/HedgingTool'));
+
 const Trader = React.lazy(() => import(/* webpackChunkName: "trader" */ '@deriv/trader'));
 
 const Reports = React.lazy(() => import(/* webpackChunkName: "reports" */ '@deriv/reports'));
@@ -150,6 +152,13 @@ const getModules = () => {
             component: RiskCalculator,
             getTitle: () => localize('Risk Calculator'),
             getDescription: () => localize('Plan your trades, size your stake, and understand your potential exposure.'),
+            protected: false,
+        },
+        {
+            path: routes.hedging_tool,
+            component: HedgingTool,
+            getTitle: () => localize('Hedging Tool'),
+            getDescription: () => localize('Quote and manage paired Deriv contracts from one workspace.'),
             protected: false,
         },
         {

@@ -30,6 +30,7 @@ export const runBotFromAnalyser = (
         applyBotParametersToWorkspace(workspace, parameters);
 
         bot_store.attachSocket(websocket, currency, account_id);
+        bot_store.setMatchesConfig(parameters.matches ?? null);
         bot_store.setWorkspace(workspace as Blockly.WorkspaceSvg);
         void bot_store.start().finally(() => {
             if (bot_store.workspace === (workspace as Blockly.WorkspaceSvg)) bot_store.setWorkspace(null);

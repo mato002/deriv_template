@@ -94,6 +94,13 @@ const PlatformNavHeader = observer(() => {
                     <Localize i18n_default_text='Risk Calculator' />
                 </Button>
                 <Button
+                    className={nav_item(pathname.startsWith(routes.hedging_tool))}
+                    type='button'
+                    onClick={() => history.push(routes.hedging_tool)}
+                >
+                    <Localize i18n_default_text='Hedging Tool' />
+                </Button>
+                <Button
                     className={nav_item(isManualTradePath(pathname))}
                     type='button'
                     onClick={() => history.push(routes.index)}

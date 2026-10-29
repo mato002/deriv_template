@@ -14,6 +14,7 @@ export const routes = {
     scanner: '/scanner',
     matches: '/matches',
     risk_calculator: '/risk_calculator',
+    hedging_tool: '/hedging-tool',
     trader_positions: '/positions',
     contract: '/contract/:contract_id',
 
@@ -41,6 +42,7 @@ export const DISABLE_LANDSCAPE_BLOCKER_ROUTES = [
     routes.scanner,
     routes.matches,
     routes.risk_calculator,
+    routes.hedging_tool,
     routes.trader_positions,
     routes.reports,
     routes.admin,

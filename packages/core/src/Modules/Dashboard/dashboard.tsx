@@ -74,6 +74,14 @@ const Dashboard = observer(() => {
             onClick: () => history.push(routes.risk_calculator),
         },
         {
+            id: 'hedging-tool',
+            title: localize('Hedging Tool'),
+            description: localize('Compare and place paired Deriv contracts with live quotes and settlement tracking.'),
+            action: localize('Open hedging tool'),
+            icon: <StandaloneFileChartColumnRegularIcon iconSize='md' fill='var(--color-interactive-primary)' />,
+            onClick: () => history.push(routes.hedging_tool),
+        },
+        {
             id: 'quick',
             title: localize('Quick strategy'),
             description: localize('Choose a strategy template, then set the market, stake, and duration in Bot Builder.'),

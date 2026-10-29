@@ -107,6 +107,13 @@ const MenuPage = observer(() => {
                                 suffix_icon={<StandaloneChevronRightRegularIcon iconSize='sm' />}
                             />
                         </div>
+                        <div className='menu-page__item' onClick={() => history.push(routes.hedging_tool)}>
+                            <MenuLink
+                                icon={<StandaloneShieldCheckRegularIcon iconSize='sm' />}
+                                text={localize('Hedging Tool')}
+                                suffix_icon={<StandaloneChevronRightRegularIcon iconSize='sm' />}
+                            />
+                        </div>
                         <div className='menu-page__item' onClick={() => history.push(routes.matches)}>
                             <MenuLink
                                 icon={<StandaloneShieldCheckRegularIcon iconSize='sm' />}

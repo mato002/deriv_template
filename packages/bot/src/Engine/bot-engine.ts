@@ -806,7 +806,14 @@ export class BotEngine {
                 end_epoch = tick.epoch;
                 elapsed_ticks += 1;
                 contract_path.push(tick.quote);
-                this.callbacks.onTransactionUpdate(id, { ticks_elapsed: elapsed_ticks });
+                const progress_update: Partial<TBotTransaction> = { ticks_elapsed: elapsed_ticks };
+                if (contract_type === 'DIGITEVEN' || contract_type === 'DIGITODD') {
+                    const tick_is_even = lastDigitFromQuote(tick.quote_text ?? tick.quote) % 2 === 0;
+                    const is_winning_tick = contract_type === 'DIGITEVEN' ? tick_is_even : !tick_is_even;
+                    progress_update.current_value = is_winning_tick ? payout : 0;
+                    progress_update.profit = is_winning_tick ? payout - options.amount : -options.amount;
+                }
+                this.callbacks.onTransactionUpdate(id, progress_update);
                 const timeduration = options.duration * DURATION_SECONDS[options.duration_unit];
                 if (
                     options.duration_unit === 't'
@@ -824,41 +831,24 @@ export class BotEngine {
         const end_digit = lastDigitFromQuote(end);
         let won: boolean;
         switch (contract_type) {
-            case 'CALL':
-                won = end > start;
-                break;
-            case 'CALLE':
-                won = end >= start;
-                break;
-            case 'PUT':
-                won = end < start;
-                break;
-            case 'PUTE':
-                won = end <= start;
-                break;
-            case 'DIGITMATCH':
-                won = end_digit === Number(options.barrier);
-                break;
-            case 'DIGITDIFF':
-                won = end_digit !== Number(options.barrier);
-                break;
-            case 'DIGITOVER':
-                won = end_digit > Number(options.barrier);
-                break;
-            case 'DIGITUNDER':
-                won = end_digit < Number(options.barrier);
-                break;
+            case 'CALL': won = end > start; break;
+            case 'CALLE': won = end >= start; break;
+            case 'PUT': won = end < start; break;
+            case 'PUTE': won = end <= start; break;
+            case 'DIGITEVEN': won = end_digit % 2 === 0; break;
+            case 'DIGITODD': won = end_digit % 2 !== 0; break;
+            case 'DIGITMATCH': won = end_digit === Number(options.barrier); break;
+            case 'DIGITDIFF': won = end_digit !== Number(options.barrier); break;
+            case 'DIGITOVER': won = end_digit > Number(options.barrier); break;
+            case 'DIGITUNDER': won = end_digit < Number(options.barrier); break;
             case 'RUNHIGH':
-                won =
-                    contract_path.length === required_ticks + 1 &&
-                    contract_path.slice(1).every((quote, index) => quote > contract_path[index]);
+                won = contract_path.length === required_ticks + 1 && contract_path.slice(1).every((quote, index) => quote > contract_path[index]);
                 break;
             case 'RUNLOW':
-                won =
-                    contract_path.length === required_ticks + 1 &&
-                    contract_path.slice(1).every((quote, index) => quote < contract_path[index]);
+                won = contract_path.length === required_ticks + 1 && contract_path.slice(1).every((quote, index) => quote < contract_path[index]);
                 break;
             default:
+                this.callbacks.onTransactionUpdate(id, { status: 'error', current_value: 0, profit: -options.amount });
                 throw new Error(`Paper mode does not yet support ${contract_type}.`);
         }
 
