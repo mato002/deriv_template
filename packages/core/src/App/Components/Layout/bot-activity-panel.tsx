@@ -1,7 +1,8 @@
 import React from 'react';
 import { useHistory, useLocation } from 'react-router-dom';
 
-import { formatMoney, routes } from '@deriv/shared';
+import { formatMoney, getContractPath, routes } from '@deriv/shared';
+import { DataTable, IconTradeTypes, Money, SymbolIconsMapper } from '@deriv/components';
 import { useStore } from '@deriv/stores';
 import { Localize, localize } from '@deriv-com/translations';
 
@@ -33,6 +34,14 @@ type TActivity = {
         profit?: number;
         status: string;
         time: number;
+        currency?: string;
+        duration?: number;
+        duration_unit?: string;
+        ticks_elapsed?: number;
+        started_at?: number;
+        expires_at?: number;
+        current_value?: number;
+        can_sell?: boolean;
     }>;
     journal: Array<{ id: string; time: number; type: string; message: string }>;
 };
@@ -48,6 +57,8 @@ const empty_activity = (account_id: string): TActivity => ({
     transactions: [],
     journal: [],
 });
+
+const EmptyTableLoader = () => null;
 
 const readList = <T,>(key: string): T[] => {
     try {
@@ -79,7 +90,6 @@ const BotActivityPanel = () => {
     const account_id = client.loginid || 'guest';
     const [tab, setTab] = React.useState<'summary' | 'transactions' | 'journal'>('summary');
     const [is_collapsed, setIsCollapsed] = React.useState(false);
-    const [selected_transaction, setSelectedTransaction] = React.useState<string | null>(null);
     const [journal_filter, setJournalFilter] = React.useState('all');
     const [activity, setActivity] = React.useState<TActivity>(() => empty_activity(account_id));
 
@@ -137,10 +147,61 @@ const BotActivityPanel = () => {
             // The panel can still reset its visible state when storage is unavailable.
         }
         setActivity(empty_activity(account_id));
-        setSelectedTransaction(null);
     };
     const money = (value: number) => formatMoney(client.currency || 'USD', Number(value || 0), true);
-    const selected_tx = activity.transactions.find(tx => tx.id === selected_transaction);
+    const recent_tx = activity.transactions[0];
+    const transaction_columns: React.ComponentProps<typeof DataTable>['columns'] = [
+        {
+            title: localize('Type'),
+            col_index: 'trade_type',
+            renderCellContent: ({ row_obj }) => {
+                const transaction = row_obj as TActivity['transactions'][number];
+                return (
+                    <div className='bot-activity-panel__transaction-type'>
+                        <SymbolIconsMapper symbol={transaction.symbol || ''} iconSize='sm' />
+                        {transaction.contract_type && <IconTradeTypes type={transaction.contract_type} iconSize='sm' />}
+                    </div>
+                );
+            },
+        },
+        {
+            title: localize('Entry/Exit spot'),
+            col_index: 'entry_spot',
+            renderCellContent: ({ row_obj }) => {
+                const transaction = row_obj as TActivity['transactions'][number];
+                return (
+                    <div className='bot-activity-panel__transaction-spots'>
+                        <span>{transaction.entry_spot ?? '—'}</span>
+                        <span>{transaction.exit_spot ?? (transaction.status === 'open' ? localize('Open') : '—')}</span>
+                    </div>
+                );
+            },
+        },
+        {
+            title: localize('Buy price and P/L'),
+            col_index: 'buy_price',
+            renderCellContent: ({ row_obj }) => {
+                const transaction = row_obj as TActivity['transactions'][number];
+                return (
+                    <div className='bot-activity-panel__transaction-values'>
+                        <Money amount={transaction.buy_price} currency={transaction.currency || client.currency || 'USD'} show_currency />
+                        {transaction.profit !== undefined ? (
+                            <span className={transaction.profit >= 0 ? 'is-profit' : 'is-loss'}>
+                                <Money amount={transaction.profit} currency={transaction.currency || client.currency || 'USD'} has_sign show_currency />
+                            </span>
+                        ) : (
+                            <span>{localize('Open')}</span>
+                        )}
+                    </div>
+                );
+            },
+        },
+    ];
+    const contract_progress = recent_tx?.duration && recent_tx.duration_unit === 't'
+        ? Math.min(100, Math.max(5, ((recent_tx.ticks_elapsed || 0) / recent_tx.duration) * 100))
+        : recent_tx?.started_at && recent_tx.expires_at
+          ? Math.min(100, Math.max(5, ((Date.now() - recent_tx.started_at) / Math.max((recent_tx.expires_at - recent_tx.started_at) * 1000, 1000)) * 100))
+          : 40;
     const filtered_journal = activity.journal.filter(entry => {
         const message = entry.message.toLowerCase();
         if (journal_filter === 'bought') return /purchased|bought/.test(message);
@@ -182,15 +243,32 @@ const BotActivityPanel = () => {
                 <>
                     <div className='bot-activity-panel__body'>
                         {tab === 'summary' && (
-                            activity.stats.number_of_runs || activity.is_running ? (
-                                <div className='bot-activity-panel__summary-grid'>
-                                    <article><span><Localize i18n_default_text='Total stake' /></span><strong>{money(activity.stats.total_stake)}</strong></article>
-                                    <article><span><Localize i18n_default_text='Total payout' /></span><strong>{money(activity.stats.total_payout)}</strong></article>
-                                    <article><span><Localize i18n_default_text='No. of runs' /></span><strong>{activity.stats.number_of_runs}</strong></article>
-                                    <article><span><Localize i18n_default_text='Contracts lost' /></span><strong>{activity.stats.contracts_lost}</strong></article>
-                                    <article><span><Localize i18n_default_text='Contracts won' /></span><strong>{activity.stats.contracts_won}</strong></article>
-                                    <article><span><Localize i18n_default_text='Total profit/loss' /></span><strong className={activity.stats.profit >= 0 ? 'is-profit' : 'is-loss'}>{money(activity.stats.profit)}</strong></article>
-                                </div>
+                            recent_tx ? (
+                                <article className={`bot-activity-panel__contract${recent_tx.status === 'open' ? ' is-open' : recent_tx.status === 'lost' || recent_tx.status === 'error' ? ' is-loss' : ' is-win'}`}>
+                                    <header>
+                                        <strong>{recent_tx.symbol || localize('Deriv market')} · {recent_tx.trade_type}</strong>
+                                        <span>{recent_tx.status === 'open' ? localize('In progress') : recent_tx.status === 'won' ? localize('Closed') : localize('Closed')}</span>
+                                    </header>
+                                    {recent_tx.status === 'open' ? (
+                                        <>
+                                            <div className='bot-activity-panel__contract-progress'><span>{recent_tx.duration ? `${recent_tx.duration} ${recent_tx.duration_unit === 't' ? localize('ticks') : recent_tx.duration_unit || localize('ticks')}` : localize('Contract')}</span><div><i style={{ width: `${contract_progress}%` }} /></div></div>
+                                            <div className='bot-activity-panel__contract-metrics'>
+                                                <span><Localize i18n_default_text='Total profit/loss' /><strong className={(recent_tx.profit || 0) >= 0 ? 'is-profit' : 'is-loss'}>{recent_tx.profit !== undefined ? money(recent_tx.profit) : '—'}</strong></span>
+                                                <span><Localize i18n_default_text='Contract value' /><strong>{recent_tx.current_value !== undefined ? money(recent_tx.current_value) : '—'}</strong></span>
+                                                <span><Localize i18n_default_text='Stake' /><strong>{money(recent_tx.buy_price)}</strong></span>
+                                                <span><Localize i18n_default_text='Potential payout' /><strong>{money(recent_tx.payout || 0)}</strong></span>
+                                            </div>
+                                            <small>{recent_tx.can_sell ? localize('Resale available') : localize('Resale not offered')}</small>
+                                        </>
+                                    ) : (
+                                        <div className={`bot-activity-panel__closed-result ${recent_tx.status === 'won' ? 'is-profit' : 'is-loss'}`}>
+                                            <strong>⚑ <Localize i18n_default_text='Closed' /></strong>
+                                            <b>{recent_tx.profit !== undefined ? money(recent_tx.profit) : localize('Not settled')}</b>
+                                        </div>
+                                    )}
+                                </article>
+                            ) : activity.is_running ? (
+                                <div className='bot-activity-panel__waiting'><i /><p><Localize i18n_default_text='Your bot is running and waiting for a signal to buy a contract.' /></p></div>
                             ) : (
                                 <div className='bot-activity-panel__empty'><span aria-hidden='true'>▤</span><p><Localize i18n_default_text='When you’re ready to trade, hit Run. You’ll be able to track your bot’s performance here.' /></p></div>
                             )
@@ -199,23 +277,25 @@ const BotActivityPanel = () => {
                             <>
                                 <div className='bot-activity-panel__table-actions'>
                                     <button type='button' disabled={!activity.transactions.length} onClick={() => downloadCsv('bot-trades.csv', [['Time', 'Reference', 'Market', 'Trade type', 'Entry', 'Exit', 'Buy price', 'Payout', 'Profit', 'Status'], ...activity.transactions.map(tx => [new Date(tx.time).toISOString(), tx.reference || tx.id, tx.symbol, tx.trade_type, tx.entry_spot, tx.exit_spot, tx.buy_price, tx.payout, tx.profit, tx.status])])}>Download</button>
-                                    <button type='button' disabled={!activity.transactions.length} onClick={() => setSelectedTransaction(selected_tx ? null : activity.transactions[0]?.id || null)}>{selected_tx ? 'Hide Detail' : 'View Detail'}</button>
+                                    <button type='button' disabled={!activity.transactions.some(tx => tx.contract_id)} onClick={() => {
+                                        const transaction = activity.transactions.find(tx => tx.contract_id);
+                                        if (transaction?.contract_id) history.push(getContractPath(transaction.contract_id));
+                                    }}>View Detail</button>
                                     <button type='button' disabled={activity.is_running} onClick={requestReset}>Reset</button>
                                 </div>
                                 {activity.transactions.length ? (
-                                    <div className='bot-activity-panel__table-wrap'>
-                                        <table className='bot-activity-panel__table'>
-                                            <thead><tr><th>Type</th><th>Entry/Exit spot</th><th>Buy price and P/L</th></tr></thead>
-                                            <tbody>{activity.transactions.map(tx => (
-                                                <tr key={tx.id} className={selected_transaction === tx.id ? 'is-selected' : ''} tabIndex={0} onClick={() => setSelectedTransaction(selected_transaction === tx.id ? null : tx.id)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedTransaction(selected_transaction === tx.id ? null : tx.id); } }}>
-                                                    <td><strong>{tx.trade_type}</strong><small>{tx.symbol || tx.reference || tx.id}</small><span className={`is-${tx.status}`}>{tx.status}</span></td>
-                                                    <td>{tx.entry_spot ?? '—'}<small>{tx.exit_spot ?? (tx.status === 'open' ? 'Open' : '—')}</small></td>
-                                                    <td>{money(tx.buy_price)}<small className={tx.profit === undefined ? '' : tx.profit >= 0 ? 'is-profit' : 'is-loss'}>{tx.profit === undefined ? 'Open' : money(tx.profit)}</small></td>
-                                                </tr>
-                                            ))}</tbody>
-                                        </table>
-                                        {selected_tx && <div className='bot-activity-panel__detail'><strong>{selected_tx.trade_type} · {selected_tx.status}</strong><span>Reference: {selected_tx.contract_id || selected_tx.reference || selected_tx.id}</span><span>Market: {selected_tx.symbol || 'Deriv market'}</span><span>Purchased: {new Date(selected_tx.time).toLocaleString()}</span><span>Entry spot: {selected_tx.entry_spot ?? '—'}</span><span>Exit spot: {selected_tx.exit_spot ?? (selected_tx.status === 'open' ? 'Open' : '—')}</span><span>Barrier: {selected_tx.barrier ?? '—'}</span><span>Stake: {money(selected_tx.buy_price)}</span><span>Potential payout: {money(selected_tx.payout || 0)}</span>{selected_tx.profit !== undefined && <span>Profit/loss: {money(selected_tx.profit)}</span>}</div>}
-                                    </div>
+                                    <DataTable
+                                        className='bot-activity-panel__transactions-table'
+                                        columns={transaction_columns}
+                                        content_loader={EmptyTableLoader}
+                                        data_source={activity.transactions}
+                                        getRowAction={row => {
+                                            const transaction = row as TActivity['transactions'][number];
+                                            return transaction.contract_id ? getContractPath(transaction.contract_id) : undefined;
+                                        }}
+                                        getRowSize={() => 62}
+                                        keyMapper={row => (row as TActivity['transactions'][number]).id}
+                                    />
                                 ) : <p className='bot-activity-panel__empty-copy'><Localize i18n_default_text='Your bot transactions will appear here when it runs.' /></p>}
                             </>
                         )}

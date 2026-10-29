@@ -103,19 +103,13 @@
     &__table-actions button, &__table-actions select { min-height: 3.2rem; padding: 0.5rem 0.9rem; border: 1px solid var(--color-surface-border, #cfd5da); border-radius: 0.5rem; background: var(--color-surface-primary, #fff); color: var(--color-text-primary, #101820); font-weight: 600; cursor: pointer; }
     &__table-actions button:disabled { cursor: not-allowed; opacity: 0.5; }
     &__table-actions label { display: flex; align-items: center; gap: 0.5rem; margin-right: auto; color: var(--color-text-secondary, #65727e); font-size: 1.1rem; }
-    &__table-wrap { min-width: 0; overflow-x: auto; }
-    &__table { width: 100%; border-collapse: collapse; font-size: 1.1rem; }
-    &__table th { padding: 1rem 0.5rem; border-bottom: 1px solid var(--color-surface-border, #e3e8ec); color: var(--color-text-secondary, #65727e); text-align: left; white-space: nowrap; }
-    &__table td { padding: 1rem 0.5rem; border-bottom: 1px solid var(--color-surface-border, #e3e8ec); vertical-align: middle; white-space: nowrap; }
-    &__table tbody tr { cursor: pointer; }
-    &__table tbody tr:hover, &__table tbody tr.is-selected { background: var(--color-surface-section, #f3f5f7); }
-    &__table td strong, &__table td small, &__table td > span { display: block; }
-    &__table td small { margin-top: 0.4rem; color: var(--color-text-secondary, #65727e); }
-    &__table td > span { margin-top: 0.4rem; color: var(--color-text-secondary, #65727e); font-size: 0.95rem; text-transform: capitalize; }
-    &__detail { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-top: 1rem; padding: 1.2rem; border: 1px solid var(--color-surface-border, #e3e8ec); border-radius: 0.6rem; background: var(--color-surface-section, #f7f8f9); font-size: 1.1rem; }
-    &__detail strong { grid-column: 1 / -1; font-size: 1.3rem; }
-    &__detail span { overflow-wrap: anywhere; color: var(--color-text-secondary, #65727e); }
-
+    &__transactions-table { min-height: 0; flex: 1; }
+    &__transactions-table__content { min-height: 0; flex: 1; }
+    &__transactions-table__row { grid-template-columns: 0.8fr 1.1fr 1.1fr; align-items: stretch; padding: 0 0.8rem; }
+    &__transaction-type { display: flex; align-items: center; gap: 0.8rem; }
+    &__transaction-spots, &__transaction-values { display: flex; min-width: 0; flex-direction: column; gap: 0.3rem; }
+    &__transaction-values { align-items: flex-end; text-align: right; }
+    &__transaction-values > span:last-child { font-size: 1.2rem; }
     &__list { display: flex; flex-direction: column; gap: 0.7rem; margin: 0; padding: 0; list-style: none; }
     &__list li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem; border-radius: 0.7rem; background: var(--color-surface-section, #f7f8f9); }
     &__list li > div { display: flex; min-width: 0; flex-direction: column; gap: 0.4rem; }
@@ -138,8 +132,101 @@
 
 .app-contents__main > .dc-themed-scrollbars { min-width: 0; flex: 1; height: 100%; }
 
+/* Larger, BMB-style activity panel with room for contract details and clear labels. */
+.bot-activity-panel {
+    width: clamp(38rem, 23vw, 44rem);
+    min-width: clamp(38rem, 23vw, 44rem);
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 1.4rem;
+
+    &__runbar {
+        min-height: 6.4rem;
+        gap: 1.2rem;
+        padding: 0.8rem 1.6rem;
+
+        > button {
+            min-width: 12rem;
+            min-height: 5.2rem;
+            border-radius: 0.7rem;
+            font-size: 1.5rem;
+        }
+
+        strong { font-size: 1.3rem; }
+        > div > span { height: 0.4rem; }
+    }
+
+    &__tabs {
+        min-height: 5.2rem;
+        padding: 0 0.6rem;
+
+        > button:not(.bot-activity-panel__toggle) { font-size: 1.6rem; }
+    }
+
+    &__toggle { width: 4rem; font-size: 2.4rem; }
+    &__body { padding: 1.2rem 1.6rem; }
+
+    &__contract {
+        min-height: 23rem;
+        padding: 1.8rem;
+        border: 1px solid #e1e6e8;
+        border-radius: 0.8rem;
+        background: #fff;
+
+        > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; color: #50606c; font-size: 1.4rem; }
+        > header strong { min-width: 0; font-weight: 700; }
+        > header span { flex-shrink: 0; color: #5b6c77; }
+        > small { display: block; margin-top: 1.6rem; color: #6c7b85; font-size: 1.3rem; text-align: center; }
+
+        &.is-win { border-color: #dcece7; background: linear-gradient(180deg, #e4f5f2 0%, #fff 62%); }
+        &.is-loss { border-color: #f3dddd; background: linear-gradient(180deg, #fff0f0 0%, #fff 62%); }
+        &.is-open { border-color: #dcece7; background: linear-gradient(180deg, #e4f5f2 0%, #fff 62%); }
+    }
+
+    &__closed-result {
+        display: flex;
+        min-height: 16rem;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1.2rem;
+
+        strong { font-size: 1.8rem; }
+        b { font-size: 2rem; }
+        &.is-profit { color: #4ab8b6; }
+        &.is-loss { color: #ed444b; }
+    }
+
+    &__contract-progress { display: flex; flex-direction: column; gap: 0.8rem; margin: 2rem 0 1.2rem; color: #53616a; font-size: 1.3rem; }
+    &__contract-progress > div { height: 0.6rem; overflow: hidden; border-radius: 1rem; background: #e5e8ea; }
+    &__contract-progress i { display: block; height: 100%; border-radius: inherit; background: #2587ff; }
+    &__contract-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem 1rem; padding-top: 1.2rem; border-top: 1px solid #e5e8ea; }
+    &__contract-metrics span { display: flex; flex-direction: column; gap: 0.4rem; color: #596871; font-size: 1.3rem; }
+    &__contract-metrics strong { color: #303a40; font-size: 1.5rem; }
+    &__contract-metrics .is-profit { color: #4ab8b6; }
+    &__contract-metrics .is-loss { color: #ed444b; }
+
+    &__waiting { display: flex; min-height: 34rem; flex-direction: column; align-items: center; justify-content: center; gap: 1.6rem; color: #8a9298; text-align: center; }
+    &__waiting p { max-width: 30rem; margin: 0; font-size: 1.8rem; font-weight: 700; line-height: 1.35; }
+    &__waiting i { width: 2rem; height: 2rem; border: 0.3rem solid #d5dade; border-top-color: #4a6fff; border-radius: 50%; animation: bot-activity-spin 0.9s linear infinite; }
+
+    &__empty { min-height: 34rem; }
+    &__empty p { font-size: 1.6rem; }
+    &__summary-grid article span { font-size: 1.3rem; }
+    &__summary-grid article strong { font-size: 1.7rem; }
+    &__footer { min-height: 10rem; gap: 1rem 0.6rem; padding: 1rem 0.8rem; }
+    &__footer span { gap: 0.4rem; font-size: 1.2rem; }
+    &__footer strong { font-size: 1.4rem; }
+    &__empty-copy, &__list small, &__list li > span { font-size: 1.2rem; }
+
+    &--collapsed { width: 4.8rem; min-width: 4.8rem; }
+}
+
+@keyframes bot-activity-spin {
+    to { transform: rotate(360deg); }
+}
+
 @media (max-width: 1100px) {
-    .bot-activity-panel { width: 30rem; min-width: 30rem; }
+    .bot-activity-panel { width: 34rem; min-width: 34rem; }
 }
 
 @media (max-width: 1400px) {
