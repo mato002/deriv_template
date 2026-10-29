@@ -1,3 +1,7 @@
+.app-contents--with-platform-header {
+    --platform-nav-header-height: 10rem;
+}
+
 .platform-nav-header {
     --platform-nav-header-height: 10rem;
     display: flex;
@@ -198,7 +202,19 @@
     }
 }
 
+// Keep the open positions flyout below both platform header rows so it never
+// covers the brand/account row or the horizontal navigation.
+.dc-flyout--positions {
+    top: var(--platform-nav-header-height, 10rem) !important;
+    height: calc(100% - var(--platform-nav-header-height, 10rem)) !important;
+    border-radius: 0;
+}
+
 @media (max-width: 768px) {
+    .app-contents--with-platform-header {
+        --platform-nav-header-height: 9rem;
+    }
+
     .platform-nav-header {
         --platform-nav-header-height: 9rem;
 

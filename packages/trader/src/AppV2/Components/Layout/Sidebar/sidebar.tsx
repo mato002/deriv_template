@@ -349,6 +349,7 @@ const Sidebar = observer(() => {
                 onClose={closeFlyout}
                 title={flyoutContent?.title}
                 footer_content={flyoutContent?.footer}
+                className={active_sidebar_flyout === 'positions' ? 'dc-flyout--positions' : undefined}
             >
                 {flyoutContent?.content}
             </Flyout>
