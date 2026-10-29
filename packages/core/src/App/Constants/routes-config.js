@@ -28,10 +28,7 @@ const Trader = React.lazy(() => import(/* webpackChunkName: "trader" */ '@deriv/
 const Reports = React.lazy(() => import(/* webpackChunkName: "reports" */ '@deriv/reports'));
 
 const Bot = React.lazy(() =>
-    Promise.all([
-        import(/* webpackChunkName: "bot-styles" */ '@deriv/bot/dist/bot/css/bot.css'),
-        import(/* webpackChunkName: "bot" */ '@deriv/bot'),
-    ]).then(([, module]) => ({
+    import(/* webpackChunkName: "bot" */ '@deriv/bot/src/app').then(module => ({
         default: module.default || module,
     }))
 );

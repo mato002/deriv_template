@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 import { observer } from 'mobx-react-lite';
+import { useHistory, useLocation } from 'react-router-dom';
 
 import { Button, Text } from '@deriv/components';
-import { formatMoney, redirectToLogin } from '@deriv/shared';
+import { formatMoney, redirectToLogin, routes } from '@deriv/shared';
 import { useStore } from '@deriv/stores';
 import { Localize, localize } from '@deriv-com/translations';
 
@@ -525,6 +526,9 @@ const JournalTab = observer(() => {
 const RunPanel = observer(() => {
     const bot = useBotStore();
     const { client, common } = useStore();
+    const history = useHistory();
+    const { pathname } = useLocation();
+    const is_bot_builder = pathname.startsWith(routes.bot);
     const open_contracts = bot.transactions.filter(tx => tx.status === 'open').length;
     const run_progress = bot.run_error ? 100 : open_contracts > 0 ? 50 : 0;
     const run_progress_state = bot.run_error ? 'error' : open_contracts > 0 ? 'bought' : 'idle';
@@ -534,6 +538,10 @@ const RunPanel = observer(() => {
           ? localize('Contract bought')
           : bot.run_status;
     const handleRun = () => {
+        if (!is_bot_builder || !bot.engine) {
+            history.push(routes.bot);
+            return;
+        }
         if (!client.is_logged_in) {
             redirectToLogin(common.current_language);
             return;
@@ -555,7 +563,7 @@ const RunPanel = observer(() => {
                         onClick={handleRun}
                         className='run-panel__run'
                     >
-                        {bot.is_running ? localize('Stop') : localize('Run')}
+                        {bot.is_running ? localize('Stop') : is_bot_builder ? localize('Run') : localize('Open Bot Builder')}
                     </Button>
                     <div className='run-panel__run-status' role='status' aria-live='polite'>
                         <strong>{run_status_label}</strong>
