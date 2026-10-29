@@ -1435,8 +1435,10 @@ html.dark .bot-workspace .blocklyToolboxDiv {
 }
 
 .run-panel__details-scroll {
+    display: flex;
     min-height: 0;
     flex: 1;
+    flex-direction: column;
     overflow: auto;
 }
 
