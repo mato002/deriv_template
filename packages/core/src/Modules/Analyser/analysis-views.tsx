@@ -26,7 +26,8 @@ const AnalysisViews = ({ analysisTool }: { analysisTool: React.ReactNode }) => {
     const [symbol, setSymbol] = React.useState(MARKETS[0].symbol);
     const [sampleSize, setSampleSize] = React.useState(120);
     const [tradeType, setTradeType] = React.useState<TTradeType>('even_odd');
-    const [overBarrier, setOverBarrier] = React.useState(5);
+    const [overBarrier, setOverBarrier] = React.useState(4);
+    const [underBarrier, setUnderBarrier] = React.useState(5);
     const [matchDigit, setMatchDigit] = React.useState(5);
     const { scan, quotes, is_loading, error } = useDigitScan(symbol, overBarrier, matchDigit, 0, sampleSize);
     const digits = React.useMemo(() => quotes.map(quote => lastDigitFromQuote(quote)), [quotes]);
@@ -42,12 +43,12 @@ const AnalysisViews = ({ analysisTool }: { analysisTool: React.ReactNode }) => {
         for (let index = trend.length - 1; index >= 0 && trend[index] === direction; index--) count++;
         return count;
     };
-    const overHistory = digits.slice(-10).map(digit => ({ label: String(digit), won: digit > overBarrier }));
+    const overHistory = digits.slice(-10).map(digit => ({ label: String(digit), won: digit > overBarrier || digit < underBarrier }));
     const matchHistory = digits.slice(-10).map(digit => ({ label: String(digit), won: digit === matchDigit }));
     const parityHistory = digits.slice(-10).map(digit => ({ label: String(digit), won: digit % 2 === 0 }));
     const trendHistory = trend.slice(-10).map(direction => ({ label: direction === 'Rise' ? 'R' : 'F', won: direction === 'Rise' }));
     const over = digits.filter(digit => digit > overBarrier).length;
-    const under = digits.length - over;
+    const under = digits.filter(digit => digit < underBarrier).length;
     const rising = trend.filter(direction => direction === 'Rise').length;
     const falling = Math.max(0, quotes.length - 1 - rising);
     const ldpOver = digits.filter(digit => digit > 4).length;
@@ -78,6 +79,10 @@ const AnalysisViews = ({ analysisTool }: { analysisTool: React.ReactNode }) => {
                     onSymbolChange={setSymbol}
                     tradeType={tradeType}
                     onTradeTypeChange={setTradeType}
+                    overBarrier={overBarrier}
+                    onOverBarrierChange={setOverBarrier}
+                    underBarrier={underBarrier}
+                    onUnderBarrierChange={setUnderBarrier}
                     sampleSize={sampleSize}
                     onSampleSizeChange={setSampleSize}
                     scan={scan}
@@ -110,7 +115,7 @@ const AnalysisViews = ({ analysisTool }: { analysisTool: React.ReactNode }) => {
                                 {scan.counts.map((count, digit) => <div key={digit} className={digit === scan.latest ? 'is-latest' : ''} style={{ '--digit-progress': `${pct(count, scan.sample_size)}%` } as React.CSSProperties}><b>{digit}</b><span>{pct(count, scan.sample_size)}%</span></div>)}
                             </section>
                             <section className='analysis-tool-page__quadrants'>
-                                <AnalysisMetric title='Over / Under Analysis' left={`Over ${overBarrier} ${pct(over, digits.length)}%`} right={`Under ${overBarrier} ${pct(under, digits.length)}%`} leftValue={over} rightValue={under} history={overHistory} streak={`Current streak: ${digitStreak(digit => (digit > overBarrier) === (scan.latest > overBarrier))}x ${scan.latest > overBarrier ? 'Over' : 'Under'}`} control={<PredictionSelect label='Prediction' value={overBarrier} onChange={setOverBarrier} />} />
+                                <AnalysisMetric title='Over / Under Analysis' left={`Over ${overBarrier} ${pct(over, digits.length)}%`} right={`Under ${underBarrier} ${pct(under, digits.length)}%`} leftValue={over} rightValue={under} history={overHistory} streak={`Current streak: ${digitStreak(digit => digit > overBarrier ? scan.latest > overBarrier : digit < underBarrier ? scan.latest < underBarrier : false)}x ${scan.latest > overBarrier ? 'Over' : scan.latest < underBarrier ? 'Under' : 'Neither'}`} control={<div className='analysis-tool-page__threshold-controls'><PredictionSelect label='Over value' value={overBarrier} onChange={setOverBarrier} /><PredictionSelect label='Under value' value={underBarrier} onChange={setUnderBarrier} /></div>} />
                                 <AnalysisMetric title='Matches / Differs Analysis' left={`Matches ${matchDigit} ${pct(scan.counts[matchDigit], digits.length)}%`} right={`Differs ${matchDigit} ${pct(digits.length - scan.counts[matchDigit], digits.length)}%`} leftValue={scan.counts[matchDigit]} rightValue={digits.length - scan.counts[matchDigit]} history={matchHistory} streak={`Current streak: ${digitStreak(digit => (digit === matchDigit) === (scan.latest === matchDigit))}x ${scan.latest === matchDigit ? 'Match' : 'Differs'}`} control={<PredictionSelect label='Prediction' value={matchDigit} onChange={setMatchDigit} />} />
                                 <AnalysisMetric title='Even / Odd Analysis' left={`Even ${pct(scan.even, digits.length)}%`} right={`Odd ${pct(scan.odd, digits.length)}%`} leftValue={scan.even} rightValue={scan.odd} history={parityHistory} streak={`Current streak: ${digitStreak(digit => digit % 2 === scan.latest % 2)}x ${scan.latest % 2 === 0 ? 'Even' : 'Odd'}`} />
                                 <AnalysisMetric title='Rise / Fall Analysis' left={`Rise ${pct(rising, Math.max(1, trend.length))}%`} right={`Fall ${pct(falling, Math.max(1, trend.length))}%`} leftValue={rising} rightValue={falling} history={trendHistory} streak={`Current streak: ${trendStreak(trend[trend.length - 1])}x ${trend[trend.length - 1] || '—'}`} />
@@ -142,6 +147,10 @@ const BasicAnalysisTool = ({
     onSymbolChange,
     tradeType,
     onTradeTypeChange,
+    overBarrier,
+    onOverBarrierChange,
+    underBarrier,
+    onUnderBarrierChange,
     sampleSize,
     onSampleSizeChange,
     scan,
@@ -155,6 +164,10 @@ const BasicAnalysisTool = ({
     onSymbolChange: (value: string) => void;
     tradeType: TTradeType;
     onTradeTypeChange: (value: TTradeType) => void;
+    overBarrier: number;
+    onOverBarrierChange: (value: number) => void;
+    underBarrier: number;
+    onUnderBarrierChange: (value: number) => void;
     sampleSize: number;
     onSampleSizeChange: (value: number) => void;
     scan: ReturnType<typeof useDigitScan>['scan'];
@@ -170,7 +183,7 @@ const BasicAnalysisTool = ({
     const recentOutcomes = tradeType === 'even_odd'
         ? recentDigits.map(digit => ({ label: digit % 2 === 0 ? 'E' : 'O', className: digit % 2 === 0 ? 'is-even' : 'is-odd' }))
         : tradeType === 'over_under'
-          ? recentDigits.map(digit => ({ label: digit > 4 ? 'O' : 'U', className: digit > 4 ? 'is-over' : 'is-under' }))
+          ? recentDigits.map(digit => ({ label: digit > overBarrier ? 'O' : digit < underBarrier ? 'U' : '—', className: digit > overBarrier ? 'is-over' : digit < underBarrier ? 'is-under' : '' }))
           : tradeType === 'digit_frequency'
             ? recentDigits.map(digit => ({ label: String(digit), className: `digit-color-${digit}` }))
           : tradeType === 'match_diff'
@@ -193,16 +206,19 @@ const BasicAnalysisTool = ({
     const result = tradeType === 'even_odd'
         ? { leftLabel: 'Even', left: scan.even, rightLabel: 'Odd', right: scan.odd }
         : tradeType === 'over_under'
-          ? { leftLabel: 'Over 4', left: digits.filter(digit => digit > 4).length, rightLabel: 'Under 5', right: digits.filter(digit => digit <= 4).length }
+          ? { leftLabel: `Over ${overBarrier}`, left: digits.filter(digit => digit > overBarrier).length, rightLabel: `Under ${underBarrier}`, right: digits.filter(digit => digit < underBarrier).length }
           : tradeType === 'match_diff'
             ? { leftLabel: `Matches ${scan.latest}`, left: scan.counts[scan.latest], rightLabel: `Differs ${scan.latest}`, right: digits.length - scan.counts[scan.latest] }
             : { leftLabel: 'Rise', left: riseCount, rightLabel: 'Fall', right: Math.max(0, quotes.length - 1 - riseCount) };
-    const total = result.left + result.right;
     return (
         <main className='analysis-tool-page__basic'>
-            <section className='analysis-tool-page__basic-controls'>
+            <section className={`analysis-tool-page__basic-controls${tradeType === 'over_under' ? ' analysis-tool-page__basic-controls--over-under' : ''}`}>
                 <label><span>Synthetic Market</span><select value={symbol} onChange={event => onSymbolChange(event.target.value)}>{MARKETS.map(market => <option key={market.symbol} value={market.symbol}>{market.label.replace(' Index', '').replace(' (1s)', ' (1s)')}</option>)}</select></label>
                 <label><span>Trade Type</span><select value={tradeType} onChange={event => onTradeTypeChange(event.target.value as TTradeType)}><option value='digit_frequency'>Digit Frequency</option><option value='even_odd'>Even/Odd</option><option value='over_under'>Over/Under</option><option value='match_diff'>Matches/Differs</option><option value='rise_fall'>Rise/Fall</option></select></label>
+                {tradeType === 'over_under' && <>
+                    <label><span>Over Value</span><input aria-label='Over value' type='number' min={0} max={9} step={1} value={overBarrier} onChange={event => onOverBarrierChange(Math.min(9, Math.max(0, Number(event.target.value) || 0)))} /></label>
+                    <label><span>Under Value</span><input aria-label='Under value' type='number' min={0} max={9} step={1} value={underBarrier} onChange={event => onUnderBarrierChange(Math.min(9, Math.max(0, Number(event.target.value) || 0)))} /></label>
+                </>}
                 <label><span>Number of Ticks to Analyze</span><input type='number' min={20} max={1000} step={10} value={sampleSize} onChange={event => onSampleSizeChange(Math.min(1000, Math.max(20, Number(event.target.value) || 20)))} /></label>
             </section>
             <div className='analysis-tool-page__basic-price' aria-live='polite'>{price}</div>
@@ -233,7 +249,7 @@ const BasicAnalysisTool = ({
             ) : (
                 <section className='analysis-tool-page__basic-chart' aria-label={`${result.leftLabel} and ${result.rightLabel} frequency`}>
                     {[{ label: result.leftLabel, count: result.left, color: 'is-first' }, { label: result.rightLabel, count: result.right, color: 'is-second' }].map(item => (
-                        <div className='analysis-tool-page__basic-row' key={item.label}><span>{item.label}</span><div><b className={item.color} style={{ width: `${Math.min(100, pct(item.count, total) * 1.15)}%` }}>{pct(item.count, total)}%</b></div></div>
+                        <div className='analysis-tool-page__basic-row' key={item.label}><span>{item.label}</span><div><b className={item.color} style={{ width: `${Math.min(100, pct(item.count, digits.length))}%` }}>{pct(item.count, digits.length)}%</b></div></div>
                     ))}
                 </section>
             )}

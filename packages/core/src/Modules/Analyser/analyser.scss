@@ -80,8 +80,8 @@
     &__frequency-chart span { padding-top: 0.7rem; color: var(--analysis-muted); font-size: 1.1rem; }
     &__basic-chart { display: flex; min-height: 28rem; flex: 1; flex-direction: column; justify-content: center; gap: 2.4rem; padding: 1.6rem; border: 1px solid var(--color-surface-border, #d4d9dc); border-radius: 0.8rem; background: var(--color-surface-primary, #fff); }
     &__basic-row { display: grid; grid-template-columns: 4rem minmax(0, 1fr); align-items: center; gap: 0.8rem; color: var(--color-text-secondary, #65727e); font-size: 1.2rem; }
-    &__basic-row > div { min-height: 7rem; border-left: 1px solid var(--color-surface-border, #d4d9dc); }
-    &__basic-row b { display: flex; min-width: 8rem; height: 100%; align-items: center; justify-content: center; border-radius: 0 0.5rem 0.5rem 0; color: #071b18; font-size: 1.3rem; }
+    &__basic-row > div { height: 7rem; border-left: 1px solid var(--color-surface-border, #d4d9dc); }
+    &__basic-row b { display: flex; min-width: 0; height: 100%; align-items: center; justify-content: center; border-radius: 0 0.5rem 0.5rem 0; color: #071b18; font-size: 1.3rem; }
     &__basic-row b.is-first { background: var(--color-interactive-primary, #12b886); }
     &__basic-row b.is-second { background: #ef4444; }
     &__probability-guide { overflow: hidden; border: 1px solid var(--analysis-border); border-radius: 0.8rem; background: var(--analysis-surface); color: var(--analysis-ink); }
@@ -133,6 +133,7 @@
     &__metric > header small { color: var(--analysis-muted); font-size: 1.1rem; white-space: nowrap; }
     &__prediction { display: flex; align-items: center; gap: 0.4rem; color: var(--analysis-muted); font-size: 1.1rem; white-space: nowrap; }
     &__prediction select { width: 5rem; height: 3rem; padding: 0 0.5rem; border: 1px solid var(--color-interactive-primary, #00e5c0); border-radius: 0.6rem; background: var(--analysis-surface); color: var(--analysis-ink); font-weight: 700; }
+    &__threshold-controls { display: flex; flex-wrap: wrap; gap: 0.8rem; }
     &__metric-history { display: grid; min-height: 3.2rem; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 0.4rem; margin-bottom: 0.6rem; }
     &__metric-history span { display: grid; min-width: 0; place-items: center; overflow: hidden; border-radius: 0.45rem; color: #fff; font-weight: 700; }
     &__metric-history .is-win { background: #168542; }
