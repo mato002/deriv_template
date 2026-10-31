@@ -273,7 +273,7 @@ const BotActivityPanel = observer(() => {
                         ) : pathname.startsWith(routes.bot) ? (
                             <Localize i18n_default_text='Run' />
                         ) : (
-                            <Localize i18n_default_text='Open Bot Builder' />
+                            <Localize i18n_default_text='Open Deriv Bot' />
                         )}
                     </button>
                     <div role='status' aria-live='polite'>

@@ -34,6 +34,8 @@ export type TPendingBotParameters = {
     over_under_direction?: 'over' | 'under';
     run_after_apply?: boolean;
     amount?: number;
+    duration?: number;
+    duration_unit?: 't' | 's' | 'm' | 'h' | 'd';
     matches?: TPendingMatchesConfig;
 };
 
@@ -107,6 +109,10 @@ export const consumePendingBotParameters = (): TPendingBotParameters | null => {
             over_under_direction: value.over_under_direction === 'under' ? 'under' : 'over',
             run_after_apply: value.run_after_apply === true,
             amount: Number.isFinite(Number(value.amount)) && Number(value.amount) > 0 ? Number(value.amount) : undefined,
+            duration: Number.isFinite(Number(value.duration)) && Number(value.duration) > 0 ? Number(value.duration) : undefined,
+            duration_unit: ['t', 's', 'm', 'h', 'd'].includes(String(value.duration_unit))
+                ? value.duration_unit as TPendingBotParameters['duration_unit']
+                : undefined,
             matches,
         };
     } catch {

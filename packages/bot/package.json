@@ -7,7 +7,8 @@
     "scripts": {
         "start": "npm run test && npm run serve",
         "serve": "webpack --progress --watch --config ./build/webpack.config.js",
-        "build": "webpack --config ./build/webpack.config.js",
+        "build": "npm run build:official && webpack --config ./build/webpack.config.js",
+        "build:official": "npm --prefix official ci --ignore-scripts --no-audit --no-fund && npm --prefix official run build",
         "test:eslint": "eslint \"./src/**/*.?(js|jsx|ts|tsx)\""
     },
     "engines": {

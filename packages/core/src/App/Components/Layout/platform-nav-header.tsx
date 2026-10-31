@@ -63,7 +63,7 @@ const PlatformNavHeader = observer(() => {
                     type='button'
                     onClick={() => history.push(routes.bot)}
                 >
-                    <Localize i18n_default_text='Bot Builder' />
+                    <Localize i18n_default_text='Deriv Bot' />
                 </Button>
                 <Button
                     className={nav_item(pathname.startsWith(routes.analyser))}
@@ -85,6 +85,13 @@ const PlatformNavHeader = observer(() => {
                     onClick={() => history.push(routes.matches)}
                 >
                     <Localize i18n_default_text='Matches' />
+                </Button>
+                <Button
+                    className={nav_item(pathname.startsWith(routes.bulk_trader))}
+                    type='button'
+                    onClick={() => history.push(routes.bulk_trader)}
+                >
+                    <Localize i18n_default_text='Bulk Trader' />
                 </Button>
                 <Button
                     className={nav_item(pathname.startsWith(routes.risk_calculator))}

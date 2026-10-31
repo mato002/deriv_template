@@ -82,7 +82,7 @@ const MenuPage = observer(() => {
                         <div className='menu-page__item' onClick={() => history.push(routes.bot)}>
                             <MenuLink
                                 icon={<StandaloneChartAreaRegularIcon iconSize='sm' />}
-                                text={localize('Bot Builder')}
+                                text={localize('Deriv Bot')}
                                 suffix_icon={<StandaloneChevronRightRegularIcon iconSize='sm' />}
                             />
                         </div>
@@ -118,6 +118,13 @@ const MenuPage = observer(() => {
                             <MenuLink
                                 icon={<StandaloneShieldCheckRegularIcon iconSize='sm' />}
                                 text={localize('Matches')}
+                                suffix_icon={<StandaloneChevronRightRegularIcon iconSize='sm' />}
+                            />
+                        </div>
+                        <div className='menu-page__item' onClick={() => history.push(routes.bulk_trader)}>
+                            <MenuLink
+                                icon={<StandaloneShieldCheckRegularIcon iconSize='sm' />}
+                                text={localize('Bulk Trader')}
                                 suffix_icon={<StandaloneChevronRightRegularIcon iconSize='sm' />}
                             />
                         </div>

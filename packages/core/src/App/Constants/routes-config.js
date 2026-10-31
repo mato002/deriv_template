@@ -21,6 +21,8 @@ const SignalScanner = React.lazy(() => import(/* webpackChunkName: "scanner" */ 
 
 const Matches = React.lazy(() => import(/* webpackChunkName: "matches" */ 'Modules/Matches'));
 
+const BulkTrader = React.lazy(() => import(/* webpackChunkName: "bulk-trader" */ 'Modules/BulkTrader'));
+
 const RiskCalculator = React.lazy(() => import(/* webpackChunkName: "risk-calculator" */ 'Modules/RiskCalculator'));
 
 const HedgingTool = React.lazy(() => import(/* webpackChunkName: "hedging-tool" */ 'Modules/HedgingTool'));
@@ -117,9 +119,8 @@ const getModules = () => {
         {
             path: routes.bot,
             component: Bot,
-            getTitle: () => localize('Bot Builder'),
-            getDescription: () =>
-                localize('Build and run automated trading strategies on the Matech traders visual bot workspace.'),
+            getTitle: () => localize('Deriv Bot'),
+            getDescription: () => localize("Open Deriv's official Bot app to build and run trading strategies."),
             protected: false,
         },
         {
@@ -145,6 +146,13 @@ const getModules = () => {
             component: Matches,
             getTitle: () => localize('Matches'),
             getDescription: () => localize('Track the frequency of each last digit on a live market.'),
+            protected: false,
+        },
+        {
+            path: routes.bulk_trader,
+            component: BulkTrader,
+            getTitle: () => localize('Bulk Trader'),
+            getDescription: () => localize('Run an Over/Under strategy across a selected number of trades and review session results.'),
             protected: false,
         },
         {

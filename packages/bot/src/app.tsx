@@ -1,15 +1,13 @@
 import React from 'react';
 
-import BotBuilder from './Components/BotBuilder';
-import { BotStoreProvider } from './Stores/bot-store-context';
-
-import './sass/app.scss';
-
 const App = () => {
     return (
-        <BotStoreProvider>
-            <BotBuilder />
-        </BotStoreProvider>
+        <iframe
+            title='Deriv Bot'
+            src='/bot/official/'
+            allow='clipboard-read; clipboard-write; fullscreen'
+            style={{ display: 'block', width: '100%', height: '100vh', border: 0 }}
+        />
     );
 };
 

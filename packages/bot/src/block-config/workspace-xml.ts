@@ -90,6 +90,8 @@ export const applyBotParametersToWorkspace = (
     purchase?.setFieldValue(purchase_type, 'PURCHASE_LIST');
     if (trade_options) {
         const value = parameters.mode === 'over_under' ? parameters.barrier : parameters.digit;
+        if (parameters.duration) setNumberInput(trade_options, 'DURATION', parameters.duration);
+        if (parameters.duration_unit) trade_options.setFieldValue(parameters.duration_unit, 'DURATIONTYPE_LIST');
         setNumberInput(trade_options, 'PREDICTION', value);
         setNumberInput(trade_options, 'BARRIER', value);
         if (parameters.amount) setNumberInput(trade_options, 'AMOUNT', parameters.amount);
