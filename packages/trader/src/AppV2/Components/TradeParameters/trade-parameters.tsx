@@ -25,10 +25,11 @@ import Strike from './Strike';
 import TakeProfit from './TakeProfit';
 import TradeTypeTabs from './TradeTypeTabs';
 
-export type TTradeParametersProps = { is_minimized?: boolean; hide_last_digit_prediction?: boolean };
+export type TTradeParametersProps = { is_minimized?: boolean };
 
-const TradeParameters = observer(({ is_minimized, hide_last_digit_prediction = false }: TTradeParametersProps) => {
-    const { contract_type, has_cancellation, symbol } = useTraderStore();
+const TradeParameters = observer(({ is_minimized }: TTradeParametersProps) => {
+    const { basis, basis_list, contract_type, has_cancellation, onChange, symbol } = useTraderStore();
+    const has_stake_payout_basis = ['stake', 'payout'].every(value => basis_list.some(item => item.value === value));
     const isVisible = (component_key: string) =>
         isTradeParamVisible({ component_key, contract_type, has_cancellation, symbol });
 
@@ -59,8 +60,23 @@ const TradeParameters = observer(({ is_minimized, hide_last_digit_prediction = f
                 )}
             >
                 {isVisible('trade_type_tabs') && <TradeTypeTabs is_minimized={is_minimized} />}
-                {isVisible('last_digit') && !hide_last_digit_prediction && <LastDigitPrediction is_minimized={is_minimized} />}
                 {isVisible('duration') && <Duration is_minimized={is_minimized} />}
+                {isVisible('last_digit') && <LastDigitPrediction is_minimized={is_minimized} />}
+                {has_stake_payout_basis && (
+                    <div className='trade-params__basis-toggle' role='group' aria-label='Stake or payout basis'>
+                        {(['stake', 'payout'] as const).map(value => (
+                            <button
+                                key={value}
+                                type='button'
+                                className={basis === value ? 'is-selected' : ''}
+                                aria-pressed={basis === value}
+                                onClick={() => onChange({ target: { name: 'basis', value } })}
+                            >
+                                {value === 'stake' ? <Localize i18n_default_text='Stake' /> : <Localize i18n_default_text='Payout' />}
+                            </button>
+                        ))}
+                    </div>
+                )}
                 {isVisible('strike') && <Strike is_minimized={is_minimized} />}
                 {isVisible('barrier') && <Barrier is_minimized={is_minimized} />}
                 {isVisible('growth_rate') && <GrowthRate is_minimized={is_minimized} />}

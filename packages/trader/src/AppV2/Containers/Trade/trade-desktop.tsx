@@ -17,13 +17,12 @@ import OnboardingGuide, {
 } from 'AppV2/Components/OnboardingGuide/GuideForPages';
 import PurchaseButton from 'AppV2/Components/PurchaseButton';
 import TradeErrorSnackbar from 'AppV2/Components/TradeErrorSnackbar';
-import { LastDigitPrediction, TradeParameters } from 'AppV2/Components/TradeParameters';
+import { TradeParameters } from 'AppV2/Components/TradeParameters';
 import TradeParamsFooter from 'AppV2/Components/TradeParamsFooter';
 import useContractsFor from 'AppV2/Hooks/useContractsFor';
 import useDefaultSymbol from 'AppV2/Hooks/useDefaultSymbol';
 import useTabletLandscape from 'AppV2/Hooks/useTabletLandscape';
 import { getDisplayedContractTypes } from 'AppV2/Utils/trade-types-utils';
-import { isDigitTradeType } from 'AppV2/Utils/digits';
 import { useTraderStore } from 'Stores/useTraderStores';
 
 import { TradeChart } from '../Chart';
@@ -111,16 +110,11 @@ const TradeDesktop = observer(() => {
                             >
                                 <TradeChart />
                             </section>
-                            {isDigitTradeType(contract_type) && (
-                                <div className='trade__digit-prediction'>
-                                    <LastDigitPrediction />
-                                </div>
-                            )}
                             {is_accumulator && <AccumulatorStats />}
                         </div>
                         <div className='trade-params'>
                             <Guide show_guide_for_selected_contract />
-                            <TradeParameters hide_last_digit_prediction />
+                            <TradeParameters />
                             <ClosedMarketMessage />
                             {!is_market_closed && <PurchaseButton />}
                             <TradeParamsFooter />
@@ -131,7 +125,11 @@ const TradeDesktop = observer(() => {
                     {is_logged_in && <OnboardingGuideDesktopReturning type='trade_page' />}
                 </div>
             ) : (
-                <Loading.DTraderV2 />
+                <div className='trade__loading' role='status' aria-label='Loading manual trader'>
+                    <div className='trade__loading-mark'>DT</div>
+                    <strong>DTRADER</strong>
+                    <span className='trade__loading-dots' aria-hidden='true'><i /><i /><i /></span>
+                </div>
             )}
             <TradeErrorSnackbar
                 error_fields={['stop_loss', 'take_profit', 'date_start', 'stake', 'amount']}
