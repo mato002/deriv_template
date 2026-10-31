@@ -108,6 +108,31 @@
         cursor: pointer;
     }
 
+    &__scan-button,
+    &__scan-actions button {
+        min-height: 4rem;
+        padding: 0.8rem 1.2rem;
+        border: 0;
+        border-radius: 0.8rem;
+        background: var(--color-interactive-primary, #00bfa5);
+        color: var(--color-text-primary, #09251f);
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    &__scan-button:disabled { opacity: 0.6; cursor: wait; }
+    &__scan-result { display: flex; flex-direction: column; gap: 1rem; margin-top: 1.2rem; padding: 1.2rem; border: 1px solid var(--color-surface-border, #d4d9dc); border-radius: 1.2rem; background: var(--color-surface-secondary, #f1f3f5); }
+    &__scan-result-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    &__scan-result-head h2 { margin: 0; font-size: 1.8rem; }
+    &__scan-result-head span { color: var(--color-text-secondary, #6b7280); font-size: 1.2rem; }
+    &__scan-result-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.8rem; }
+    &__scan-result-grid > div { display: flex; min-width: 0; flex-direction: column; gap: 0.4rem; padding: 0.9rem; border: 1px solid var(--color-surface-border, #d4d9dc); border-radius: 0.8rem; background: var(--color-surface-primary, #fff); }
+    &__scan-result-grid small { color: var(--color-text-secondary, #6b7280); font-size: 1.1rem; }
+    &__scan-result-grid strong { overflow-wrap: anywhere; color: var(--color-text-primary, #172b4d); font-size: 1.3rem; }
+    &__scan-actions { display: flex; align-items: center; gap: 0.8rem; }
+    &__scan-actions input { min-width: 0; flex: 1; height: 4rem; padding: 0 0.8rem; border: 1px solid var(--color-surface-border, #d4d9dc); border-radius: 0.6rem; background: var(--color-surface-primary, #fff); color: var(--color-text-primary, #172b4d); }
+
     &__chart {
         position: relative;
         display: flex;
@@ -231,6 +256,8 @@
         &__controls label { justify-content: space-between; }
         &__controls select { min-width: 0; flex: 1; }
         &__status { margin-right: 0; }
+        &__scan-result-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        &__scan-actions { align-items: stretch; flex-direction: column; }
         &__confidence-row { grid-template-columns: 0.4fr 1fr 0.9fr 1fr; gap: 0.5rem; padding: 0.6rem; font-size: 1.1rem; }
         &__chart { height: 22rem; min-height: 22rem; }
         &__setting-row, &__limits { align-items: stretch; flex-direction: column; }

@@ -1,9 +1,10 @@
 import React from 'react';
 
-import { redirectToLogin, useWS } from '@deriv/shared';
+import { redirectToLogin, routes, useWS } from '@deriv/shared';
 import { useStore } from '@deriv/stores';
 
 import useAIDigitScan, { TSampleSize } from '../Analyser/use-ai-digit-scan';
+import { lastDigitFromQuote } from '../Analyser/digit-scan';
 
 import './matches.scss';
 
@@ -28,7 +29,9 @@ const MARKETS = [
 ];
 
 const SAMPLE_SIZES: TSampleSize[] = [100, 500, 1000, 5000];
+const SCAN_MARKETS = MARKETS.filter(market => ['R_10', 'R_25', 'R_50', 'R_75', 'R_100', '1HZ10V', '1HZ25V', '1HZ50V', '1HZ75V', '1HZ100V'].includes(market.symbol));
 type TDigitStake = Record<number, number>;
+type TMarketScanResult = { symbol: string; name: string; digit: number; frequency: number; confidence: string; action: string; sample_size: number };
 
 const MatchesView = ({
     symbol,
@@ -60,6 +63,11 @@ const MatchesView = ({
     const [selected_digits, setSelectedDigits] = React.useState<number[]>([]);
     const [digit_stakes, setDigitStakes] = React.useState<TDigitStake>({});
     const [launch_message, setLaunchMessage] = React.useState('');
+    const [market_scan_result, setMarketScanResult] = React.useState<TMarketScanResult | null>(null);
+    const [is_scanning_markets, setIsScanningMarkets] = React.useState(false);
+    const [scan_status, setScanStatus] = React.useState('');
+    const [share_link, setShareLink] = React.useState('');
+    const [share_copied, setShareCopied] = React.useState(false);
     const [active_run, setActiveRun] = React.useState<'once' | 'auto' | null>(null);
     const [stop_run, setStopRun] = React.useState<(() => void) | null>(null);
     const has_initialized_digit_selection = React.useRef(false);
@@ -203,6 +211,87 @@ const MatchesView = ({
         setLaunchMessage('Stop requested. The current contract will continue to be monitored until settlement.');
     };
 
+    const scan_all_markets = async () => {
+        if (!websocket) {
+            setScanStatus('The Deriv connection is not ready. Reconnect and try again.');
+            return;
+        }
+        const request_history = (websocket as typeof websocket & { getTicksHistory?: (request: Record<string, unknown>) => Promise<unknown>; send?: (request: Record<string, unknown>) => Promise<unknown> }).getTicksHistory ??
+            (websocket as typeof websocket & { send?: (request: Record<string, unknown>) => Promise<unknown> }).send;
+        if (!request_history) {
+            setScanStatus('Market tick history is unavailable on this connection.');
+            return;
+        }
+
+        setIsScanningMarkets(true);
+        setMarketScanResult(null);
+        setShareLink('');
+        setShareCopied(false);
+        setScanStatus(`Scanning ${SCAN_MARKETS.length} markets · 1,000 ticks each…`);
+        try {
+            const results = await Promise.all(SCAN_MARKETS.map(async market => {
+                try {
+                    const response = await request_history.call(websocket, {
+                        ticks_history: market.symbol,
+                        adjust_start_time: 1,
+                        count: 1000,
+                        end: 'latest',
+                        style: 'ticks',
+                    }) as { history?: { prices?: Array<string | number> }; pip_size?: number; error?: { message?: string } };
+                    if (response.error?.message) return null;
+                    const prices = response.history?.prices ?? [];
+                    if (prices.length < 1000) return null;
+                    const sample = prices.slice(-1000);
+                    const precision = response.pip_size ?? Math.max(0, ...sample.map(price => String(price).split('.')[1]?.length ?? 0));
+                    const counts_by_digit = Array.from({ length: 10 }, () => 0);
+                    sample.forEach(price => { counts_by_digit[lastDigitFromQuote(Number(price), precision)] += 1; });
+                    const digit = counts_by_digit.reduce((best, count, index) => count > counts_by_digit[best] ? index : best, 0);
+                    const frequency = counts_by_digit[digit] / sample.length * 100;
+                    const band = frequency < 10
+                        ? { confidence: 'Below 50%', action: 'Do not trade' }
+                        : frequency < 12.1
+                          ? { confidence: '50%–69%', action: 'Caution' }
+                          : frequency <= 14
+                            ? { confidence: '70%–84%', action: 'Optimal zone' }
+                            : { confidence: '85%+', action: 'High signal' };
+                    return { symbol: market.symbol, name: market.name, digit, frequency, sample_size: sample.length, ...band };
+                } catch {
+                    return null;
+                }
+            }));
+            const candidates = results.filter((candidate): candidate is TMarketScanResult => candidate !== null);
+            if (!candidates.length) throw new Error('No markets returned a complete 1,000-tick sample. Try scanning again.');
+            const best = candidates.reduce((current, candidate) => candidate.frequency > current.frequency ? candidate : current);
+            setMarketScanResult(best);
+            setScanStatus(`Scanned ${candidates.length} of ${SCAN_MARKETS.length} markets · 1,000 ticks each.`);
+        } catch (scan_error) {
+            setScanStatus(scan_error instanceof Error ? scan_error.message : 'Market scan failed. Try again.');
+        } finally {
+            setIsScanningMarkets(false);
+        }
+    };
+
+    const create_bot_builder_link = () => {
+        if (!market_scan_result) return;
+        const url = new URL(routes.bot, window.location.origin);
+        url.searchParams.set('scan_market', market_scan_result.symbol);
+        url.searchParams.set('scan_digit', String(market_scan_result.digit));
+        url.searchParams.set('scan_stake', String(default_stake));
+        setShareLink(url.toString());
+        setShareCopied(false);
+    };
+
+    const copy_bot_builder_link = async () => {
+        if (!share_link) return;
+        try {
+            await navigator.clipboard.writeText(share_link);
+            setShareCopied(true);
+        } catch {
+            setShareCopied(false);
+            setScanStatus('Copy is unavailable here. Select and copy the Bot Builder link below.');
+        }
+    };
+
     return (
         <main className='matches-page'>
             <h1>♛ Matches</h1>
@@ -211,8 +300,26 @@ const MatchesView = ({
                 <button className='matches-page__refresh' type='button' onClick={onRefresh} aria-label='Refresh ticks'>↻</button>
                 <label><span>Ticks</span><select value={sampleSize} onChange={event => onSampleSizeChange(Number(event.target.value) as TSampleSize)} aria-label='Tick sample size'>{SAMPLE_SIZES.map(size => <option key={size} value={size}>{size}</option>)}</select></label>
                 <output className='matches-page__latest-digit' aria-label='Latest last digit' title='Latest last digit'>{scan.sample_size ? scan.latest : '—'}</output>
+                <button className='matches-page__scan-button' type='button' onClick={() => void scan_all_markets()} disabled={is_scanning_markets}>{is_scanning_markets ? 'Scanning…' : 'Scan All Volatilities'}</button>
                 <span className='matches-page__status' role='status'>{is_loading ? 'Loading…' : error || (connection_status === 'connected' ? 'Live' : 'Disconnected')}</span>
             </section>
+
+            {(scan_status || market_scan_result) && <section className='matches-page__scan-result' aria-live='polite'>
+                <div className='matches-page__scan-result-head'><h2>Market Scan</h2><span>{scan_status}</span></div>
+                {market_scan_result && <>
+                    <div className='matches-page__scan-result-grid'>
+                        <div><small>Market</small><strong>{market_scan_result.name}</strong></div>
+                        <div><small>Predicted digit</small><strong>{market_scan_result.digit}</strong></div>
+                        <div><small>Frequency / confidence</small><strong>{market_scan_result.frequency.toFixed(2)}% / {market_scan_result.confidence}</strong></div>
+                        <div><small>Suggested stake</small><strong>{default_stake.toFixed(2)} {client.currency || 'USD'}</strong></div>
+                        <div><small>Action</small><strong>{market_scan_result.action} · Ready for Bot Builder</strong></div>
+                    </div>
+                    <div className='matches-page__scan-actions'>
+                        <button type='button' onClick={create_bot_builder_link}>Create Bot Builder Link</button>
+                        {share_link && <><input aria-label='Bot Builder setup link' readOnly value={share_link} onFocus={event => event.currentTarget.select()} /><button type='button' onClick={() => void copy_bot_builder_link()}>{share_copied ? 'Copied' : 'Copy Link'}</button></>}
+                    </div>
+                </>}
+            </section>}
 
             <div className='matches-page__tabs' role='tablist' aria-label='Matches views'>
                 <button id='matches-tab' type='button' role='tab' aria-selected={active_tab === 'matches'} aria-controls='matches-panel' onClick={() => setActiveTab('matches')}>Matches</button>

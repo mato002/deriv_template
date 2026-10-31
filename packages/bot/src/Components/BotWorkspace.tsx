@@ -60,7 +60,23 @@ const BotWorkspace = observer(({ isMobile, onReady }: TBotWorkspaceProps) => {
         if (isMobile) workspace.getToolbox()?.setVisible(false);
 
         const pending = consumePendingWorkspace();
-        const pending_parameters = consumePendingBotParameters();
+        const queued_parameters = consumePendingBotParameters();
+        const query = new URLSearchParams(window.location.search);
+        const scan_market = query.get('scan_market');
+        const scan_digit = Number(query.get('scan_digit'));
+        const scan_stake = Number(query.get('scan_stake'));
+        const valid_scan_market = /^(R_(10|25|50|75|100)|1HZ(10|25|50|75|100)V)$/.test(scan_market || '');
+        const scan_parameters = valid_scan_market && Number.isInteger(scan_digit) && scan_digit >= 0 && scan_digit <= 9 && Number.isFinite(scan_stake) && scan_stake >= 0.35
+            ? { symbol: scan_market!, mode: 'match_diff' as const, digit: scan_digit, barrier: scan_digit, amount: scan_stake }
+            : null;
+        if (query.has('scan_market') || query.has('scan_digit') || query.has('scan_stake')) {
+            query.delete('scan_market');
+            query.delete('scan_digit');
+            query.delete('scan_stake');
+            const remaining_query = query.toString();
+            window.history.replaceState(window.history.state, '', `${window.location.pathname}${remaining_query ? `?${remaining_query}` : ''}${window.location.hash}`);
+        }
+        const pending_parameters = scan_parameters ?? queued_parameters;
         bot.setMatchesConfig(pending_parameters?.matches ?? null);
         const saved =
             pending.action === 'quick'
