@@ -25,9 +25,9 @@ import Strike from './Strike';
 import TakeProfit from './TakeProfit';
 import TradeTypeTabs from './TradeTypeTabs';
 
-export type TTradeParametersProps = { is_minimized?: boolean };
+export type TTradeParametersProps = { is_minimized?: boolean; hide_last_digit_prediction?: boolean };
 
-const TradeParameters = observer(({ is_minimized }: TTradeParametersProps) => {
+const TradeParameters = observer(({ is_minimized, hide_last_digit_prediction = false }: TTradeParametersProps) => {
     const { contract_type, has_cancellation, symbol } = useTraderStore();
     const isVisible = (component_key: string) =>
         isTradeParamVisible({ component_key, contract_type, has_cancellation, symbol });
@@ -59,7 +59,7 @@ const TradeParameters = observer(({ is_minimized }: TTradeParametersProps) => {
                 )}
             >
                 {isVisible('trade_type_tabs') && <TradeTypeTabs is_minimized={is_minimized} />}
-                {isVisible('last_digit') && <LastDigitPrediction is_minimized={is_minimized} />}
+                {isVisible('last_digit') && !hide_last_digit_prediction && <LastDigitPrediction is_minimized={is_minimized} />}
                 {isVisible('duration') && <Duration is_minimized={is_minimized} />}
                 {isVisible('strike') && <Strike is_minimized={is_minimized} />}
                 {isVisible('barrier') && <Barrier is_minimized={is_minimized} />}

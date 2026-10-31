@@ -3,7 +3,7 @@ import { useHistory, useLocation } from 'react-router-dom';
 
 import { formatMoney, getContractPath, routes } from '@deriv/shared';
 import { DataTable, IconTradeTypes, Money, SymbolIconsMapper } from '@deriv/components';
-import { useStore } from '@deriv/stores';
+import { observer, useStore } from '@deriv/stores';
 import { Localize, localize } from '@deriv-com/translations';
 
 type TActivity = {
@@ -83,10 +83,10 @@ const downloadCsv = (filename: string, rows: unknown[][]) => {
     URL.revokeObjectURL(url);
 };
 
-const BotActivityPanel = () => {
+const BotActivityPanel = observer(() => {
     const history = useHistory();
     const { pathname } = useLocation();
-    const { client } = useStore();
+    const { client, portfolio } = useStore();
     const account_id = client.loginid || 'guest';
     const [tab, setTab] = React.useState<'summary' | 'transactions' | 'journal'>('summary');
     const [is_collapsed, setIsCollapsed] = React.useState(false);
@@ -149,7 +149,59 @@ const BotActivityPanel = () => {
         setActivity(empty_activity(account_id));
     };
     const money = (value: number) => formatMoney(client.currency || 'USD', Number(value || 0), true);
-    const recent_tx = activity.transactions[0];
+    // Bot activity is persisted locally, while manual contracts arrive through
+    // the live portfolio store. Merge them by contract ID so the shared panel
+    // reflects trades opened from either flow without showing bot trades twice.
+    const live_transactions: TActivity['transactions'] = (portfolio.all_positions || []).map(position => {
+        const contract = position.contract_info || {};
+        const contract_id = Number(contract.contract_id || position.id);
+        const buy_price = Number(contract.buy_price ?? position.purchase ?? 0);
+        const profit_value = contract.profit ?? position.profit_loss;
+        const profit = profit_value === undefined || profit_value === null ? undefined : Number(profit_value);
+        const status = contract.is_sold || position.is_sold
+            ? (contract.status === 'won' || position.result === 'won' ? 'won' : 'lost')
+            : 'open';
+        const raw_time = Number(contract.date_start || contract.purchase_time || Date.now() / 1000);
+
+        return {
+            id: `live-${contract_id}`,
+            contract_id,
+            reference: String(contract.transaction_id || contract.transaction_ids?.buy || contract_id),
+            trade_type: contract.contract_type || position.type || localize('Trade'),
+            contract_type: contract.contract_type || position.type,
+            symbol: contract.underlying_symbol || '',
+            barrier: contract.barrier,
+            entry_spot: contract.entry_spot,
+            exit_spot: contract.exit_spot ?? position.exit_spot,
+            buy_price,
+            payout: Number(contract.payout ?? position.payout ?? 0),
+            profit,
+            status,
+            time: raw_time < 1e12 ? raw_time * 1000 : raw_time,
+            currency: contract.currency || client.currency || 'USD',
+            duration: position.duration,
+            duration_unit: contract.duration_unit || position.duration_unit,
+            current_value: Number(contract.bid_price ?? position.indicative ?? 0),
+            can_sell: position.is_valid_to_sell,
+        };
+    });
+    const live_contract_ids = new Set(live_transactions.map(transaction => transaction.contract_id));
+    const transactions = [
+        ...live_transactions,
+        ...activity.transactions.filter(transaction => !transaction.contract_id || !live_contract_ids.has(transaction.contract_id)),
+    ].sort((first, second) => second.time - first.time);
+    const closed_transactions = transactions.filter(transaction => transaction.status === 'won' || transaction.status === 'lost');
+    const summary = {
+        total_stake: transactions.reduce((total, transaction) => total + Number(transaction.buy_price || 0), 0),
+        total_payout: closed_transactions.reduce((total, transaction) => total + (transaction.status === 'won'
+            ? Number(transaction.buy_price || 0) + Number(transaction.profit || 0)
+            : 0), 0),
+        number_of_runs: transactions.length,
+        contracts_lost: closed_transactions.filter(transaction => transaction.status === 'lost').length,
+        contracts_won: closed_transactions.filter(transaction => transaction.status === 'won').length,
+        profit: transactions.reduce((total, transaction) => total + Number(transaction.profit || 0), 0),
+    };
+    const recent_tx = transactions[0];
     const transaction_columns: React.ComponentProps<typeof DataTable>['columns'] = [
         {
             title: localize('Type'),
@@ -275,19 +327,19 @@ const BotActivityPanel = () => {
                         {tab === 'transactions' && (
                             <>
                                 <div className='bot-activity-panel__table-actions'>
-                                    <button type='button' disabled={!activity.transactions.length} onClick={() => downloadCsv('bot-trades.csv', [['Time', 'Reference', 'Market', 'Trade type', 'Entry', 'Exit', 'Buy price', 'Payout', 'Profit', 'Status'], ...activity.transactions.map(tx => [new Date(tx.time).toISOString(), tx.reference || tx.id, tx.symbol, tx.trade_type, tx.entry_spot, tx.exit_spot, tx.buy_price, tx.payout, tx.profit, tx.status])])}>Download</button>
-                                    <button type='button' disabled={!activity.transactions.some(tx => tx.contract_id)} onClick={() => {
-                                        const transaction = activity.transactions.find(tx => tx.contract_id);
+                                    <button type='button' disabled={!transactions.length} onClick={() => downloadCsv('trades.csv', [['Time', 'Reference', 'Market', 'Trade type', 'Entry', 'Exit', 'Buy price', 'Payout', 'Profit', 'Status'], ...transactions.map(tx => [new Date(tx.time).toISOString(), tx.reference || tx.id, tx.symbol, tx.trade_type, tx.entry_spot, tx.exit_spot, tx.buy_price, tx.payout, tx.profit, tx.status])])}>Download</button>
+                                    <button type='button' disabled={!transactions.some(tx => tx.contract_id)} onClick={() => {
+                                        const transaction = transactions.find(tx => tx.contract_id);
                                         if (transaction?.contract_id) history.push(getContractPath(transaction.contract_id));
                                     }}>View Detail</button>
                                     <button type='button' disabled={activity.is_running} onClick={requestReset}>Reset</button>
                                 </div>
-                                {activity.transactions.length ? (
+                                {transactions.length ? (
                                     <DataTable
                                         className='bot-activity-panel__transactions-table'
                                         columns={transaction_columns}
                                         content_loader={EmptyTableLoader}
-                                        data_source={activity.transactions}
+                                        data_source={transactions}
                                         getRowAction={row => {
                                             const transaction = row as TActivity['transactions'][number];
                                             return transaction.contract_id ? getContractPath(transaction.contract_id) : undefined;
@@ -311,17 +363,17 @@ const BotActivityPanel = () => {
                         )}
                     </div>
                     <footer className='bot-activity-panel__footer'>
-                        <span><Localize i18n_default_text='Total stake' /> <strong>{money(activity.stats.total_stake)}</strong></span>
-                        <span><Localize i18n_default_text='Total payout' /> <strong>{money(activity.stats.total_payout)}</strong></span>
-                        <span><Localize i18n_default_text='Runs' /> <strong>{activity.stats.number_of_runs}</strong></span>
-                        <span><Localize i18n_default_text='Contracts lost' /> <strong>{activity.stats.contracts_lost}</strong></span>
-                        <span><Localize i18n_default_text='Contracts won' /> <strong>{activity.stats.contracts_won}</strong></span>
-                        <span><Localize i18n_default_text='Total profit/loss' /> <strong className={activity.stats.profit >= 0 ? 'is-profit' : 'is-loss'}>{money(activity.stats.profit)}</strong></span>
+                        <span><Localize i18n_default_text='Total stake' /> <strong>{money(summary.total_stake)}</strong></span>
+                        <span><Localize i18n_default_text='Total payout' /> <strong>{money(summary.total_payout)}</strong></span>
+                        <span><Localize i18n_default_text='Runs' /> <strong>{summary.number_of_runs}</strong></span>
+                        <span><Localize i18n_default_text='Contracts lost' /> <strong>{summary.contracts_lost}</strong></span>
+                        <span><Localize i18n_default_text='Contracts won' /> <strong>{summary.contracts_won}</strong></span>
+                        <span><Localize i18n_default_text='Total profit/loss' /> <strong className={summary.profit >= 0 ? 'is-profit' : 'is-loss'}>{money(summary.profit)}</strong></span>
                     </footer>
                 </>
             )}
         </aside>
     );
-};
+});
 
 export default BotActivityPanel;
