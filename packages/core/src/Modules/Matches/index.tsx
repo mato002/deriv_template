@@ -46,11 +46,13 @@ const MatchesView = ({
     const websocket = useWS();
     const { client, common } = useStore();
     const { scan, quotes, quote_precision, is_loading, error, connection_status } = useAIDigitScan(symbol, sampleSize);
+    const [active_tab, setActiveTab] = React.useState<'matches' | 'confidence'>('matches');
     const [trade_mode, setTradeMode] = React.useState<'most' | 'least' | 'opposite_entry'>('most');
     const [alternating, setAlternating] = React.useState(false);
     const [entry_enabled, setEntryEnabled] = React.useState(true);
     const [entry_length, setEntryLength] = React.useState(5);
     const [entry_condition, setEntryCondition] = React.useState<'all_most' | 'all_least' | 'all_either'>('all_most');
+    const [minimum_frequency, setMinimumFrequency] = React.useState(0);
     const [use_default_stake, setUseDefaultStake] = React.useState(true);
     const [default_stake, setDefaultStake] = React.useState(0.5);
     const [take_profit, setTakeProfit] = React.useState(5);
@@ -89,6 +91,8 @@ const MatchesView = ({
     const total_stake = selected_digits.reduce((sum, digit) => sum + (use_default_stake ? default_stake : digit_stakes[digit] || 0), 0);
     const most_selected = selected_digits.filter(digit => most_ranked.includes(digit));
     const least_selected = selected_digits.filter(digit => least_ranked.includes(digit));
+    const frequency_qualified_digits = selected_digits.filter(digit => scan.sample_size > 0 && counts[digit] / scan.sample_size * 100 >= minimum_frequency);
+    const frequency_filter_passed = minimum_frequency === 0 || (frequency_qualified_digits.length > 0 && frequency_qualified_digits.length === selected_digits.length);
     const alternating_ready = !alternating || (most_selected.length > 0 && least_selected.length > 0);
     const trade_pool_ready = alternating
         ? alternating_ready
@@ -210,6 +214,13 @@ const MatchesView = ({
                 <span className='matches-page__status' role='status'>{is_loading ? 'Loading…' : error || (connection_status === 'connected' ? 'Live' : 'Disconnected')}</span>
             </section>
 
+            <div className='matches-page__tabs' role='tablist' aria-label='Matches views'>
+                <button id='matches-tab' type='button' role='tab' aria-selected={active_tab === 'matches'} aria-controls='matches-panel' onClick={() => setActiveTab('matches')}>Matches</button>
+                <button id='confidence-tab' type='button' role='tab' aria-selected={active_tab === 'confidence'} aria-controls='confidence-panel' onClick={() => setActiveTab('confidence')}>Confidence</button>
+            </div>
+
+            {active_tab === 'matches' ? <div id='matches-panel' role='tabpanel' aria-labelledby='matches-tab'>
+
             <section className='matches-page__chart' aria-label='Last digit frequency'>
                 {ranked.map(({ digit, count }, index) => {
                     const percent = scan.sample_size ? count / scan.sample_size * 100 : 0;
@@ -246,18 +257,38 @@ const MatchesView = ({
                     <label>What to Trade<select value={trade_mode} onChange={event => { const mode = event.target.value as typeof trade_mode; setTradeMode(mode); setSelectedDigits(get_digits_for_trade(mode, entry_condition, alternating)); }}><option value='most'>Most Appearing</option><option value='least'>Least Appearing</option><option value='opposite_entry'>Opposite of Entry Condition</option></select></label>
                     <div className={`matches-page__entry-status ${entry_passed ? 'is-ready' : 'is-waiting'}`}><strong>Last {entry_length} digits:</strong> {recent_entry.join(', ') || 'Waiting for tick data'} · {entry_passed ? 'Entry condition met' : 'Entry condition not met — waiting'}</div>
                 </fieldset>
+                <label>Minimum digit frequency<select value={minimum_frequency} onChange={event => setMinimumFrequency(Number(event.target.value))}><option value={0}>No minimum</option><option value={10}>10% — slight edge</option><option value={12.1}>12.1% — optimal zone</option><option value={14}>14% — high signal</option></select></label>
                 <div className='matches-page__limits'><label>Take Profit<input type='number' min='0' step='0.01' value={take_profit} onChange={event => setTakeProfit(Math.max(0, Number(event.target.value)))} /></label><label>Stop Loss<input type='number' min='0' step='0.01' value={stop_loss} onChange={event => setStopLoss(Math.max(0, Number(event.target.value)))} /></label></div>
                 <div className='matches-page__digit-grid' aria-label='Digit prediction stakes'>{Array.from({ length: 10 }, (_, digit) => <div className={selected_digits.includes(digit) ? 'is-selected' : ''} key={digit}><label><input type='checkbox' checked={selected_digits.includes(digit)} onChange={() => toggle_digit(digit)} aria-label={`Trade digit ${digit}`} /><strong>{digit}</strong><small>{scan.sample_size ? (counts[digit] / scan.sample_size * 100).toFixed(1) : '0.0'}%</small></label><input type='number' min='0.35' step='0.01' value={use_default_stake ? default_stake : digit_stakes[digit] ?? default_stake} disabled={use_default_stake} onChange={event => setDigitStakes(current => ({ ...current, [digit]: Math.max(0.35, Number(event.target.value) || 0.35) }))} aria-label={`Stake for digit ${digit}`} /></div>)}</div>
                 <div className='matches-page__total-stake'>Total stake: <strong>{total_stake.toFixed(2)} {scan.sample_size ? '' : ''}</strong></div>
+                {minimum_frequency > 0 && !frequency_filter_passed && <p className='matches-page__feedback'>Selected digits must all meet the minimum observed frequency ({minimum_frequency}%).</p>}
                 {launch_message && <p className='matches-page__feedback' role='status'>{launch_message}</p>}
                 <div className='matches-page__actions'>
-                    <button className='matches-page__launch matches-page__launch--once' type='button' disabled={!!active_run || !selected_digits.length || is_loading || !scan.sample_size || !trade_pool_ready} onClick={() => void configure_bot(true)}>Trade Once</button>
-                    <button className='matches-page__launch matches-page__launch--auto' type='button' disabled={active_run === 'once' || (!active_run && (!selected_digits.length || is_loading || !scan.sample_size || !trade_pool_ready))} onClick={active_run === 'auto' ? stop_auto_trading : () => void configure_bot(false)}>{active_run === 'auto' ? 'Stop Auto Trading' : 'Start Auto Trading'}</button>
+                    <button className='matches-page__launch matches-page__launch--once' type='button' disabled={!!active_run || !selected_digits.length || is_loading || !scan.sample_size || !trade_pool_ready || !frequency_filter_passed} onClick={() => void configure_bot(true)}>Trade Once</button>
+                    <button className='matches-page__launch matches-page__launch--auto' type='button' disabled={active_run === 'once' || (!active_run && (!selected_digits.length || is_loading || !scan.sample_size || !trade_pool_ready || !frequency_filter_passed))} onClick={active_run === 'auto' ? stop_auto_trading : () => void configure_bot(false)}>{active_run === 'auto' ? 'Stop Auto Trading' : 'Start Auto Trading'}</button>
                     {active_run === 'once' && <button className='matches-page__launch matches-page__launch--stop' type='button' onClick={stop_auto_trading} disabled={!stop_run}>Stop Trade Once</button>}
                 </div>
                 <p className='matches-page__handoff-note'>Runs here using Deriv’s live market feed and the shared trade activity panel. Live mode requires confirmation before real purchases.</p>
             </section>
             <p className='matches-page__note'>Frequency is descriptive, not predictive. Trading involves risk. Auto trading can place trades and lose money.</p>
+            </div> : <section id='confidence-panel' className='matches-page__confidence' role='tabpanel' aria-labelledby='confidence-tab'>
+                <h2>Digit Confidence</h2>
+                <div className='matches-page__confidence-summary'>Sample: <strong>{scan.sample_size || 0} ticks</strong> · Market: <strong>{MARKETS.find(market => market.symbol === symbol)?.name ?? symbol}</strong></div>
+                <div className='matches-page__confidence-list' role='table' aria-label='Digit frequency confidence'>
+                    <div className='matches-page__confidence-row matches-page__confidence-row--header' role='row'><span role='columnheader'>Digit</span><span role='columnheader'>Observed frequency</span><span role='columnheader'>Confidence band</span><span role='columnheader'>Action</span></div>
+                    {counts.map((count, digit) => {
+                        const frequency = scan.sample_size ? count / scan.sample_size * 100 : 0;
+                        const band = frequency < 10
+                            ? { confidence: 'Below 50%', action: 'Do not trade', modifier: 'low' }
+                            : frequency < 12.1
+                              ? { confidence: '50%–69%', action: 'Caution', modifier: 'caution' }
+                              : frequency <= 14
+                                ? { confidence: '70%–84%', action: 'Optimal zone', modifier: 'optimal' }
+                                : { confidence: '85%+', action: 'High signal', modifier: 'high' };
+                        return <div className='matches-page__confidence-row' role='row' key={digit}><strong role='cell'>{digit}</strong><span role='cell'>{frequency.toFixed(2)}%</span><span role='cell' className={`matches-page__confidence-band matches-page__confidence-band--${band.modifier}`}>{band.confidence}</span><span role='cell'>{band.action}</span></div>;
+                    })}
+                </div>
+            </section>}
         </main>
     );
 };
