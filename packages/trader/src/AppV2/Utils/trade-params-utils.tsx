@@ -25,42 +25,35 @@ export const DURATION_UNIT = {
 
 export const getTradeParams = (symbol?: string, has_cancellation?: boolean) => ({
     [TRADE_TYPES.RISE_FALL]: {
-        trade_type_tabs: true,
         duration: true,
         stake: true,
         allow_equals: true,
     },
     [TRADE_TYPES.RISE_FALL_EQUAL]: {
-        trade_type_tabs: true,
         duration: true,
         stake: true,
         allow_equals: true,
     },
     [TRADE_TYPES.HIGH_LOW]: {
-        trade_type_tabs: true,
         duration: true,
         barrier: true,
         stake: true,
     },
     [TRADE_TYPES.TOUCH]: {
-        trade_type_tabs: true,
         duration: true,
         barrier: true,
         stake: true,
     },
     [TRADE_TYPES.MATCH_DIFF]: {
-        trade_type_tabs: true,
         last_digit: true,
         duration: true,
         stake: true,
     },
     [TRADE_TYPES.EVEN_ODD]: {
-        trade_type_tabs: true,
         duration: true,
         stake: true,
     },
     [TRADE_TYPES.OVER_UNDER]: {
-        trade_type_tabs: true,
         last_digit: true,
         duration: true,
         stake: true,
@@ -72,7 +65,6 @@ export const getTradeParams = (symbol?: string, has_cancellation?: boolean) => (
         accu_info_display: true,
     },
     [TRADE_TYPES.MULTIPLIER]: {
-        trade_type_tabs: true,
         multiplier: true,
         stake: true,
         risk_management: true,
@@ -81,7 +73,6 @@ export const getTradeParams = (symbol?: string, has_cancellation?: boolean) => (
         multipliers_info: true,
     },
     [TRADE_TYPES.TURBOS.LONG]: {
-        trade_type_tabs: true,
         duration: true,
         payout_per_point: true,
         stake: true,
@@ -89,7 +80,6 @@ export const getTradeParams = (symbol?: string, has_cancellation?: boolean) => (
         barrier_info: true,
     },
     [TRADE_TYPES.TURBOS.SHORT]: {
-        trade_type_tabs: true,
         duration: true,
         payout_per_point: true,
         stake: true,
@@ -97,14 +87,12 @@ export const getTradeParams = (symbol?: string, has_cancellation?: boolean) => (
         barrier_info: true,
     },
     [TRADE_TYPES.VANILLA.CALL]: {
-        trade_type_tabs: true,
         duration: true,
         strike: true,
         stake: true,
         payout_per_point_info: true,
     },
     [TRADE_TYPES.VANILLA.PUT]: {
-        trade_type_tabs: true,
         duration: true,
         strike: true,
         stake: true,

@@ -125,7 +125,7 @@ const TradeDesktop = observer(() => {
                     {is_logged_in && <OnboardingGuideDesktopReturning type='trade_page' />}
                 </div>
             ) : (
-                <div className='trade__loading' role='status' aria-label='Loading manual trader'>
+                <div className='trade__loading' role='status' aria-label='Loading DTrader'>
                     <div className='trade__loading-mark'>DT</div>
                     <strong>DTRADER</strong>
                     <span className='trade__loading-dots' aria-hidden='true'><i /><i /><i /></span>

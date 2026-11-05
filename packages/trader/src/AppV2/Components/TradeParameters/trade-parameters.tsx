@@ -2,9 +2,11 @@ import React from 'react';
 import clsx from 'clsx';
 import { observer } from 'mobx-react-lite';
 
+import { Localize } from '@deriv-com/translations';
+
+import { isDigitTradeType } from 'AppV2/Utils/digits';
 import { isTradeParamVisible } from 'AppV2/Utils/layout-utils';
 import { useTraderStore } from 'Stores/useTraderStores';
-import { Localize } from '@deriv-com/translations';
 
 import AccumulatorsInformation from './AccumulatorsInformation';
 import AllowEquals from './AllowEquals';
@@ -28,11 +30,54 @@ import TradeTypeTabs from './TradeTypeTabs';
 
 export type TTradeParametersProps = { is_minimized?: boolean };
 
+const TicksSlider = observer(({ is_minimized }: TTradeParametersProps) => {
+    const { duration, duration_min_max, duration_unit, is_market_closed, onChangeMultiple } = useTraderStore();
+    const min = Math.max(1, duration_min_max.tick?.min ?? 1);
+    const max = Math.max(min, duration_min_max.tick?.max ?? 10);
+    const value = Math.min(max, Math.max(min, duration_unit === 't' ? duration : min));
+    const marks = Math.min(max - min, 10) + 1;
+
+    React.useEffect(() => {
+        if (duration_unit !== 't') {
+            onChangeMultiple({ duration_unit: 't', duration: min, expiry_type: 'duration' });
+        }
+    }, [duration_unit, min, onChangeMultiple]);
+
+    return (
+        <div className={clsx('trade-params__tick-slider', is_minimized && 'trade-params__tick-slider--minimized')}>
+            <div className='trade-params__tick-slider-heading'>
+                <span><Localize i18n_default_text='Ticks' /></span>
+                <strong>{value} <Localize i18n_default_text='Ticks' /></strong>
+            </div>
+            <input
+                type='range'
+                aria-label='Ticks'
+                min={min}
+                max={max}
+                step={1}
+                value={value}
+                disabled={is_market_closed}
+                onChange={event => onChangeMultiple({
+                    duration_unit: 't',
+                    duration: Number(event.currentTarget.value),
+                    expiry_type: 'duration',
+                })}
+            />
+            <div className='trade-params__tick-slider-marks' aria-hidden='true'>
+                {Array.from({ length: marks }, (_, index) => <span key={index} />)}
+            </div>
+        </div>
+    );
+});
+
 const TradeParameters = observer(({ is_minimized }: TTradeParametersProps) => {
-    const { basis, basis_list, contract_type, has_cancellation, onChange, symbol } = useTraderStore();
+    const { basis, basis_list, contract_type, duration_units_list, has_cancellation, onChange, symbol } = useTraderStore();
     const has_stake_payout_basis = ['stake', 'payout'].every(value => basis_list.some(item => item.value === value));
     const isVisible = (component_key: string) =>
         isTradeParamVisible({ component_key, contract_type, has_cancellation, symbol });
+    const uses_ticks_slider =
+        isDigitTradeType(contract_type) ||
+        (duration_units_list.length === 1 && duration_units_list[0].value === 't');
 
     const scroll_container_ref = React.useRef<HTMLDivElement>(null);
 
@@ -61,7 +106,12 @@ const TradeParameters = observer(({ is_minimized }: TTradeParametersProps) => {
                 )}
             >
                 {isVisible('trade_type_tabs') && <TradeTypeTabs is_minimized={is_minimized} />}
-                {isVisible('duration') && <Duration is_minimized={is_minimized} />}
+                {isVisible('duration') &&
+                    (uses_ticks_slider ? (
+                        <TicksSlider is_minimized={is_minimized} />
+                    ) : (
+                        <Duration is_minimized={is_minimized} />
+                    ))}
                 {isVisible('last_digit') && <LastDigitPrediction is_minimized={is_minimized} />}
                 {has_stake_payout_basis && (
                     <div className='trade-params__basis-toggle' role='group' aria-label='Stake or payout basis'>

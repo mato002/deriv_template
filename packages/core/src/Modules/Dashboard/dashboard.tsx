@@ -94,9 +94,9 @@ const Dashboard = observer(() => {
         },
         {
             id: 'manual',
-            title: localize('Manual trading'),
+            title: localize('DTrader'),
             description: localize('Trade from the chart with full control over each contract.'),
-            action: localize('Open trader'),
+            action: localize('Open DTrader'),
             icon: <StandaloneChartAreaRegularIcon iconSize='md' fill='var(--color-interactive-primary)' />,
             onClick: goToTrade,
         },

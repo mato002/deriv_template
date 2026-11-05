@@ -2,7 +2,7 @@ import React from 'react';
 import clsx from 'clsx';
 import { observer } from 'mobx-react-lite';
 
-import { CONTRACT_TYPES } from '@deriv/shared';
+import { CONTRACT_TYPES, TRADE_TYPES } from '@deriv/shared';
 import { ActionSheet, CaptionText, TextField, useSnackbar } from '@deriv-com/quill-ui';
 import { Localize, localize } from '@deriv-com/translations';
 
@@ -26,7 +26,7 @@ const getInvalidDigitForContractType = (trade_type_tab: string): number | null =
 
 const LastDigitPrediction = observer(({ is_minimized }: TTradeParametersProps) => {
     const store = useTraderStore();
-    const { digit_stats = [], is_market_closed, last_digit, onChange, tick_data, trade_type_tab } = store;
+    const { contract_type, digit_stats = [], is_market_closed, last_digit, onChange, tick_data, trade_type_tab } = store;
     const [is_open, setIsOpen] = React.useState(false);
     const [selected_digit, setSelectedDigit] = React.useState(last_digit);
     const [previous_trade_type_tab, setPreviousTradeTypeTab] = React.useState(trade_type_tab);
@@ -37,7 +37,10 @@ const LastDigitPrediction = observer(({ is_minimized }: TTradeParametersProps) =
     }, [last_digit]);
 
     // Calculate invalid digit based on trade type tab (DIGITOVER or DIGITUNDER)
-    const invalid_digit = React.useMemo(() => getInvalidDigitForContractType(trade_type_tab), [trade_type_tab]);
+    const invalid_digit = React.useMemo(
+        () => (contract_type === TRADE_TYPES.OVER_UNDER ? null : getInvalidDigitForContractType(trade_type_tab)),
+        [contract_type, trade_type_tab]
+    );
 
     const latest_digit = React.useMemo(() => {
         const pip_size = tick_data?.pip_size;

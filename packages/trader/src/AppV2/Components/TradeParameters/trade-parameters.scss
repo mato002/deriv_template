@@ -75,6 +75,58 @@
         align-items: center;
         justify-content: space-between;
     }
+
+    &__tick-slider {
+        display: flex;
+        flex-direction: column;
+        gap: var(--core-spacing-300);
+        padding: var(--core-spacing-500) var(--core-spacing-600);
+        border-radius: var(--core-borderRadius-400);
+        background-color: var(--semantic-color-slate-solid-surface-frame-low);
+
+        input[type='range'] {
+            width: 100%;
+            margin: 0;
+            accent-color: var(--component-button-bg-buy-primary-default);
+            cursor: pointer;
+
+            &:disabled { cursor: not-allowed; opacity: 0.55; }
+        }
+
+        &--minimized {
+            width: 19rem;
+            flex: 0 0 19rem;
+            gap: var(--core-spacing-100);
+            padding: var(--core-spacing-200) var(--core-spacing-400);
+
+            input[type='range'] { height: 2rem; }
+        }
+    }
+
+    &__tick-slider-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: var(--component-textIcon-normal-default);
+        font-size: var(--core-fontSize-100);
+
+        strong { font-weight: 700; }
+    }
+
+    &__tick-slider-marks {
+        display: grid;
+        grid-auto-flow: column;
+        justify-content: space-between;
+        padding: 0 0.4rem;
+
+        span {
+            width: 0.55rem;
+            height: 0.55rem;
+            border-radius: 50%;
+            background-color: var(--semantic-color-slate-solid-surface-frame-high);
+        }
+    }
+
     &__options {
         &-wrapper {
             display: flex;

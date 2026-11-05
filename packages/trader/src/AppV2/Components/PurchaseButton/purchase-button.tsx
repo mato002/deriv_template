@@ -4,6 +4,7 @@ import { observer } from 'mobx-react-lite';
 
 import { StandaloneStopwatchRegularIcon } from '@deriv/quill-icons';
 import {
+    CONTRACT_TYPES,
     getCardLabelsV2,
     getContractTypeDisplay,
     getIndicativePrice,
@@ -11,6 +12,7 @@ import {
     isAccumulatorContract,
     isOpen,
     isValidToSell,
+    TRADE_TYPES,
 } from '@deriv/shared';
 import { useStore } from '@deriv/stores';
 import { Button, useNotifications, useSnackbar } from '@deriv-com/quill-ui';
@@ -62,6 +64,7 @@ const PurchaseButton = observer(({ onPurchaseSuccess }: TPurchaseButtonProps = {
         is_turbos,
         is_vanilla_fx,
         is_vanilla,
+        last_digit,
         proposal_info,
         purchase_info,
         onPurchaseV2,
@@ -214,7 +217,10 @@ const PurchaseButton = observer(({ onPurchaseSuccess }: TPurchaseButtonProps = {
                             !is_trade_enabled_v2 ||
                             info.has_error ||
                             (!!purchase_info.error && !is_modal_error) ||
-                            is_switching_account;
+                            is_switching_account ||
+                            (contract_type === TRADE_TYPES.OVER_UNDER &&
+                                ((trade_type === CONTRACT_TYPES.OVER_UNDER.OVER && last_digit === 9) ||
+                                    (trade_type === CONTRACT_TYPES.OVER_UNDER.UNDER && last_digit === 0)));
 
                         return (
                             <React.Fragment key={trade_type}>

@@ -232,6 +232,14 @@ export const getDisplayedContractTypes = (
     const trade_type_tabs = getTradeTypeTabsList(contract_type);
     const available_types = Object.keys(trade_types);
 
+    // Show both sides of a contract family together so the trader can compare
+    // payouts and choose a direction from the same panel.
+    if (trade_type_tabs.length > 0) {
+        const paired_types = trade_type_tabs.map(({ contract_type: type }) => type);
+        const available_paired_types = paired_types.filter(type => available_types.includes(type));
+        return available_paired_types.length ? available_paired_types : paired_types;
+    }
+
     // If there are no trade type tabs, return all available types
     if (!trade_type_tabs.length) {
         return available_types.sort((a, b) => getSortedIndex(a) - getSortedIndex(b));
