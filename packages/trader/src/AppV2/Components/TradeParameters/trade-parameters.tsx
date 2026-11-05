@@ -4,6 +4,7 @@ import { observer } from 'mobx-react-lite';
 
 import { isTradeParamVisible } from 'AppV2/Utils/layout-utils';
 import { useTraderStore } from 'Stores/useTraderStores';
+import { Localize } from '@deriv-com/translations';
 
 import AccumulatorsInformation from './AccumulatorsInformation';
 import AllowEquals from './AllowEquals';
