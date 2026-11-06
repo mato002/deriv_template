@@ -31,11 +31,7 @@ const Trader = React.lazy(() => import(/* webpackChunkName: "trader" */ '@deriv/
 
 const Reports = React.lazy(() => import(/* webpackChunkName: "reports" */ '@deriv/reports'));
 
-const Bot = React.lazy(() =>
-    import(/* webpackChunkName: "bot" */ '@deriv/bot/src/app').then(module => ({
-        default: module.default || module,
-    }))
-);
+const Bot = React.lazy(() => import(/* webpackChunkName: "bot" */ 'Modules/Bot'));
 
 const Admin = React.lazy(() => import(/* webpackChunkName: "admin" */ 'Modules/Admin'));
 const AdminDashboard = React.lazy(
@@ -119,8 +115,8 @@ const getModules = () => {
         {
             path: routes.bot,
             component: Bot,
-            getTitle: () => localize('Deriv Bot'),
-            getDescription: () => localize("Open Deriv's official Bot app to build and run trading strategies."),
+            getTitle: () => localize('Bot Builder'),
+            getDescription: () => localize('Build and run strategies with this platform’s Bot Builder.'),
             protected: false,
         },
         {

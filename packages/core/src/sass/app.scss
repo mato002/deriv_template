@@ -24,6 +24,7 @@
 @import 'app/_common/components/flyout-selector';
 
 // Modules
+@import '../../../bot/src/sass/app';
 @import 'app/modules/page-404';
 @import 'app/modules/account-closed';
 @import 'app/modules/reset-password';

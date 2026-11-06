@@ -86,7 +86,7 @@ const PlatformNavHeader = observer(() => {
                     onClick={() => history.push(routes.bot)}
                 >
                     {nav_icon(<StandalonePuzzleRegularIcon iconSize='sm' fill='currentColor' />)}
-                    <Localize i18n_default_text='Deriv Bot' />
+                    <Localize i18n_default_text='Bot Builder' />
                 </Button>
                 <Button
                     className={nav_item(pathname.startsWith(routes.analyser), true)}
