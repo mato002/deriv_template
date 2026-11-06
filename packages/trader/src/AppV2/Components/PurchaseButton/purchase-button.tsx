@@ -138,9 +138,8 @@ const PurchaseButton = observer(({ onPurchaseSuccess }: TPurchaseButtonProps = {
     }, [is_purchase_enabled]);
 
     React.useEffect(() => {
-        const is_rise_fall = /^rise_fall/.test(contract_type.toLowerCase());
         const shouldSwitchToStake =
-            basis === BASIS_PAYOUT && basis_options.length > 1 && basis_options.includes(BASIS_STAKE) && !is_rise_fall;
+            basis === BASIS_PAYOUT && basis_options.length > 0 && !basis_options.includes(BASIS_PAYOUT);
         if (shouldSwitchToStake) {
             onChange({ target: { value: BASIS_STAKE, name: BASIS_NAME } });
         }

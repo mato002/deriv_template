@@ -287,6 +287,20 @@
             }
         }
 
+        &__digit-stats .last-digit-prediction__pointer-icon {
+            display: none;
+        }
+
+        &__digit-stats .last-digit-prediction__pointer::after {
+            display: block;
+            width: 0;
+            height: 0;
+            border-right: 0.55rem solid transparent;
+            border-bottom: 0.7rem solid #f04452;
+            border-left: 0.55rem solid transparent;
+            content: '';
+        }
+
         &__chart {
             flex: 1;
             min-height: 0;

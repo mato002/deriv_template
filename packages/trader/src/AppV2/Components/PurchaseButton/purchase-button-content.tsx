@@ -49,7 +49,7 @@ const PurchaseButtonContent = ({
         if (is_multiplier) {
             return has_cancellation ? localize('Total cost') : undefined;
         }
-        return payout;
+        return info.obj_contract_basis?.text || payout;
     };
 
     const text_basis = getTextBasis();

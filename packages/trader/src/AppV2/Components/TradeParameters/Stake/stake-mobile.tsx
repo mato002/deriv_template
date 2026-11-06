@@ -17,6 +17,7 @@ import StakeInput from './stake-input';
 const Stake = observer(({ is_minimized }: TTradeParametersProps) => {
     const {
         amount,
+        basis,
         currency,
         contract_type,
         has_open_accu_contract,
@@ -44,7 +45,12 @@ const Stake = observer(({ is_minimized }: TTradeParametersProps) => {
                 disabled={has_open_accu_contract || is_market_closed}
                 variant='fill'
                 readOnly
-                label={<Localize i18n_default_text='Stake' key={`stake${is_minimized ? '-minimized' : ''}`} />}
+                label={
+                    <Localize
+                        i18n_default_text={basis === 'payout' ? 'Payout' : 'Stake'}
+                        key={`${basis === 'payout' ? 'payout' : 'stake'}${is_minimized ? '-minimized' : ''}`}
+                    />
+                }
                 noStatusIcon
                 onClick={() => setIsOpen(true)}
                 value={`${amount} ${getCurrencyDisplayCode(currency)}`}
@@ -59,7 +65,9 @@ const Stake = observer(({ is_minimized }: TTradeParametersProps) => {
                 shouldBlurOnClose={is_open}
             >
                 <ActionSheet.Portal shouldCloseOnDrag>
-                    <ActionSheet.Header title={<Localize i18n_default_text='Stake' />} />
+                    <ActionSheet.Header
+                        title={<Localize i18n_default_text={basis === 'payout' ? 'Payout' : 'Stake'} />}
+                    />
                     <StakeInput onClose={onClose} is_open={is_open} />
                 </ActionSheet.Portal>
             </ActionSheet.Root>

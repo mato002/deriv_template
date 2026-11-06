@@ -150,6 +150,7 @@ const StakeInput = observer(({ onClose, is_open }: TStakeInput) => {
     const { localize } = useTranslations();
     const trade_store = useTraderStore();
     const {
+        basis,
         contract_type,
         currency,
         barrier_1,
@@ -429,7 +430,7 @@ const StakeInput = observer(({ onClose, is_open }: TStakeInput) => {
         <div className='stake-input-desktop__wrapper'>
             <TextField
                 id={input_id}
-                label={`${localize('Stake')} (${getCurrencyDisplayCode(currency)})`}
+                label={`${localize(basis === 'payout' ? 'Payout' : 'Stake')} (${getCurrencyDisplayCode(currency)})`}
                 name='amount'
                 value={proposal_request_values.amount}
                 onChange={onInputChange}

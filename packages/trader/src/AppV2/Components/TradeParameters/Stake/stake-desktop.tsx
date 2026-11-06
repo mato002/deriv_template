@@ -60,6 +60,7 @@ const StakePopoverContent: React.FC<{
 const Stake = observer(({ is_minimized }: TTradeParametersProps) => {
     const {
         amount,
+        basis,
         currency,
         contract_type,
         has_open_accu_contract,
@@ -112,7 +113,12 @@ const Stake = observer(({ is_minimized }: TTradeParametersProps) => {
                 −
             </button>
             <TradeParameterPopover
-                label={<Localize i18n_default_text='Stake' key={`stake${is_minimized ? '-minimized' : ''}`} />}
+                label={
+                    <Localize
+                        i18n_default_text={basis === 'payout' ? 'Payout' : 'Stake'}
+                        key={`${basis === 'payout' ? 'payout' : 'stake'}${is_minimized ? '-minimized' : ''}`}
+                    />
+                }
                 value={`${amount} ${getCurrencyDisplayCode(currency)}`}
                 is_minimized={is_minimized}
                 disabled={has_open_accu_contract || is_market_closed}
