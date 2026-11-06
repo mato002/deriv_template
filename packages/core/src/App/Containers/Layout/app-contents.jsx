@@ -21,6 +21,7 @@ const AppContents = observer(({ children }) => {
     const { isDesktop, isMobile } = useDevice();
     const location = useLocation();
     const has_access_denied_error = location.search.includes('access_denied');
+    const is_dashboard = location.pathname === routes.dashboard;
     const is_bot_builder = location.pathname.startsWith(routes.bot);
     const is_dtrader =
         location.pathname === routes.index ||
@@ -29,7 +30,12 @@ const AppContents = observer(({ children }) => {
     const is_mobile_bot_builder = isMobile && is_bot_builder;
     const show_platform_header = !location.pathname.startsWith('/endpoint') && !isMobile;
     const show_shared_bot_activity =
-        show_platform_header && !is_dtrader && !is_bot_builder && !location.pathname.startsWith(routes.bulk_trader);
+        show_platform_header &&
+        !is_dashboard &&
+        !is_dtrader &&
+        !is_bot_builder &&
+        !location.pathname.startsWith(routes.free_bots) &&
+        !location.pathname.startsWith(routes.bulk_trader);
     const is_mobile_scrollable_page =
         isMobile &&
         [routes.dashboard, routes.free_bots, routes.analyser, routes.scanner, routes.matches, routes.bulk_trader, routes.risk_calculator, routes.hedging_tool, routes.reports, routes.menu, routes.trader_positions].some(
@@ -118,7 +124,11 @@ const AppContents = observer(({ children }) => {
         >
             {show_platform_header && <PlatformNavHeader />}
             {isMobile && children}
-            {isMobile && !is_bot_builder && !is_dtrader && <BotActivityPanel />}
+            {isMobile &&
+                !is_dashboard &&
+                !is_bot_builder &&
+                !is_dtrader &&
+                !location.pathname.startsWith(routes.free_bots) && <BotActivityPanel />}
             {!isMobile && (
                 <div className='app-contents__main'>
                     <ThemedScrollbars

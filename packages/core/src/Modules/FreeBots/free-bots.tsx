@@ -3,6 +3,7 @@ import { useHistory } from 'react-router-dom';
 
 import { queueBotParameters, queueQuickStrategy, queueWorkspaceXml, routes, TPendingBotParameters } from '@deriv/shared';
 import { Localize } from '@deriv-com/translations';
+import { bot_store } from '@deriv/bot/src/Stores/bot-store';
 
 import { MATECH_BOT_TEMPLATES } from './matech-bot-templates';
 
@@ -73,9 +74,7 @@ const free_bots: TFreeBot[] = [
         tag: 'OVER / UNDER',
         parameters: { symbol: '1HZ100V', mode: 'over_under', digit: 8, barrier: 8, over_under_direction: 'under' },
     },
-    ...MATECH_BOT_TEMPLATES.map(bot => ({
-        ...bot,
-    })),
+    ...MATECH_BOT_TEMPLATES.map(bot => ({ ...bot })),
 ];
 
 const strategy_packs: TFreeBot[] = [
@@ -84,12 +83,16 @@ const strategy_packs: TFreeBot[] = [
     { ...free_bots[4], id: 'pack-match', name: 'Match Digit Starter Pack', description: 'Load the Match Digit 0 template and choose your prediction digit.' },
 ];
 
+const wealth_providers: TFreeBot[] = [...strategy_packs, ...MATECH_BOT_TEMPLATES.map(bot => ({ ...bot }))];
+
+const strategyData = (bot: TFreeBot) => bot.xml || JSON.stringify(bot.parameters ?? {}, null, 2);
+
 const FreeBots = () => {
     const history = useHistory();
-    const [tab, setTab] = React.useState<'bots' | 'packs'>('bots');
-    const [query, setQuery] = React.useState('');
-    const items = tab === 'bots' ? free_bots : strategy_packs;
-    const filtered_items = items.filter(bot => `${bot.name} ${bot.tag} ${bot.description}`.toLowerCase().includes(query.toLowerCase()));
+    const [tab, setTab] = React.useState<'bots' | 'providers'>('bots');
+    const [copy_status, setCopyStatus] = React.useState('');
+    const [is_fast, setIsFast] = React.useState(bot_store.speed === 'fast');
+    const items = tab === 'bots' ? free_bots : wealth_providers;
 
     const loadBot = (bot: TFreeBot) => {
         if (bot.xml) {
@@ -103,58 +106,88 @@ const FreeBots = () => {
         history.push(routes.bot);
     };
 
+    const copyBot = async (bot: TFreeBot) => {
+        try {
+            await navigator.clipboard.writeText(strategyData(bot));
+            setCopyStatus(`${bot.name} copied`);
+        } catch {
+            setCopyStatus('Clipboard access is unavailable in this browser.');
+        }
+    };
+
+    const downloadBot = (bot: TFreeBot) => {
+        const content = strategyData(bot);
+        const file = new Blob([content], { type: bot.xml ? 'text/xml' : 'application/json' });
+        const url = URL.createObjectURL(file);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${bot.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.${bot.xml ? 'xml' : 'json'}`;
+        link.click();
+        URL.revokeObjectURL(url);
+    };
+
+    const toggleExecutionSpeed = () => {
+        const next_is_fast = !is_fast;
+        setIsFast(next_is_fast);
+        bot_store.setSpeed(next_is_fast ? 'fast' : 'normal');
+    };
+
     return (
         <div className='free-bots-page' data-testid='dt_free_bots_page'>
             <main className='free-bots-page__main'>
-                <div className='free-bots-page__heading'>
-                    <div>
-                        <p className='free-bots-page__eyebrow'><Localize i18n_default_text='MATECH TRADERS' /></p>
-                        <h1><Localize i18n_default_text='Free Bots' /></h1>
-                        <p className='free-bots-page__subtitle'><Localize i18n_default_text='Pick a ready-made strategy, load it into Bot Builder, and make it your own.' /></p>
-                    </div>
-                    <div className='free-bots-page__free-badge'>✓ <Localize i18n_default_text='Free to load' /></div>
-                </div>
-
                 <div className='free-bots-page__tabs' role='tablist' aria-label='Bot collections'>
                     <button type='button' role='tab' aria-selected={tab === 'bots'} className={tab === 'bots' ? 'is-active' : ''} onClick={() => setTab('bots')}>
-                        <span aria-hidden='true'>▱</span> <Localize i18n_default_text='Free Bots' /> <span className='free-bots-page__count'>{free_bots.length}</span>
+                        <span className='free-bots-page__tab-icon' aria-hidden='true'>▱</span>
+                        <Localize i18n_default_text='Free Bots' />
+                        <span className='free-bots-page__count'>{free_bots.length}</span>
                     </button>
-                    <button type='button' role='tab' aria-selected={tab === 'packs'} className={tab === 'packs' ? 'is-active' : ''} onClick={() => setTab('packs')}>
-                        <span aria-hidden='true'>▱</span> <Localize i18n_default_text='Starter Packs' /> <span className='free-bots-page__count'>{strategy_packs.length}</span>
+                    <button type='button' role='tab' aria-selected={tab === 'providers'} className={tab === 'providers' ? 'is-active' : ''} onClick={() => setTab('providers')}>
+                        <span className='free-bots-page__tab-icon' aria-hidden='true'>▱</span>
+                        <Localize i18n_default_text='Wealth Providers' />
+                        <span className='free-bots-page__count'>{wealth_providers.length}</span>
                     </button>
                 </div>
 
-                <div className='free-bots-page__content'>
-                    <section className='free-bots-page__catalog' aria-label='Available free strategies'>
-                        <label className='free-bots-page__search'>
-                            <span aria-hidden='true'>⌕</span>
-                            <input value={query} onChange={event => setQuery(event.target.value)} placeholder='Search bots' aria-label='Search bots' />
-                        </label>
-                        <div className='free-bots-page__grid'>
-                            {filtered_items.map(bot => (
-                                <article className='free-bots-page__card' key={bot.id}>
-                                    <span className='free-bots-page__tag'>{bot.tag}</span>
-                                    <h2>{bot.name}</h2>
-                                    <p>{bot.description}</p>
-                                    <div className='free-bots-page__meta'><span>◈ {bot.marketLabel || 'Volatility 100 (1s)'}</span><span>Free</span></div>
-                                    <button type='button' onClick={() => loadBot(bot)}><span><Localize i18n_default_text='Load bot' /></span><span aria-hidden='true'>↓</span></button>
-                                </article>
-                            ))}
-                            {filtered_items.length === 0 && <p className='free-bots-page__empty'><Localize i18n_default_text='No bots match your search.' /></p>}
-                        </div>
-                    </section>
-                    <aside className='free-bots-page__aside'>
-                        <div className='free-bots-page__aside-tabs'><span className='is-active'><Localize i18n_default_text='About' /></span><span><Localize i18n_default_text='How it works' /></span></div>
-                        <div className='free-bots-page__aside-body'>
-                            <div className='free-bots-page__aside-icon'>⌘</div>
-                            <h2><Localize i18n_default_text='Start with a template' /></h2>
-                            <p><Localize i18n_default_text='Load any bot to open it in Bot Builder. Review the settings, choose a demo or real account, and press Run when you are ready.' /></p>
-                            <div className='free-bots-page__note'><strong><Localize i18n_default_text='Trading involves risk' /></strong><span><Localize i18n_default_text='Bots do not guarantee profit. Try a demo account first and only trade what you can afford to lose.' /></span></div>
-                        </div>
-                        <div className='free-bots-page__aside-footer'><span><Localize i18n_default_text='Free starter strategies' /></span><strong>{free_bots.length} <Localize i18n_default_text='bots' /></strong></div>
-                    </aside>
-                </div>
+                <section className='free-bots-page__grid' aria-label={tab === 'bots' ? 'Free bots' : 'Wealth provider strategies'}>
+                    {items.map((bot, index) => (
+                        <article className={`free-bots-page__card${tab === 'bots' && index === 0 ? ' free-bots-page__card--featured' : ''}`} key={bot.id}>
+                            <div className='free-bots-page__card-heading'>
+                                <span className='free-bots-page__tag'>
+                                    <Localize i18n_default_text={tab === 'bots' ? 'Free Bots' : 'Wealth Providers'} />
+                                </span>
+                                {tab === 'bots' && index === 0 && <span className='free-bots-page__featured'>★ <Localize i18n_default_text='Featured' /></span>}
+                            </div>
+                            <div className='free-bots-page__title-row'>
+                                <h2 title={bot.name}>{bot.name}</h2>
+                                <button type='button' className='free-bots-page__icon-button free-bots-page__copy' onClick={() => void copyBot(bot)} title='Copy bot data' aria-label={`Copy ${bot.name}`}>
+                                    <svg viewBox='0 0 24 24' aria-hidden='true'><rect x='8' y='7' width='12' height='14' rx='2' /><path d='M16 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h3' /></svg>
+                                </button>
+                            </div>
+                            <p>{bot.description || 'General trading strategy.'}</p>
+                            <div className='free-bots-page__card-actions'>
+                                <button type='button' className='free-bots-page__load' onClick={() => loadBot(bot)}>
+                                    <span><Localize i18n_default_text='Load Bot' /></span>
+                                    <span className='free-bots-page__download-icon' aria-hidden='true'>⇩</span>
+                                </button>
+                                <button type='button' className='free-bots-page__download' onClick={() => downloadBot(bot)} title='Download bot' aria-label={`Download ${bot.name}`}>
+                                    <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M12 3v12m0 0 5-5m-5 5-5-5M4 18v3h16v-3' /></svg>
+                                </button>
+                            </div>
+                        </article>
+                    ))}
+                </section>
+                <p className='free-bots-page__copy-status' role='status' aria-live='polite'>{copy_status}</p>
             </main>
+
+            <div className='free-bots-page__runbar'>
+                <button type='button' className='free-bots-page__run' onClick={() => history.push(routes.bot)}>
+                    <span aria-hidden='true'>▶</span><Localize i18n_default_text='Run' />
+                </button>
+                <div className='free-bots-page__execution'><span><Localize i18n_default_text='Execution' /></span><strong>{is_fast ? 'FAST' : 'NORMAL'}</strong></div>
+                <button type='button' className={`free-bots-page__speed-toggle${is_fast ? ' is-fast' : ''}`} onClick={toggleExecutionSpeed} aria-label='Toggle fast execution' aria-pressed={is_fast}>
+                    <span />
+                </button>
+            </div>
         </div>
     );
 };
