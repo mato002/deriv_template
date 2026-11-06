@@ -10,7 +10,7 @@ import { Loader } from '@deriv-com/ui';
 
 import AccumulatorStats from 'AppV2/Components/AccumulatorStats';
 import ClosedMarketMessage from 'AppV2/Components/ClosedMarketMessage';
-import Guide from 'AppV2/Components/Guide';
+import TradePanelTypeSelector from 'AppV2/Components/ChartTradeTypeSelector';
 import OnboardingGuide, {
     OnboardingGuideDesktop,
     OnboardingGuideDesktopReturning,
@@ -29,10 +29,11 @@ import { TradeChart } from '../Chart';
 
 const TradeDesktop = observer(() => {
     const chart_ref = React.useRef<HTMLDivElement>(null);
+    const has_initialized_positions_flyout = React.useRef(false);
     const {
         client,
         common: { current_language, network_status },
-        ui: { active_sidebar_flyout },
+        ui: { active_sidebar_flyout, setSidebarFlyout },
     } = useStore();
     const { is_logged_in } = client;
     const {
@@ -87,6 +88,12 @@ const TradeDesktop = observer(() => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [current_language, network_status.class]);
 
+    React.useEffect(() => {
+        if (has_initialized_positions_flyout.current) return;
+        has_initialized_positions_flyout.current = true;
+        if (active_sidebar_flyout === null) setSidebarFlyout('positions');
+    }, [active_sidebar_flyout, setSidebarFlyout]);
+
     return (
         <>
             {should_show_portrait_loader && <Loader isFullScreen />}
@@ -113,7 +120,7 @@ const TradeDesktop = observer(() => {
                             {is_accumulator && <AccumulatorStats />}
                         </div>
                         <div className='trade-params'>
-                            <Guide show_guide_for_selected_contract />
+                            <TradePanelTypeSelector />
                             <TradeParameters />
                             <ClosedMarketMessage />
                             {!is_market_closed && <PurchaseButton />}

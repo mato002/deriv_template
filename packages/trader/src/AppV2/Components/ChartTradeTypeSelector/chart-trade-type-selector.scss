@@ -1,8 +1,90 @@
-.chart-trade-type-selector {
-    display: inline-flex;
-    align-items: center;
-    flex-shrink: 0;
-    z-index: 5;
+.trade-panel-type-selector {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    width: 100%;
+
+    &__guide-link {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        padding: 0 0.4rem;
+        border: 0;
+        background: transparent;
+        color: var(--component-textIcon-normal-default);
+        text-align: left;
+        cursor: pointer;
+
+        svg {
+            flex: 0 0 auto;
+        }
+    }
+
+    &__card {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        min-height: 7.2rem;
+        padding: 0.8rem 1.2rem;
+        border: 1px solid var(--semantic-color-monochrome-border-normal-mid);
+        border-radius: 0.8rem;
+        background: var(--semantic-color-monochrome-surface-normal-lowest);
+    }
+
+    &__back {
+        color: var(--component-textIcon-normal-default);
+        font-size: 2.4rem;
+        line-height: 1;
+    }
+
+    &__icons {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
+
+        .category-wrapper {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 2.8rem;
+            height: 2.8rem;
+            border-radius: 0.4rem;
+            background: var(--semantic-color-slate-solid-surface-frame-low);
+
+            & + .category-wrapper {
+                margin-left: 0.4rem;
+            }
+        }
+
+        .category-type,
+        svg {
+            width: 2rem;
+            height: 2rem;
+        }
+    }
+
+    .trade-types-selector {
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        position: static;
+        flex: 1;
+
+        &__trigger {
+            width: 100%;
+            max-width: none;
+            min-height: 4.8rem;
+            padding: 0.4rem;
+            justify-content: space-between;
+            border: 0;
+            background: transparent;
+            font-size: 1.6rem;
+        }
+    }
 }
 
 .chart-trade-controls {
@@ -11,4 +93,10 @@
     gap: 0.8rem;
     flex-wrap: wrap;
     max-width: 100%;
+}
+
+@media (max-width: 768px) {
+    .trade-panel-type-selector {
+        &__card { min-height: 5.6rem; }
+    }
 }

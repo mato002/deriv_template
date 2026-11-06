@@ -68,6 +68,7 @@ const Stake = observer(({ is_minimized }: TTradeParametersProps) => {
         trade_types,
         trade_type_tab,
         proposal_info,
+        validation_params,
         onChange,
     } = useTraderStore();
     const { is_error_matching_field: has_error } = useTradeError({ error_fields: ['stake', 'amount'] });
@@ -77,6 +78,9 @@ const Stake = observer(({ is_minimized }: TTradeParametersProps) => {
 
     const contract_types = getDisplayedContractTypes(trade_types, contract_type, trade_type_tab);
     const is_all_types_with_errors = contract_types.every(item => proposal_info?.[item]?.has_error);
+    const stake_validation = contract_types.map(type => validation_params[type]?.stake).find(Boolean);
+    const min_stake = Number(stake_validation?.min ?? 0);
+    const max_stake = Number(stake_validation?.max ?? Number.MAX_SAFE_INTEGER);
 
     // Showing snackbar for all cases, except when it is Rise/Fall or Digits and only one subtype has error
     const should_show_snackbar = contract_types.length === 1 || is_multiplier || is_all_types_with_errors;
@@ -98,26 +102,44 @@ const Stake = observer(({ is_minimized }: TTradeParametersProps) => {
     );
 
     return (
-        <TradeParameterPopover
-            label={<Localize i18n_default_text='Stake' key={`stake${is_minimized ? '-minimized' : ''}`} />}
-            value={`${amount} ${getCurrencyDisplayCode(currency)}`}
-            is_minimized={is_minimized}
-            disabled={has_open_accu_contract || is_market_closed}
-            has_error={has_error && should_show_snackbar}
-            popover_classname='stake-popover'
-            header={<TabSelector activeTab={active_tab} onTabChange={handleTabChange} />}
-            onOpen={() => setIsOpen(true)}
-            onClose={onClose}
-        >
-            <StakePopoverContent
-                active_tab={active_tab}
-                amount={amount}
-                currency={currency}
-                is_open={is_open}
-                contract_type={contract_type}
-                onChipSelect={handleChipSelect}
-            />
-        </TradeParameterPopover>
+        <div className='trade-params__stake-stepper'>
+            <button
+                type='button'
+                aria-label='Decrease stake'
+                disabled={has_open_accu_contract || is_market_closed || Number(amount) <= min_stake}
+                onClick={() => onChange({ target: { name: 'amount', value: Math.max(min_stake, Number(amount) - 1) } })}
+            >
+                −
+            </button>
+            <TradeParameterPopover
+                label={<Localize i18n_default_text='Stake' key={`stake${is_minimized ? '-minimized' : ''}`} />}
+                value={`${amount} ${getCurrencyDisplayCode(currency)}`}
+                is_minimized={is_minimized}
+                disabled={has_open_accu_contract || is_market_closed}
+                has_error={has_error && should_show_snackbar}
+                popover_classname='stake-popover'
+                header={<TabSelector activeTab={active_tab} onTabChange={handleTabChange} />}
+                onOpen={() => setIsOpen(true)}
+                onClose={onClose}
+            >
+                <StakePopoverContent
+                    active_tab={active_tab}
+                    amount={amount}
+                    currency={currency}
+                    is_open={is_open}
+                    contract_type={contract_type}
+                    onChipSelect={handleChipSelect}
+                />
+            </TradeParameterPopover>
+            <button
+                type='button'
+                aria-label='Increase stake'
+                disabled={has_open_accu_contract || is_market_closed || Number(amount) >= max_stake}
+                onClick={() => onChange({ target: { name: 'amount', value: Math.min(max_stake, Number(amount) + 1) } })}
+            >
+                +
+            </button>
+        </div>
     );
 });
 
