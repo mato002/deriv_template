@@ -1,7 +1,6 @@
 import React from 'react';
 import { useHistory } from 'react-router-dom';
 
-import { Text } from '@deriv/components';
 import {
     StandaloneFolderOpenRegularIcon,
     StandalonePlayRegularIcon,
@@ -61,30 +60,30 @@ const Dashboard = observer(() => {
         <div className='platform-dashboard' data-testid='dt_platform_dashboard'>
             <main className='platform-dashboard__main'>
                 <section className='platform-dashboard__welcome' aria-labelledby='dashboard-welcome-title'>
-                    <Text as='h1' size='xl' weight='bold' className='platform-dashboard__title' id='dashboard-welcome-title'>
+                    <h1 className='platform-dashboard__title' id='dashboard-welcome-title'>
                         <Localize i18n_default_text='Your trading hub' />
-                    </Text>
-                    <Text size='s' className='platform-dashboard__subtitle'>
+                    </h1>
+                    <p className='platform-dashboard__subtitle'>
                         <Localize i18n_default_text='Build your next strategy, explore tools, or trade from one place.' />
-                    </Text>
+                    </p>
                     <p className='platform-dashboard__quote'>
                         <Localize i18n_default_text='“The market rewards patience and preparation.”' />
                     </p>
                 </section>
                 <section className='platform-dashboard__actions' aria-labelledby='dashboard-actions-title'>
-                    <Text as='h2' size='xs' weight='bold' className='platform-dashboard__section-title' id='dashboard-actions-title'>
+                    <h2 className='platform-dashboard__section-title' id='dashboard-actions-title'>
                         <Localize i18n_default_text='Quick actions' />
-                    </Text>
+                    </h2>
                     <div className='platform-dashboard__cards'>
                     {cards.map(card => (
                         <button key={card.id} type='button' className='platform-dashboard__card' onClick={card.onClick}>
                             <span className='platform-dashboard__card-icon'>{card.icon}</span>
-                            <Text size='s' weight='bold'>
+                            <strong className='platform-dashboard__card-title'>
                                 {card.title}
-                            </Text>
-                            <Text size='xs' className='platform-dashboard__card-copy'>
+                            </strong>
+                            <span className='platform-dashboard__card-copy'>
                                 {card.description}
-                            </Text>
+                            </span>
                             <span className='platform-dashboard__card-action'>{card.action}</span>
                         </button>
                     ))}

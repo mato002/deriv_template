@@ -112,14 +112,18 @@
     &__title {
         margin: 0;
         color: #f2f8ff;
+        font-size: clamp(3rem, 4vw, 4.6rem);
+        font-weight: 800;
         letter-spacing: -0.035em;
         text-shadow: 0 0 2.4rem rgba(0, 210, 255, 0.25);
     }
 
     &__subtitle {
         max-width: 58rem;
-        color: #a8bfd7;
-        margin-top: 1.2rem;
+        margin: 1.2rem 0 0;
+        color: #c5d8ec;
+        font-size: 1.6rem;
+        line-height: 1.5;
     }
 
     &__quote {
@@ -137,7 +141,9 @@
 
     &__section-title {
         margin: 0 0 1.2rem;
-        color: #d6e7f6;
+        color: #f0f6ff;
+        font-size: 1.3rem;
+        font-weight: 800;
         text-align: center;
         text-transform: uppercase;
         letter-spacing: 0.12em;
@@ -170,7 +176,7 @@
         background: linear-gradient(145deg, rgba(17, 43, 66, 0.92), rgba(5, 17, 34, 0.9));
         box-shadow: 0 1.2rem 3rem rgba(0, 0, 0, 0.22), inset 0 1px rgba(255, 255, 255, 0.035);
         backdrop-filter: blur(8px);
-        color: inherit;
+        color: #f3f8ff;
         text-align: left;
         cursor: pointer;
         transition:
@@ -205,8 +211,16 @@
     }
 
     &__card-copy {
-        color: #a9bfd4;
+        color: #c2d0df;
         flex: 1;
+        font-size: 1.3rem;
+        line-height: 1.55;
+    }
+
+    &__card-title {
+        color: #f3f8ff;
+        font-size: 1.7rem;
+        font-weight: 750;
     }
 
     &__card-action {

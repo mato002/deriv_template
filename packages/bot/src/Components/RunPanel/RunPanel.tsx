@@ -557,7 +557,7 @@ const RunPanel = observer(({ mobile = false }: { mobile?: boolean }) => {
     };
     return (
         <aside className={classNames('run-panel', { 'run-panel--collapsed': !bot.is_drawer_open, 'run-panel--mobile': mobile })}>
-            {is_bot_builder && (mobile || bot.is_drawer_open) && (
+            {mobile && (
                 <div className='run-panel__runbar'>
                     <Button
                         primary={!bot.is_running}
@@ -565,7 +565,7 @@ const RunPanel = observer(({ mobile = false }: { mobile?: boolean }) => {
                         onClick={handleRun}
                         className='run-panel__run'
                     >
-                        {bot.is_running ? localize('Stop') : is_bot_builder ? localize('Run') : localize('Open Bot Builder')}
+                        {bot.is_running ? localize('Stop') : localize('Run')}
                     </Button>
                     <div className='run-panel__run-status' role='status' aria-live='polite'>
                         <strong>{run_status_label}</strong>

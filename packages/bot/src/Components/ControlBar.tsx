@@ -3,7 +3,7 @@ import classNames from 'classnames';
 import { observer } from 'mobx-react-lite';
 
 import { Text } from '@deriv/components';
-import { isFeatureEnabled } from '@deriv/shared';
+import { isFeatureEnabled, redirectToLogin } from '@deriv/shared';
 import { useStore } from '@deriv/stores';
 import { localize } from '@deriv-com/translations';
 
@@ -16,6 +16,20 @@ const ControlBar = observer(() => {
     const { is_logged_in } = client;
     const { is_dark_mode_on, setDarkMode } = ui;
     const [clock, setClock] = React.useState(() => new Date().toISOString().replace('T', ' ').slice(0, 19));
+
+    const handleRun = () => {
+        if (bot.is_running) {
+            bot.stop();
+            return;
+        }
+        if (!is_logged_in) {
+            redirectToLogin(common.current_language);
+            return;
+        }
+        if (bot.run_mode !== 'live' || window.confirm('Start LIVE trading? This can place real trades and lose money.')) {
+            bot.start();
+        }
+    };
 
     React.useEffect(() => {
         const id = window.setInterval(() => {
@@ -51,6 +65,15 @@ const ControlBar = observer(() => {
                     </button>
                 ))}
             </div>
+            <button
+                type='button'
+                className={`bot-control-bar__run${bot.is_running ? ' is-running' : ''}`}
+                onClick={handleRun}
+                aria-label={bot.is_running ? localize('Stop bot') : localize('Run bot')}
+            >
+                <span aria-hidden='true'>{bot.is_running ? '■' : '▶'}</span>
+                {bot.is_running ? localize('Stop') : localize('Run')}
+            </button>
             <div className='bot-control-bar__status'>
                 <span
                     className={classNames('bot-control-bar__dot', {
