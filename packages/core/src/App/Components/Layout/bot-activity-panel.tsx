@@ -1,7 +1,9 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
+import { useLocation } from 'react-router-dom';
 
 import { DataTable, IconTradeTypes, SymbolIconsMapper } from '@deriv/components';
+import { routes } from '@deriv/shared';
 import { observer, useStore } from '@deriv/stores';
 import { Localize, localize } from '@deriv-com/translations';
 
@@ -166,6 +168,7 @@ const downloadCsv = (filename: string, rows: unknown[][]) => {
 };
 
 const BotActivityPanel = observer(() => {
+    const { pathname } = useLocation();
     const { client, portfolio } = useStore();
     const { formatAmount } = useDisplayMoney();
     const account_id = client.loginid || 'guest';
@@ -421,7 +424,7 @@ const BotActivityPanel = observer(() => {
 
     return (
         <aside className={`bot-activity-panel${is_collapsed ? ' bot-activity-panel--collapsed' : ''}`} aria-label={localize('Bot activity')}>
-            {!is_collapsed && (
+            {!is_collapsed && pathname !== routes.bulk_trader && (
                 <div className='bot-activity-panel__runbar'>
                     <button type='button' className={activity.is_running ? 'is-running' : ''} onClick={activity.is_running ? requestStop : requestRun}>
                         {activity.is_running ? (

@@ -1,8 +1,11 @@
 import React from 'react';
+
+import { useWS } from '@deriv/shared';
 import { useStore } from '@deriv/stores';
 
 import { useDisplayMoney } from '../../App/Components/Layout/Header/currency-display';
-import useAIDigitScan from '../Analyser/use-ai-digit-scan';
+import useAIDigitScan, { TSampleSize } from '../Analyser/use-ai-digit-scan';
+import { lastDigitFromQuote } from '../Analyser/digit-scan';
 
 import './bulk-trader.scss';
 
@@ -15,79 +18,179 @@ const MARKETS = [
     { symbol: '1HZ100V', name: 'Volatility 100 (1s) Index' },
 ];
 
+const TRADE_TYPES = [
+    { id: 'evenodd', label: 'Even/Odd', outcomes: [{ label: 'Even', type: 'DIGITEVEN' }, { label: 'Odd', type: 'DIGITODD' }] },
+    { id: 'overunder', label: 'Over/Under', outcomes: [{ label: 'Over', type: 'DIGITOVER' }, { label: 'Under', type: 'DIGITUNDER' }] },
+    { id: 'matchdiff', label: 'Matches/Differs', outcomes: [{ label: 'Matches', type: 'DIGITMATCH' }, { label: 'Differs', type: 'DIGITDIFF' }] },
+] as const;
+
+type TProposal = { id: string; payout?: number; ask_price?: number; spot?: number };
+type TProposalResponse = { proposal?: TProposal; error?: { message?: string } };
+
 const BulkTrader = () => {
+    const WS = useWS();
     const { client } = useStore();
     const { formatAmount } = useDisplayMoney();
     const [symbol, setSymbol] = React.useState(MARKETS[0].symbol);
-    const [stake, setStake] = React.useState('1');
-    const [tradeCount, setTradeCount] = React.useState('10');
-    const [direction, setDirection] = React.useState<'over' | 'under'>('over');
-    const { scan, quotes, quote_precision, is_loading, error, connection_status } = useAIDigitScan(symbol, 1000);
-    const totalStake = Math.max(0, Number(stake) || 0) * Math.max(0, Number(tradeCount) || 0);
-    const lastDigits = quotes.slice(-10).map(quote => {
-        const formatted = Number(quote).toFixed(quote_precision ?? 2).replace('.', '');
-        return Number(formatted.slice(-1));
-    });
+    const [trade_type, setTradeType] = React.useState<(typeof TRADE_TYPES)[number]['id']>('evenodd');
+    const [sample_ticks, setSampleTicks] = React.useState('120');
+    const [ticks, setTicks] = React.useState('1');
+    const [stake, setStake] = React.useState('0.5');
+    const [trade_count, setTradeCount] = React.useState('1');
+    const [barrier, setBarrier] = React.useState('4');
+    const [selected_outcome, setSelectedOutcome] = React.useState('');
+    const [is_auto_settings_open, setIsAutoSettingsOpen] = React.useState(false);
+    const [quote_map, setQuoteMap] = React.useState<Record<string, TProposal>>({});
+    const [quote_error, setQuoteError] = React.useState('');
+    const sample_size = Math.max(100, Math.min(5000, Math.floor(Number(sample_ticks) || 120))) as TSampleSize;
+    const { scan, quotes, quote_precision, is_loading, error, connection_status } = useAIDigitScan(symbol, sample_size);
+
+    const selected_trade = TRADE_TYPES.find(item => item.id === trade_type) || TRADE_TYPES[0];
+    const amount = Math.max(0.35, Number(stake) || 0.5);
+    const count = Math.max(1, Math.min(100, Math.floor(Number(trade_count) || 1)));
+    const total_stake = amount * count;
+    const latest_quote = quotes[quotes.length - 1];
+    const latest_digits = quotes.slice(-8).map(quote => lastDigitFromQuote(quote, quote_precision));
+    const probabilities: Record<string, number> = trade_type === 'evenodd'
+        ? { DIGITEVEN: scan.evenProbability * 100, DIGITODD: scan.oddProbability * 100 }
+        : trade_type === 'overunder'
+          ? {
+                DIGITOVER: scan.sample_size ? scan.counts.slice(Number(barrier) + 1).reduce((sum, value) => sum + value, 0) / scan.sample_size * 100 : 0,
+                DIGITUNDER: scan.sample_size ? scan.counts.slice(0, Number(barrier)).reduce((sum, value) => sum + value, 0) / scan.sample_size * 100 : 0,
+            }
+          : {
+                DIGITMATCH: scan.sample_size ? (scan.counts[Number(barrier)] || 0) / scan.sample_size * 100 : 0,
+                DIGITDIFF: scan.sample_size ? 100 - (scan.counts[Number(barrier)] || 0) / Math.max(1, scan.sample_size) * 100 : 0,
+            };
+
+    React.useEffect(() => {
+        let is_mounted = true;
+        let sequence = 0;
+        const socket = typeof WS?.authorized?.send === 'function' ? WS.authorized : WS;
+        const request_quotes = async () => {
+            if (typeof socket?.send !== 'function') {
+                setQuoteError('Connect to Deriv to load live payouts.');
+                setQuoteMap({});
+                return;
+            }
+            const current_sequence = ++sequence;
+            setQuoteError('');
+            const responses = await Promise.all(selected_trade.outcomes.map(async outcome => {
+                const response = await socket.send({
+                    proposal: 1,
+                    amount,
+                    basis: 'stake',
+                    contract_type: outcome.type,
+                    currency: client.currency || 'USD',
+                    duration: Math.max(1, Math.floor(Number(ticks) || 1)),
+                    duration_unit: 't',
+                    underlying_symbol: symbol,
+                    ...(['DIGITOVER', 'DIGITUNDER', 'DIGITMATCH', 'DIGITDIFF'].includes(outcome.type) && { barrier }),
+                }) as TProposalResponse;
+                if (response?.error) throw new Error(response.error.message || `Could not quote ${outcome.label}.`);
+                if (!response?.proposal) throw new Error(`No live payout quote for ${outcome.label}.`);
+                return [outcome.type, response.proposal] as const;
+            }));
+            if (is_mounted && current_sequence === sequence) {
+                setQuoteMap(Object.fromEntries(responses));
+            }
+        };
+        const timer = window.setTimeout(() => {
+            void request_quotes().catch(reason => {
+                if (is_mounted) {
+                    setQuoteMap({});
+                    setQuoteError(reason instanceof Error ? reason.message : 'Live payout quotes are unavailable.');
+                }
+            });
+        }, 250);
+        return () => {
+            is_mounted = false;
+            window.clearTimeout(timer);
+            sequence += 1;
+        };
+    }, [WS, amount, barrier, client.currency, selected_trade, symbol, ticks]);
+
+    const reset = () => {
+        setSymbol(MARKETS[0].symbol);
+        setTradeType('evenodd');
+        setSampleTicks('120');
+        setTicks('1');
+        setStake('0.5');
+        setTradeCount('1');
+        setBarrier('4');
+        setSelectedOutcome('');
+    };
 
     return (
-        <main className='bulk-trader'>
+        <main className='bulk-trader' aria-label='Bulk Trader'>
             <section className='bulk-trader__workspace'>
-                <header>
-                    <h1>Bulk Trader</h1>
-                    <p>Review the live market and configure an Over/Under batch.</p>
-                </header>
-                <div className='bulk-trader__market-row'>
-                    <label className='bulk-trader__field'>
-                        <small>Market</small>
-                        <select value={symbol} onChange={event => setSymbol(event.target.value)}>
-                            {MARKETS.map(market => <option key={market.symbol} value={market.symbol}>{market.name}</option>)}
-                        </select>
-                    </label>
-                    <div className='bulk-trader__field'><small>Account</small><strong>{client.loginid || 'Log in to connect an account'}</strong></div>
-                    <div className='bulk-trader__field'><small>Connection</small><strong>{error || connection_status || (is_loading ? 'Loading market…' : 'Connected')}</strong></div>
+                <div className='bulk-trader__top-controls'>
+                    <label className='bulk-trader__field'><small>Market</small><select value={symbol} onChange={event => setSymbol(event.target.value)}>{MARKETS.map(market => <option key={market.symbol} value={market.symbol}>{market.name}</option>)}</select></label>
+                    <button className='bulk-trader__refresh' type='button' onClick={reset} aria-label='Reset bulk trader settings' title='Reset settings'>↻</button>
+                    <label className='bulk-trader__field'><small>Trade type</small><select value={trade_type} onChange={event => { setTradeType(event.target.value as typeof trade_type); setSelectedOutcome(''); }}>
+                        {TRADE_TYPES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+                    </select></label>
                 </div>
-                <div className='bulk-trader__current-tick'>
-                    <small>Latest digit</small>
-                    <strong>{scan.sample_size ? scan.latest : '—'}</strong>
-                    <span>{MARKETS.find(market => market.symbol === symbol)?.name}</span>
-                </div>
-                <section className='bulk-trader__digit-card' aria-label='Last digit frequency'>
-                    {scan.counts.map((count, digit) => {
-                        const percent = scan.sample_size ? (count / scan.sample_size) * 100 : 0;
-                        return <div key={digit} className={`bulk-trader__digit${digit === scan.latest ? ' is-latest' : ''}`} style={{ '--frequency': `${percent}%` } as React.CSSProperties}>
-                            <span>{digit}</span><small>{percent.toFixed(1)}%</small>
+
+                <label className='bulk-trader__ticks'><small>Number of ticks</small><input type='number' min='100' max='5000' step='20' value={sample_ticks} onChange={event => setSampleTicks(event.target.value)} /></label>
+
+                <section className='bulk-trader__market-readout' aria-live='polite'>
+                    <small>{is_loading ? 'Loading market' : error || connection_status === 'disconnected' ? 'Market status' : 'Current tick'}</small>
+                    <strong>{latest_quote === undefined ? '—' : latest_quote.toFixed(quote_precision ?? 2)}</strong>
+                    {error && <span className='is-error'>{error}</span>}
+                </section>
+
+                <section className='bulk-trader__digit-card' aria-label='Digit frequency over the latest ticks'>
+                    {scan.counts.map((value, digit) => {
+                        const percent = scan.sample_size ? value / scan.sample_size * 100 : 0;
+                        return <div key={digit} className={`bulk-trader__digit${digit === scan.latest && scan.sample_size ? ' is-latest' : ''}`} style={{ '--frequency': `${percent}%` } as React.CSSProperties}>
+                            <span>{digit}</span><small>{percent.toFixed(2)}%</small>
                         </div>;
                     })}
                 </section>
-                <div className='bulk-trader__latest-digits' aria-label='Recent digits'>
-                    {lastDigits.map((digit, index) => <span key={`${index}-${digit}`} className={digit <= 4 ? 'is-under' : ''}>{digit}</span>)}
-                </div>
+
+                <section className='bulk-trader__recent-digits' aria-label='Recent last digits'>
+                    <div>{latest_digits.map((digit, index) => <span key={`${index}-${digit}`} className={index === latest_digits.length - 1 ? 'is-current' : ''}>{digit}</span>)}</div>
+                    {latest_digits.length > 0 && <i style={{ left: `${((latest_digits.length - 0.5) / 8) * 100}%` }} />}
+                </section>
+
                 <div className='bulk-trader__parameters'>
-                    <label className='bulk-trader__field'><small>Stake per trade ({client.currency || 'USD'})</small><input type='number' min='0.35' step='0.01' value={stake} onChange={event => setStake(event.target.value)} /></label>
-                    <label className='bulk-trader__field'><small>Number of trades</small><input type='number' min='1' max='100' step='1' value={tradeCount} onChange={event => setTradeCount(event.target.value)} /></label>
-                    <label className='bulk-trader__field'><small>Prediction barrier</small><select defaultValue='4'><option value='3'>3</option><option value='4'>4</option><option value='5'>5</option><option value='6'>6</option></select></label>
+                    <label className='bulk-trader__field'><small>Ticks</small><input type='number' min='1' max='1000' value={ticks} onChange={event => setTicks(event.target.value)} /></label>
+                    <label className='bulk-trader__field'><small>Stake ({client.currency || 'USD'})</small><input type='number' min='0.35' step='0.01' value={stake} onChange={event => setStake(event.target.value)} /></label>
+                    <label className='bulk-trader__field'><small>No. of bulk trades</small><input type='number' min='1' max='100' step='1' value={trade_count} onChange={event => setTradeCount(event.target.value)} /></label>
                 </div>
-                <div className='bulk-trader__direction'>
-                    <button type='button' className={direction === 'over' ? 'is-selected' : ''} onClick={() => setDirection('over')}><strong>Over</strong><span>Predict above barrier</span></button>
-                    <button type='button' className={direction === 'under' ? 'is-selected' : ''} onClick={() => setDirection('under')}><strong>Under</strong><span>Predict below barrier</span></button>
+
+                {trade_type !== 'evenodd' && <label className='bulk-trader__barrier'><small>{trade_type === 'overunder' ? 'Prediction barrier' : 'Prediction digit'}</small><select value={barrier} onChange={event => setBarrier(event.target.value)}>{Array.from({ length: 10 }, (_, digit) => <option key={digit} value={digit}>{digit}</option>)}</select></label>}
+
+                <div className='bulk-trader__auto-row'>
+                    <span>{quote_error || (is_auto_settings_open ? 'Review the batch settings' : 'Payouts update from live quotes')}</span>
+                    <button type='button' className={is_auto_settings_open ? 'is-open' : ''} aria-expanded={is_auto_settings_open} onClick={() => setIsAutoSettingsOpen(value => !value)}><span aria-hidden='true'>⚙</span> Auto trader</button>
                 </div>
-                <div className='bulk-trader__quick-stats'>
+                {is_auto_settings_open && <section className='bulk-trader__auto-settings'>
+                    <strong>Batch configuration</strong>
+                    <span>{selected_trade.label} · {count} trades · {ticks} tick{Number(ticks) === 1 ? '' : 's'} per contract</span>
+                    <small>Stake per trade: {formatAmount(amount, client.currency || 'USD')} · total planned stake: {formatAmount(total_stake, client.currency || 'USD')}</small>
+                </section>}
+
+                <section className='bulk-trader__outcomes' aria-label={`${selected_trade.label} trade options`}>
+                    {selected_trade.outcomes.map((outcome, index) => {
+                        const payout = quote_map[outcome.type]?.payout;
+                        const percent = probabilities[outcome.type] || 0;
+                        return <button key={outcome.type} type='button' className={`bulk-trader__outcome bulk-trader__outcome--${index === 0 ? 'left' : 'right'}${selected_outcome === outcome.type ? ' is-selected' : ''}`} onClick={() => setSelectedOutcome(outcome.type)}>
+                            <span className='bulk-trader__outcome-heading'><b>{outcome.label}</b><strong>{payout === undefined ? '—' : formatAmount(payout, client.currency || 'USD')}</strong></span>
+                            <span className='bulk-trader__outcome-bar'><i style={{ width: `${Math.max(2, percent)}%` }} /><b>{percent.toFixed(2)}%</b></span>
+                            <small>Estimated from {scan.sample_size.toLocaleString()} ticks</small>
+                        </button>;
+                    })}
+                </section>
+
+                <footer className='bulk-trader__footer-stats'>
                     <div><small>Sample size</small><strong>{scan.sample_size.toLocaleString()}</strong></div>
-                    <div><small>Sample direction</small><strong>{direction === 'over' ? `${scan.sample_size ? (scan.over / scan.sample_size * 100).toFixed(1) : '0.0'}% Over` : `${scan.sample_size ? (scan.under / scan.sample_size * 100).toFixed(1) : '0.0'}% Under`}</strong></div>
-                    <div><small>Planned trades</small><strong>{Math.max(0, Number(tradeCount) || 0)}</strong></div>
-                    <div><small>Planned stake</small><strong>{formatAmount(totalStake, client.currency || 'USD')}</strong></div>
-                </div>
+                    <div><small>{selected_trade.outcomes[0].label} probability</small><strong>{(probabilities[selected_trade.outcomes[0].type] || 0).toFixed(2)}%</strong></div>
+                    <div><small>Planned trades</small><strong>{count}</strong></div>
+                    <div><small>Planned stake</small><strong>{formatAmount(total_stake, client.currency || 'USD')}</strong></div>
+                </footer>
             </section>
-            <aside className='bulk-trader__summary'>
-                <nav className='bulk-trader__tabs'><button type='button' className='is-active'>Overview</button><button type='button'>Activity</button><button type='button'>Results</button></nav>
-                <div className='bulk-trader__activity'><p className='bulk-trader__empty'>Choose your market and batch settings. Review your total planned stake before starting a session.</p></div>
-                <div className='bulk-trader__summary-footer'>
-                    <div><strong>Market</strong><span>{symbol}</span></div>
-                    <div><strong>Direction</strong><span>{direction.toUpperCase()}</span></div>
-                    <div><strong>Planned stake</strong><span>{formatAmount(totalStake, client.currency || 'USD')}</span></div>
-                </div>
-                <button type='button' className='bulk-trader__reset' onClick={() => { setStake('1'); setTradeCount('10'); setDirection('over'); }}>Reset settings</button>
-            </aside>
         </main>
     );
 };

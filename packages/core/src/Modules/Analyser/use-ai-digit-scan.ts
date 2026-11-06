@@ -20,7 +20,7 @@ type TTickStreamResponse = {
     tick?: { quote?: string | number; pip_size?: number };
 };
 
-export type TSampleSize = 100 | 500 | 1000 | 5000;
+export type TSampleSize = 100 | 120 | 500 | 1000 | 5000;
 
 export type TAIDigitScan = {
     sample_size: number;

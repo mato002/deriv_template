@@ -14,6 +14,7 @@ import {
 import { ChartTitle, SmartChart } from '@deriv/deriv-charts';
 import { useDevice } from '@deriv-com/ui';
 import ToolbarWidgets from './toolbar-widgets';
+import TradingViewComponent from '../../components/trading-view-chart/trading-view';
 import '@deriv/deriv-charts/dist/smartcharts.css';
 
 type TSubscription = {
@@ -36,6 +37,7 @@ const Chart = observer(({ show_digits_stats }: { show_digits_stats: boolean }) =
     const { common, ui } = useStore();
     const { chart_store, run_panel, dashboard } = useStore();
     const [isSafari, setIsSafari] = useState(false);
+    const [chartView, setChartView] = useState<'charts' | 'tradingview'>('charts');
     // Boolean state to control whether to refresh active symbols
     const [activeSymbols, setActiveSymbols] = useState<any[]>([]);
     const { activeLoginid } = useApiBase();
@@ -147,6 +149,27 @@ const Chart = observer(({ show_digits_stats }: { show_digits_stats: boolean }) =
             })}
             dir='ltr'
         >
+            <div className='chart-view-switch' role='tablist' aria-label='Chart view'>
+                <button
+                    type='button'
+                    role='tab'
+                    aria-selected={chartView === 'charts'}
+                    className={classNames('chart-view-switch__button', { 'chart-view-switch__button--active': chartView === 'charts' })}
+                    onClick={() => setChartView('charts')}
+                >
+                    Charts
+                </button>
+                <button
+                    type='button'
+                    role='tab'
+                    aria-selected={chartView === 'tradingview'}
+                    className={classNames('chart-view-switch__button', { 'chart-view-switch__button--active': chartView === 'tradingview' })}
+                    onClick={() => setChartView('tradingview')}
+                >
+                    TradingView
+                </button>
+            </div>
+            {chartView === 'charts' ? (
             <SmartChart
                 id='dbot'
                 barriers={barriers}
@@ -181,6 +204,11 @@ const Chart = observer(({ show_digits_stats }: { show_digits_stats: boolean }) =
                 isLive
                 leftMargin={80}
             />
+            ) : (
+                <div className='chart-view-switch__panel' role='tabpanel' aria-label='TradingView chart'>
+                    <TradingViewComponent />
+                </div>
+            )}
         </div>
     );
 });

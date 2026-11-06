@@ -179,12 +179,27 @@
 
     &__help {
         padding: 0;
-        height: 100%;
+        position: fixed;
+        inset-inline-start: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: min(55rem, calc(100vw - 4rem)) !important;
+        min-width: 0;
+        height: min(64rem, calc(100vh - 24rem));
+        max-height: calc(100vh - 8rem);
         visibility: visible;
+        display: flex;
+        flex-direction: column;
+        z-index: 1001;
+        border: 1px solid var(--general-section-1);
+        border-radius: 0.8rem;
+        overflow: hidden;
 
         &-header {
             padding: 15px;
             display: flex;
+            align-items: center;
+            flex: 0 0 auto;
             background-color: var(--general-section-1);
         }
 
@@ -192,7 +207,9 @@
             padding: 1.5em;
             font-size: 0.8em;
             overflow-y: auto;
-            height: calc(100vh - 295px);
+            flex: 1 1 auto;
+            min-height: 0;
+            height: auto;
 
             #{$flyout}__item {
                 margin-bottom: 0.8em;
@@ -208,6 +225,7 @@
             justify-content: flex-end;
             padding: 0.5em 0.8em;
             border-top: solid 0.1em var(--general-section-1);
+            flex: 0 0 auto;
         }
     }
 
@@ -260,5 +278,13 @@
         left: 0;
         right: 0;
         margin: 0;
+    }
+}
+
+@media (max-width: 768px) {
+    .flyout.flyout__help {
+        width: calc(100vw - 2.4rem) !important;
+        height: min(64rem, calc(100vh - 12rem));
+        max-height: calc(100vh - 4rem);
     }
 }

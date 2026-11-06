@@ -172,3 +172,76 @@
     left: 0;
     top: 0;
 }
+
+.dashboard__chart-wrapper {
+    position: relative;
+    min-height: calc(100vh - 13rem);
+}
+
+.chart-view-switch {
+    position: absolute;
+    z-index: 100;
+    top: 1rem;
+    right: 1rem;
+    display: inline-flex;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border: 1px solid #d8d8d8;
+    border-radius: 0.65rem;
+    background: var(--general-section-1, #fff);
+}
+
+.chart-view-switch__button {
+    min-height: 2.35rem;
+    padding: 0 1rem;
+    border: 0;
+    border-radius: 0.45rem;
+    background: transparent;
+    color: var(--text-prominent, #171717);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.chart-view-switch__button:hover {
+    background: var(--general-hover, #f2f3f4);
+}
+
+.chart-view-switch__button--active,
+.chart-view-switch__button--active:hover {
+    background: #1728e8;
+    color: #fff;
+}
+
+.chart-view-switch__panel {
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    padding-top: 4.5rem;
+    background: var(--general-main-1, #fff);
+}
+
+.chart-view-switch__panel iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+@media (max-width: 768px) {
+    .chart-view-switch {
+        top: 0.75rem;
+        right: 0.75rem;
+    }
+
+    .chart-view-switch__button {
+        min-height: 2.1rem;
+        padding: 0 0.75rem;
+        font-size: 0.75rem;
+    }
+
+    .chart-view-switch__panel {
+        padding-top: 4rem;
+    }
+}
