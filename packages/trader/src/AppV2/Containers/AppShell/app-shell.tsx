@@ -26,7 +26,7 @@ const AppShell = observer(() => {
 
     return (
         <div className='app-shell'>
-            {!isMobile && <Sidebar />}
+            {!isMobile && location.pathname !== routes.charts && <Sidebar />}
             <div className='app-shell__main-content'>
                 <Router />
             </div>

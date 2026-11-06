@@ -64,7 +64,6 @@ const AnalysisViews = ({ analysisTool }: { analysisTool: React.ReactNode }) => {
             <nav className='analysis-tool-page__tabs' aria-label='Analysis views' role='tablist'>
                 {([
                     ['analysis', 'Analysis Tool'],
-                    ['digit', 'Digit Analyser'],
                     ['dcircles', 'DCircles'],
                     ['ldp', 'LDP Analyzer'],
                 ] as const).map(([id, label]) => (

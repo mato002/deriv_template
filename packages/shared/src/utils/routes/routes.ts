@@ -16,6 +16,7 @@ export const routes = {
     bulk_trader: '/bulk-trader',
     risk_calculator: '/risk_calculator',
     hedging_tool: '/hedging-tool',
+    charts: '/charts',
     trader_positions: '/positions',
     contract: '/contract/:contract_id',
 
@@ -45,6 +46,7 @@ export const DISABLE_LANDSCAPE_BLOCKER_ROUTES = [
     routes.bulk_trader,
     routes.risk_calculator,
     routes.hedging_tool,
+    routes.charts,
     routes.trader_positions,
     routes.reports,
     routes.admin,

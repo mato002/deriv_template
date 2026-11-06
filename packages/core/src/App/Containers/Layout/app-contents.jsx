@@ -12,6 +12,7 @@ import CookieBanner from '../../Components/Elements/CookieBanner/cookie-banner.j
 import PlatformNavHeader from '../../Components/Layout/platform-nav-header';
 import BotActivityPanel from '../../Components/Layout/bot-activity-panel';
 import RiskDisclaimer from '../../Components/Layout/risk-disclaimer';
+import AccountLoginGate from '../../Components/Layout/account-login-gate';
 
 import '../../Components/Layout/bot-activity-panel.scss';
 
@@ -27,14 +28,15 @@ const AppContents = observer(({ children }) => {
         location.pathname === routes.index ||
         location.pathname.startsWith(routes.trader_positions) ||
         location.pathname.startsWith('/contract');
+    const is_charts = location.pathname === routes.charts;
     const is_mobile_bot_builder = isMobile && is_bot_builder;
     const show_platform_header = !location.pathname.startsWith('/endpoint') && !isMobile;
     const show_shared_bot_activity =
         show_platform_header &&
         !is_dashboard &&
+        !is_charts &&
         !is_dtrader &&
-        !is_bot_builder &&
-        !location.pathname.startsWith(routes.free_bots);
+        !is_bot_builder;
     const is_mobile_scrollable_page =
         isMobile &&
         [routes.dashboard, routes.free_bots, routes.analyser, routes.scanner, routes.matches, routes.bulk_trader, routes.risk_calculator, routes.hedging_tool, routes.reports, routes.menu, routes.trader_positions].some(
@@ -42,6 +44,19 @@ const AppContents = observer(({ children }) => {
         );
 
     const { is_logged_in, is_logging_in, should_redirect_user_to_login, setShouldRedirectToLogin } = client;
+    const requires_account = [
+        routes.free_bots,
+        routes.analyser,
+        routes.scanner,
+        routes.matches,
+        routes.bulk_trader,
+        routes.risk_calculator,
+        routes.hedging_tool,
+        routes.reports,
+    ].some(route => location.pathname === route || location.pathname.startsWith(`${route}/`));
+    const page_content = !is_logged_in && requires_account ? (
+        <AccountLoginGate onLogin={() => void redirectToLogin(common.current_language)} />
+    ) : children;
     const {
         is_app_disabled,
         active_sidebar_flyout,
@@ -122,12 +137,12 @@ const AppContents = observer(({ children }) => {
             ref={scroll_ref}
         >
             {show_platform_header && <PlatformNavHeader />}
-            {isMobile && children}
+            {isMobile && page_content}
             {isMobile &&
                 !is_dashboard &&
                 !is_bot_builder &&
-                !is_dtrader &&
-                !location.pathname.startsWith(routes.free_bots) && <BotActivityPanel />}
+                !is_charts &&
+                !is_dtrader && <BotActivityPanel />}
             {!isMobile && (
                 <div className='app-contents__main'>
                     <ThemedScrollbars
@@ -135,7 +150,7 @@ const AppContents = observer(({ children }) => {
                         has_horizontal
                         refSetter={child_ref}
                     >
-                        {children}
+                        {page_content}
                     </ThemedScrollbars>
                     {show_shared_bot_activity && <BotActivityPanel />}
                 </div>

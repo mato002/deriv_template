@@ -29,6 +29,8 @@ const HedgingTool = React.lazy(() => import(/* webpackChunkName: "hedging-tool" 
 
 const Trader = React.lazy(() => import(/* webpackChunkName: "trader" */ '@deriv/trader'));
 
+const Charts = Trader;
+
 const Reports = React.lazy(() => import(/* webpackChunkName: "reports" */ '@deriv/reports'));
 
 const Bot = React.lazy(() => import(/* webpackChunkName: "bot" */ 'Modules/Bot'));
@@ -163,6 +165,13 @@ const getModules = () => {
             component: HedgingTool,
             getTitle: () => localize('Hedging Tool'),
             getDescription: () => localize('Quote and manage paired Deriv contracts from one workspace.'),
+            protected: false,
+        },
+        {
+            path: routes.charts,
+            component: Charts,
+            getTitle: () => localize('Charts'),
+            getDescription: () => localize('Explore live Deriv charts and TradingView charts.'),
             protected: false,
         },
         {

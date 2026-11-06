@@ -73,12 +73,13 @@ const PlatformNavHeader = observer(() => {
                     <Localize i18n_default_text='Dashboard' />
                 </Button>
                 <Button
-                    className={nav_item(pathname.startsWith(routes.free_bots))}
+                    className={nav_item(pathname.startsWith(routes.free_bots), true)}
                     type='button'
                     onClick={() => history.push(routes.free_bots)}
                 >
                     {nav_icon(<StandaloneFolderOpenRegularIcon iconSize='sm' fill='currentColor' />)}
                     <Localize i18n_default_text='Free Bots' />
+                    {lock_badge(true)}
                 </Button>
                 <Button
                     className={nav_item(pathname.startsWith(routes.bot))}
@@ -141,6 +142,14 @@ const PlatformNavHeader = observer(() => {
                     {nav_icon(<StandaloneShieldCheckRegularIcon iconSize='sm' fill='currentColor' />)}
                     <Localize i18n_default_text='Hedging Tool' />
                     {lock_badge(true)}
+                </Button>
+                <Button
+                    className={nav_item(pathname.startsWith(routes.charts))}
+                    type='button'
+                    onClick={() => history.push(routes.charts)}
+                >
+                    {nav_icon(<StandaloneChartAreaRegularIcon iconSize='sm' fill='currentColor' />)}
+                    <Localize i18n_default_text='Charts' />
                 </Button>
                 <Button
                     className={nav_item(isManualTradePath(pathname))}

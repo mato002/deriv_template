@@ -11,6 +11,7 @@ const Trade = lazy(() => moduleLoader(() => import(/* webpackChunkName: "trader-
 const Positions = lazy(() =>
     moduleLoader(() => import(/* webpackChunkName: "trader-positions" */ 'AppV2/Containers/Positions'))
 );
+const ChartsPage = lazy(() => import(/* webpackChunkName: "trader-charts" */ 'AppV2/Containers/Charts'));
 
 type TRouteConfigExtended = Omit<TRouteConfig, 'routes'> & {
     path: string;
@@ -19,6 +20,12 @@ type TRouteConfigExtended = Omit<TRouteConfig, 'routes'> & {
 };
 
 const traderRoutes: TRouteConfigExtended[] = [
+    {
+        path: routes.charts,
+        component: ChartsPage,
+        exact: true,
+        default: false,
+    },
     {
         path: routes.index,
         component: Trade,
