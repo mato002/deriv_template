@@ -85,12 +85,53 @@
         background-color: var(--semantic-color-slate-solid-surface-frame-low);
 
         input[type='range'] {
+            appearance: none;
             width: 100%;
+            height: 2rem;
             margin: 0;
+            position: relative;
+            z-index: 2;
+            background: transparent;
             accent-color: var(--component-button-bg-buy-primary-default);
             cursor: pointer;
 
             &:disabled { cursor: not-allowed; opacity: 0.55; }
+
+            &::-webkit-slider-runnable-track {
+                height: 0.5rem;
+                border-radius: 10rem;
+                background: var(--semantic-color-slate-solid-surface-frame-high, #c4ccd6);
+            }
+
+            &::-webkit-slider-thumb {
+                appearance: none;
+                width: 1.5rem;
+                height: 1.5rem;
+                margin-top: -0.5rem;
+                border: 0;
+                border-radius: 50%;
+                background: var(--component-button-bg-buy-primary-default, #00a88f);
+            }
+
+            &::-moz-range-track {
+                height: 0.5rem;
+                border-radius: 10rem;
+                background: var(--semantic-color-slate-solid-surface-frame-high, #c4ccd6);
+            }
+
+            &::-moz-range-progress {
+                height: 0.5rem;
+                border-radius: 10rem;
+                background: var(--component-button-bg-buy-primary-default, #00a88f);
+            }
+
+            &::-moz-range-thumb {
+                width: 1.5rem;
+                height: 1.5rem;
+                border: 0;
+                border-radius: 50%;
+                background: var(--component-button-bg-buy-primary-default, #00a88f);
+            }
         }
 
         &--minimized {
@@ -118,12 +159,17 @@
         grid-auto-flow: column;
         justify-content: space-between;
         padding: 0 0.4rem;
+        margin-top: -1.25rem;
+        position: relative;
+        z-index: 1;
+        pointer-events: none;
 
         span {
-            width: 0.55rem;
-            height: 0.55rem;
+            width: 0.9rem;
+            height: 0.9rem;
+            border: 1px solid var(--semantic-color-slate-solid-surface-frame-high);
             border-radius: 50%;
-            background-color: var(--semantic-color-slate-solid-surface-frame-high);
+            background-color: var(--semantic-color-monochrome-surface-normal-lowest);
         }
     }
 

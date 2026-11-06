@@ -18,7 +18,10 @@ import OnboardingGuide, {
 import PurchaseButton from 'AppV2/Components/PurchaseButton';
 import TradeErrorSnackbar from 'AppV2/Components/TradeErrorSnackbar';
 import { TradeParameters } from 'AppV2/Components/TradeParameters';
+import Digit from 'AppV2/Components/TradeParameters/LastDigitPrediction/digit';
+import LastDigitPointer from 'AppV2/Components/TradeParameters/LastDigitPrediction/last-digit-pointer';
 import TradeParamsFooter from 'AppV2/Components/TradeParamsFooter';
+import { isDigitTradeType } from 'AppV2/Utils/digits';
 import useContractsFor from 'AppV2/Hooks/useContractsFor';
 import useDefaultSymbol from 'AppV2/Hooks/useDefaultSymbol';
 import useTabletLandscape from 'AppV2/Hooks/useTabletLandscape';
@@ -26,6 +29,73 @@ import { getDisplayedContractTypes } from 'AppV2/Utils/trade-types-utils';
 import { useTraderStore } from 'Stores/useTraderStores';
 
 import { TradeChart } from '../Chart';
+
+const ChartDigitPrediction = observer(() => {
+    const { contract_type, digit_stats, last_digit, tick_data } = useTraderStore();
+    const container_ref = React.useRef<HTMLDivElement>(null);
+    const digit_refs = React.useRef<(HTMLDivElement | null)[]>([]);
+    const [pointer_position, setPointerPosition] = React.useState<{ left: number; top: number } | null>(null);
+    const quote = tick_data?.quote;
+    const pip_size = tick_data?.pip_size;
+    const latest_digit = quote == null || pip_size == null ? null : Number(quote.toFixed(Number(pip_size)).slice(-1));
+    const is_digit_contract = isDigitTradeType(contract_type);
+    const max_stat = digit_stats.length ? Math.max(...digit_stats) : null;
+    const min_stat = digit_stats.length ? Math.min(...digit_stats) : null;
+
+    React.useLayoutEffect(() => {
+        const container = container_ref.current;
+        const digit = latest_digit == null ? null : digit_refs.current[latest_digit];
+        if (!container || !digit) {
+            setPointerPosition(null);
+            return;
+        }
+        const digit_rect = digit.getBoundingClientRect();
+        const container_rect = container.getBoundingClientRect();
+        setPointerPosition({
+            left: digit_rect.left - container_rect.left + digit_rect.width / 2,
+            top: digit_rect.bottom - container_rect.top + 2,
+        });
+    }, [digit_stats, last_digit, latest_digit]);
+
+    React.useEffect(() => {
+        const update = () => {
+            const container = container_ref.current;
+            const digit = latest_digit == null ? null : digit_refs.current[latest_digit];
+            if (!container || !digit) return;
+            const digit_rect = digit.getBoundingClientRect();
+            const container_rect = container.getBoundingClientRect();
+            setPointerPosition({ left: digit_rect.left - container_rect.left + digit_rect.width / 2, top: digit_rect.bottom - container_rect.top + 2 });
+        };
+        window.addEventListener('resize', update);
+        return () => window.removeEventListener('resize', update);
+    }, [latest_digit]);
+
+    if (!is_digit_contract) return null;
+    return (
+        <section className='trade__digit-stats' aria-label='Last digit prediction statistics'>
+            <div className='trade__digit-stats-heading'>Last digit prediction</div>
+            <div className='last-digit-prediction__selector trade__digit-stats-selector' ref={container_ref}>
+                <div className='last-digit-prediction__selector-row trade__digit-stats-row'>
+                    {Array.from({ length: 10 }, (_, digit) => (
+                        <Digit
+                            key={digit}
+                            ref={element => { digit_refs.current[digit] = element; }}
+                            digit={digit}
+                            digit_stats={digit_stats}
+                            is_active={Number(last_digit) === digit}
+                            is_disabled
+                            is_latest={latest_digit === digit}
+                            is_max={max_stat !== null && digit_stats[digit] === max_stat}
+                            is_min={min_stat !== null && digit_stats[digit] === min_stat}
+                            is_selected={Number(last_digit) === digit}
+                        />
+                    ))}
+                </div>
+                <LastDigitPointer position={pointer_position} />
+            </div>
+        </section>
+    );
+});
 
 const TradeDesktop = observer(() => {
     const chart_ref = React.useRef<HTMLDivElement>(null);
@@ -117,6 +187,7 @@ const TradeDesktop = observer(() => {
                             >
                                 <TradeChart />
                             </section>
+                            <ChartDigitPrediction />
                             {is_accumulator && <AccumulatorStats />}
                         </div>
                         <div className='trade-params'>
