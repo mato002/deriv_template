@@ -92,3 +92,37 @@ export const formatDisplayBalance = (amount: number, currency: TDisplayCurrency)
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
     }).format(amount);
+
+export const convertDisplayAmount = (
+    amount: number,
+    source_currency: string,
+    display_currency: TDisplayCurrency,
+    usd_kes_rate: number | null
+) => {
+    if (!Number.isFinite(amount) || source_currency === display_currency) return amount;
+    if (!usd_kes_rate || !['USD', 'KES'].includes(source_currency)) return amount;
+    return source_currency === 'USD' ? amount * usd_kes_rate : amount / usd_kes_rate;
+};
+
+export const formatDisplayAmount = (
+    amount: number,
+    source_currency: string,
+    display_currency: TDisplayCurrency,
+    usd_kes_rate: number | null
+) => {
+    const converted = convertDisplayAmount(amount, source_currency, display_currency, usd_kes_rate);
+    if (['USD', 'KES'].includes(source_currency) && (source_currency === display_currency || usd_kes_rate)) {
+        return formatDisplayBalance(converted, display_currency);
+    }
+    return `${new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(converted)} ${source_currency}`;
+};
+
+export const useDisplayMoney = () => {
+    const { currency, usd_kes_rate } = useCurrencyDisplay();
+    return {
+        currency,
+        usd_kes_rate,
+        formatAmount: (amount: number, source_currency: string) =>
+            formatDisplayAmount(amount, source_currency, currency, usd_kes_rate),
+    };
+};

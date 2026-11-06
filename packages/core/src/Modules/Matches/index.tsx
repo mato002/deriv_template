@@ -3,6 +3,7 @@ import React from 'react';
 import { redirectToLogin, routes, useWS } from '@deriv/shared';
 import { useStore } from '@deriv/stores';
 
+import { useDisplayMoney } from '../../App/Components/Layout/Header/currency-display';
 import useAIDigitScan, { TSampleSize } from '../Analyser/use-ai-digit-scan';
 import { lastDigitFromQuote } from '../Analyser/digit-scan';
 
@@ -48,6 +49,7 @@ const MatchesView = ({
 }) => {
     const websocket = useWS();
     const { client, common } = useStore();
+    const { formatAmount } = useDisplayMoney();
     const { scan, quotes, quote_precision, is_loading, error, connection_status } = useAIDigitScan(symbol, sampleSize);
     const [active_tab, setActiveTab] = React.useState<'matches' | 'confidence'>('matches');
     const [trade_mode, setTradeMode] = React.useState<'most' | 'least' | 'opposite_entry'>('most');
@@ -311,7 +313,7 @@ const MatchesView = ({
                         <div><small>Market</small><strong>{market_scan_result.name}</strong></div>
                         <div><small>Predicted digit</small><strong>{market_scan_result.digit}</strong></div>
                         <div><small>Frequency / confidence</small><strong>{market_scan_result.frequency.toFixed(2)}% / {market_scan_result.confidence}</strong></div>
-                        <div><small>Suggested stake</small><strong>{default_stake.toFixed(2)} {client.currency || 'USD'}</strong></div>
+                        <div><small>Suggested stake</small><strong>{formatAmount(default_stake, client.currency || 'USD')}</strong></div>
                         <div><small>Action</small><strong>{market_scan_result.action} · Ready for Bot Builder</strong></div>
                     </div>
                     <div className='matches-page__scan-actions'>
@@ -367,7 +369,7 @@ const MatchesView = ({
                 <label>Minimum digit frequency<select value={minimum_frequency} onChange={event => setMinimumFrequency(Number(event.target.value))}><option value={0}>No minimum</option><option value={10}>10% — slight edge</option><option value={12.1}>12.1% — optimal zone</option><option value={14}>14% — high signal</option></select></label>
                 <div className='matches-page__limits'><label>Take Profit<input type='number' min='0' step='0.01' value={take_profit} onChange={event => setTakeProfit(Math.max(0, Number(event.target.value)))} /></label><label>Stop Loss<input type='number' min='0' step='0.01' value={stop_loss} onChange={event => setStopLoss(Math.max(0, Number(event.target.value)))} /></label></div>
                 <div className='matches-page__digit-grid' aria-label='Digit prediction stakes'>{Array.from({ length: 10 }, (_, digit) => <div className={selected_digits.includes(digit) ? 'is-selected' : ''} key={digit}><label><input type='checkbox' checked={selected_digits.includes(digit)} onChange={() => toggle_digit(digit)} aria-label={`Trade digit ${digit}`} /><strong>{digit}</strong><small>{scan.sample_size ? (counts[digit] / scan.sample_size * 100).toFixed(1) : '0.0'}%</small></label><input type='number' min='0.35' step='0.01' value={use_default_stake ? default_stake : digit_stakes[digit] ?? default_stake} disabled={use_default_stake} onChange={event => setDigitStakes(current => ({ ...current, [digit]: Math.max(0.35, Number(event.target.value) || 0.35) }))} aria-label={`Stake for digit ${digit}`} /></div>)}</div>
-                <div className='matches-page__total-stake'>Total stake: <strong>{total_stake.toFixed(2)} {scan.sample_size ? '' : ''}</strong></div>
+                <div className='matches-page__total-stake'>Total stake: <strong>{formatAmount(total_stake, client.currency || 'USD')}</strong></div>
                 {minimum_frequency > 0 && !frequency_filter_passed && <p className='matches-page__feedback'>Selected digits must all meet the minimum observed frequency ({minimum_frequency}%).</p>}
                 {launch_message && <p className='matches-page__feedback' role='status'>{launch_message}</p>}
                 <div className='matches-page__actions'>

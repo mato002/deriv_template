@@ -557,7 +557,7 @@ const RunPanel = observer(({ mobile = false }: { mobile?: boolean }) => {
     };
     return (
         <aside className={classNames('run-panel', { 'run-panel--collapsed': !bot.is_drawer_open, 'run-panel--mobile': mobile })}>
-            {(mobile || bot.is_drawer_open) && (
+            {is_bot_builder && (mobile || bot.is_drawer_open) && (
                 <div className='run-panel__runbar'>
                     <Button
                         primary={!bot.is_running}

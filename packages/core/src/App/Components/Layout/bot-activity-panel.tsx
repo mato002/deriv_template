@@ -1,10 +1,11 @@
 import React from 'react';
-import { useHistory, useLocation } from 'react-router-dom';
+import { createPortal } from 'react-dom';
 
-import { formatMoney, getContractPath, routes } from '@deriv/shared';
-import { DataTable, IconTradeTypes, Money, SymbolIconsMapper } from '@deriv/components';
+import { DataTable, IconTradeTypes, SymbolIconsMapper } from '@deriv/components';
 import { observer, useStore } from '@deriv/stores';
 import { Localize, localize } from '@deriv-com/translations';
+
+import { useDisplayMoney } from './Header/currency-display';
 
 type TActivity = {
     account_id: string;
@@ -29,6 +30,8 @@ type TActivity = {
         barrier?: string;
         entry_spot?: number | string;
         exit_spot?: number | string;
+        buy_reference?: string;
+        sell_reference?: string;
         buy_price: number;
         payout?: number;
         profit?: number;
@@ -60,6 +63,85 @@ const empty_activity = (account_id: string): TActivity => ({
 
 const EmptyTableLoader = () => null;
 
+const formatUtcDateTime = (timestamp?: number) => {
+    if (!timestamp || !Number.isFinite(Number(timestamp))) return '—';
+    const milliseconds = Number(timestamp) < 1e12 ? Number(timestamp) * 1000 : Number(timestamp);
+    const date = new Date(milliseconds);
+    return Number.isNaN(date.getTime()) ? '—' : `${date.toISOString().slice(0, 19).replace('T', ' ')} GMT`;
+};
+
+const TransactionDetailPopover = ({
+    transaction,
+    anchor_row,
+    onClose,
+}: {
+    transaction: TActivity['transactions'][number];
+    anchor_row: HTMLElement;
+    onClose: () => void;
+}) => {
+    const content_ref = React.useRef<HTMLDivElement>(null);
+    const [position, setPosition] = React.useState<{ left: number; top: number } | null>(null);
+
+    React.useLayoutEffect(() => {
+        const updatePosition = () => {
+            const content = content_ref.current;
+            if (!content || !anchor_row.isConnected) return onClose();
+            const bounds = anchor_row.getBoundingClientRect();
+            if (bounds.bottom < 0 || bounds.top > window.innerHeight) return onClose();
+            const popover_width = content.offsetWidth || 204;
+            const popover_height = content.offsetHeight;
+            setPosition({
+                left: Math.max(8, bounds.left - popover_width - 12),
+                top: Math.max(8, Math.min(window.innerHeight - popover_height - 8, bounds.top + bounds.height / 2 - popover_height / 2)),
+            });
+        };
+        const onOutsidePointerDown = (event: PointerEvent) => {
+            if (!content_ref.current?.contains(event.target as Node) && !anchor_row.contains(event.target as Node)) onClose();
+        };
+        updatePosition();
+        document.addEventListener('scroll', updatePosition, true);
+        document.addEventListener('pointerdown', onOutsidePointerDown);
+        window.addEventListener('resize', updatePosition);
+        return () => {
+            document.removeEventListener('scroll', updatePosition, true);
+            document.removeEventListener('pointerdown', onOutsidePointerDown);
+            window.removeEventListener('resize', updatePosition);
+        };
+    }, [anchor_row, onClose]);
+
+    const duration_unit = transaction.duration_unit === 't' ? 'ticks' : transaction.duration_unit || 'ticks';
+    const started_at = transaction.started_at || transaction.time;
+    const started_at_ms = started_at && started_at < 1e12 ? started_at * 1000 : started_at;
+    const duration_multiplier: Record<string, number> = { s: 1_000, m: 60_000, h: 3_600_000, d: 86_400_000 };
+    const duration_ms = Number(transaction.duration || 0) * (duration_multiplier[transaction.duration_unit || ''] || 0);
+    const exit_time = transaction.expires_at || (started_at_ms && duration_ms ? started_at_ms + duration_ms : undefined);
+    const details = [
+        { label: localize('Reference IDs'), value: `${transaction.buy_reference || transaction.reference || transaction.contract_id || '—'} (Buy)\n${transaction.sell_reference || '—'} (Sell)`, is_multiline: true },
+        { label: localize('Duration'), value: transaction.duration ? `${transaction.duration} ${duration_unit}` : '—' },
+        { label: localize('Barrier'), value: transaction.barrier || '—' },
+        { label: localize('Start time'), value: formatUtcDateTime(started_at) },
+        { label: localize('Entry spot'), value: transaction.entry_spot ?? '—' },
+        { label: localize('Exit time'), value: formatUtcDateTime(exit_time) },
+    ];
+
+    return createPortal(
+        <div
+            ref={content_ref}
+            className='bot-activity-panel__transaction-detail'
+            style={position ? { left: `${position.left}px`, top: `${position.top}px` } : { left: '-10000px', top: '-10000px' }}
+            onClick={event => event.stopPropagation()}
+        >
+            {details.map(detail => (
+                <div key={detail.label} className={detail.is_multiline ? 'is-multiline' : undefined}>
+                    <span>{detail.label}</span>
+                    <strong>{detail.value}</strong>
+                </div>
+            ))}
+        </div>,
+        document.body
+    );
+};
+
 const readList = <T,>(key: string): T[] => {
     try {
         const parsed = JSON.parse(localStorage.getItem(key) || '[]');
@@ -84,14 +166,29 @@ const downloadCsv = (filename: string, rows: unknown[][]) => {
 };
 
 const BotActivityPanel = observer(() => {
-    const history = useHistory();
-    const { pathname } = useLocation();
     const { client, portfolio } = useStore();
+    const { formatAmount } = useDisplayMoney();
     const account_id = client.loginid || 'guest';
     const [tab, setTab] = React.useState<'summary' | 'transactions' | 'journal'>('summary');
     const [is_collapsed, setIsCollapsed] = React.useState(false);
     const [journal_filter, setJournalFilter] = React.useState('all');
+    const [runtime_ready, setRuntimeReady] = React.useState(false);
     const [activity, setActivity] = React.useState<TActivity>(() => empty_activity(account_id));
+    const [selected_detail, setSelectedDetail] = React.useState<{
+        transaction: TActivity['transactions'][number];
+        row: HTMLElement;
+    } | null>(null);
+    const [is_detail_open, setIsDetailOpen] = React.useState(false);
+    const closeSelectedDetail = React.useCallback(() => setSelectedDetail(null), []);
+
+    React.useEffect(() => {
+        if (!is_detail_open) return;
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') setIsDetailOpen(false);
+        };
+        document.addEventListener('keydown', onKeyDown);
+        return () => document.removeEventListener('keydown', onKeyDown);
+    }, [is_detail_open]);
 
     React.useEffect(() => {
         const refresh = () => {
@@ -115,29 +212,64 @@ const BotActivityPanel = observer(() => {
         };
         window.addEventListener('deriv-bot-activity', on_activity);
         window.addEventListener('storage', refresh);
+        const on_runtime_status = (event: MessageEvent) => {
+            if (event.origin !== window.location.origin || event.data?.type !== 'deriv-bot-runtime-status') return;
+            const runtime = document.getElementById('deriv-bot-runtime-frame') as HTMLIFrameElement | null;
+            if (event.source !== runtime?.contentWindow) return;
+            if (event.data.account_id !== account_id) return;
+            setRuntimeReady(true);
+            try {
+                if (localStorage.getItem('deriv_bot_pending_run') === 'true') {
+                    localStorage.removeItem('deriv_bot_pending_run');
+                    (event.source as Window | null)?.postMessage(
+                        { type: 'deriv-bot-command', command: 'run' },
+                        window.location.origin
+                    );
+                }
+            } catch {
+                // The runtime remains accessible through the builder controls.
+            }
+            setActivity(current => ({
+                ...current,
+                is_running: !!event.data.is_running,
+                run_status: event.data.run_status || (event.data.is_running ? 'Running' : 'Ready'),
+                stats: event.data.stats || current.stats,
+                transactions: Array.isArray(event.data.transactions) ? event.data.transactions : current.transactions,
+                journal: Array.isArray(event.data.journal) ? event.data.journal : current.journal,
+            }));
+        };
+        window.addEventListener('message', on_runtime_status);
         return () => {
             window.removeEventListener('deriv-bot-activity', on_activity);
             window.removeEventListener('storage', refresh);
+            window.removeEventListener('message', on_runtime_status);
         };
     }, [account_id]);
 
     const requestRun = () => {
         if (!client.is_logged_in) return;
-        if (!pathname.startsWith(routes.bot)) {
+        const runtime = document.getElementById('deriv-bot-runtime-frame') as HTMLIFrameElement | null;
+        if (!runtime || !runtime_ready) {
             try {
-                sessionStorage.setItem('deriv_bot_pending_run', 'true');
+                localStorage.setItem('deriv_bot_pending_run', 'true');
             } catch {
-                // Navigation to Bot Builder still works if session storage is unavailable.
+                // The runtime will still load; the user can run from its controls.
             }
-            history.push(routes.bot);
+            window.dispatchEvent(new Event('deriv-bot-runtime-request'));
             return;
         }
-        window.dispatchEvent(new CustomEvent('deriv-bot-command', { detail: { command: 'run' } }));
+        runtime.contentWindow?.postMessage({ type: 'deriv-bot-command', command: 'run' }, window.location.origin);
     };
-    const requestStop = () => window.dispatchEvent(new CustomEvent('deriv-bot-command', { detail: { command: 'stop' } }));
+    const requestStop = () => {
+        const runtime = document.getElementById('deriv-bot-runtime-frame') as HTMLIFrameElement | null;
+        runtime?.contentWindow?.postMessage({ type: 'deriv-bot-command', command: 'stop' }, window.location.origin);
+    };
     const requestReset = () => {
         if (activity.is_running) return;
-        window.dispatchEvent(new CustomEvent('deriv-bot-command', { detail: { command: 'reset' } }));
+        const runtime = document.getElementById('deriv-bot-runtime-frame') as HTMLIFrameElement | null;
+        if (runtime && runtime_ready) {
+            runtime.contentWindow?.postMessage({ type: 'deriv-bot-command', command: 'reset' }, window.location.origin);
+        }
         try {
             localStorage.removeItem(storage_key(account_id, 'stats'));
             localStorage.removeItem(storage_key(account_id, 'transactions'));
@@ -148,7 +280,7 @@ const BotActivityPanel = observer(() => {
         }
         setActivity(empty_activity(account_id));
     };
-    const money = (value: number) => formatMoney(client.currency || 'USD', Number(value || 0), true);
+    const money = (value: number, source_currency = client.currency || 'USD') => formatAmount(Number(value || 0), source_currency);
     // Bot activity is persisted locally, while manual contracts arrive through
     // the live portfolio store. Merge them by contract ID so the shared panel
     // reflects trades opened from either flow without showing bot trades twice.
@@ -167,6 +299,8 @@ const BotActivityPanel = observer(() => {
             id: `live-${contract_id}`,
             contract_id,
             reference: String(contract.transaction_id || contract.transaction_ids?.buy || contract_id),
+            buy_reference: String(contract.transaction_ids?.buy || contract.transaction_id || contract_id),
+            sell_reference: contract.transaction_ids?.sell ? String(contract.transaction_ids.sell) : undefined,
             trade_type: contract.contract_type || position.type || localize('Trade'),
             contract_type: contract.contract_type || position.type,
             symbol: contract.underlying_symbol || '',
@@ -181,6 +315,12 @@ const BotActivityPanel = observer(() => {
             currency: contract.currency || client.currency || 'USD',
             duration: position.duration,
             duration_unit: contract.duration_unit || position.duration_unit,
+            started_at: raw_time < 1e12 ? raw_time * 1000 : raw_time,
+            expires_at: contract.date_expiry
+                ? Number(contract.date_expiry) * 1000
+                : contract.expiry_time
+                  ? Number(contract.expiry_time) * 1000
+                  : undefined,
             current_value: Number(contract.bid_price ?? position.indicative ?? 0),
             can_sell: position.is_valid_to_sell,
         };
@@ -202,6 +342,22 @@ const BotActivityPanel = observer(() => {
         profit: transactions.reduce((total, transaction) => total + Number(transaction.profit || 0), 0),
     };
     const recent_tx = transactions[0];
+    const showTransactionDetails = (
+        transaction: TActivity['transactions'][number],
+        event: React.MouseEvent<HTMLDivElement> | React.KeyboardEvent<HTMLDivElement>
+    ) => {
+        if ('key' in event && event.key !== 'Enter' && event.key !== ' ') return;
+        if ('key' in event) event.preventDefault();
+        const row = event.currentTarget.closest('.table__row') as HTMLElement | null;
+        if (row) setSelectedDetail(current => (current?.row === row ? null : { transaction, row }));
+    };
+    const transaction_detail_props = (transaction: TActivity['transactions'][number]) => ({
+        role: 'button' as const,
+        tabIndex: 0,
+        'aria-label': `${localize('Show transaction details')}: ${transaction.trade_type}`,
+        onClick: (event: React.MouseEvent<HTMLDivElement>) => showTransactionDetails(transaction, event),
+        onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => showTransactionDetails(transaction, event),
+    });
     const transaction_columns: React.ComponentProps<typeof DataTable>['columns'] = [
         {
             title: localize('Type'),
@@ -209,7 +365,7 @@ const BotActivityPanel = observer(() => {
             renderCellContent: ({ row_obj }) => {
                 const transaction = row_obj as TActivity['transactions'][number];
                 return (
-                    <div className='bot-activity-panel__transaction-type'>
+                    <div className='bot-activity-panel__transaction-type' {...transaction_detail_props(transaction)}>
                         <SymbolIconsMapper symbol={transaction.symbol || ''} iconSize='sm' />
                         {transaction.contract_type && <IconTradeTypes type={transaction.contract_type} iconSize='sm' />}
                     </div>
@@ -222,7 +378,7 @@ const BotActivityPanel = observer(() => {
             renderCellContent: ({ row_obj }) => {
                 const transaction = row_obj as TActivity['transactions'][number];
                 return (
-                    <div className='bot-activity-panel__transaction-spots'>
+                    <div className='bot-activity-panel__transaction-spots' {...transaction_detail_props(transaction)}>
                         <span>{transaction.entry_spot ?? '—'}</span>
                         <span>{transaction.exit_spot ?? (transaction.status === 'open' ? localize('Open') : '—')}</span>
                     </div>
@@ -235,11 +391,11 @@ const BotActivityPanel = observer(() => {
             renderCellContent: ({ row_obj }) => {
                 const transaction = row_obj as TActivity['transactions'][number];
                 return (
-                    <div className='bot-activity-panel__transaction-values'>
-                        <Money amount={transaction.buy_price} currency={transaction.currency || client.currency || 'USD'} show_currency />
+                    <div className='bot-activity-panel__transaction-values' {...transaction_detail_props(transaction)}>
+                        <span>{money(transaction.buy_price, transaction.currency || client.currency || 'USD')}</span>
                         {transaction.profit !== undefined ? (
                             <span className={transaction.profit >= 0 ? 'is-profit' : 'is-loss'}>
-                                <Money amount={transaction.profit} currency={transaction.currency || client.currency || 'USD'} has_sign show_currency />
+                                {transaction.profit > 0 ? '+' : ''}{money(transaction.profit, transaction.currency || client.currency || 'USD')}
                             </span>
                         ) : (
                             <span>{localize('Open')}</span>
@@ -270,10 +426,8 @@ const BotActivityPanel = observer(() => {
                     <button type='button' className={activity.is_running ? 'is-running' : ''} onClick={activity.is_running ? requestStop : requestRun}>
                         {activity.is_running ? (
                             <Localize i18n_default_text='Stop' />
-                        ) : pathname.startsWith(routes.bot) ? (
-                            <Localize i18n_default_text='Run' />
                         ) : (
-                            <Localize i18n_default_text='Open Deriv Bot' />
+                            <Localize i18n_default_text='Run' />
                         )}
                     </button>
                     <div role='status' aria-live='polite'>
@@ -328,10 +482,7 @@ const BotActivityPanel = observer(() => {
                             <>
                                 <div className='bot-activity-panel__table-actions'>
                                     <button type='button' disabled={!transactions.length} onClick={() => downloadCsv('trades.csv', [['Time', 'Reference', 'Market', 'Trade type', 'Entry', 'Exit', 'Buy price', 'Payout', 'Profit', 'Status'], ...transactions.map(tx => [new Date(tx.time).toISOString(), tx.reference || tx.id, tx.symbol, tx.trade_type, tx.entry_spot, tx.exit_spot, tx.buy_price, tx.payout, tx.profit, tx.status])])}>Download</button>
-                                    <button type='button' disabled={!transactions.some(tx => tx.contract_id)} onClick={() => {
-                                        const transaction = transactions.find(tx => tx.contract_id);
-                                        if (transaction?.contract_id) history.push(getContractPath(transaction.contract_id));
-                                    }}>View Detail</button>
+                                    <button type='button' disabled={!transactions.length} onClick={() => setIsDetailOpen(true)}>View Detail</button>
                                     <button type='button' disabled={activity.is_running} onClick={requestReset}>Reset</button>
                                 </div>
                                 {transactions.length ? (
@@ -340,10 +491,6 @@ const BotActivityPanel = observer(() => {
                                         columns={transaction_columns}
                                         content_loader={EmptyTableLoader}
                                         data_source={transactions}
-                                        getRowAction={row => {
-                                            const transaction = row as TActivity['transactions'][number];
-                                            return transaction.contract_id ? getContractPath(transaction.contract_id) : undefined;
-                                        }}
                                         getRowSize={() => 62}
                                         keyMapper={row => (row as TActivity['transactions'][number]).id}
                                     />
@@ -371,6 +518,60 @@ const BotActivityPanel = observer(() => {
                         <span><Localize i18n_default_text='Total profit/loss' /> <strong className={summary.profit >= 0 ? 'is-profit' : 'is-loss'}>{money(summary.profit)}</strong></span>
                     </footer>
                 </>
+            )}
+            {!is_collapsed && tab === 'transactions' && selected_detail && (
+                <TransactionDetailPopover
+                    transaction={selected_detail.transaction}
+                    anchor_row={selected_detail.row}
+                    onClose={closeSelectedDetail}
+                />
+            )}
+            {is_detail_open && tab === 'transactions' && createPortal(
+                <div className='bot-activity-panel__detail-backdrop' role='presentation' onMouseDown={event => {
+                    if (event.target === event.currentTarget) setIsDetailOpen(false);
+                }}>
+                    <section className='bot-activity-panel__detail-modal' role='dialog' aria-modal='true' aria-labelledby='bot-transactions-detail-title'>
+                        <header>
+                            <h2 id='bot-transactions-detail-title'><Localize i18n_default_text='Transactions detailed summary' /></h2>
+                            <button type='button' aria-label={localize('Close')} onClick={() => setIsDetailOpen(false)}>×</button>
+                        </header>
+                        <div className='bot-activity-panel__detail-table-wrap'>
+                            <table>
+                                <thead><tr>
+                                    <th><Localize i18n_default_text='Timestamp' /></th><th><Localize i18n_default_text='Reference' /></th>
+                                    <th><Localize i18n_default_text='Market' /></th><th><Localize i18n_default_text='Trade type' /></th>
+                                    <th><Localize i18n_default_text='Entry spot' /></th><th><Localize i18n_default_text='Exit spot' /></th>
+                                    <th><Localize i18n_default_text='Buy price' /></th><th><Localize i18n_default_text='Profit/Loss' /></th>
+                                </tr></thead>
+                                <tbody>{transactions.map(transaction => (
+                                    <tr key={transaction.id}>
+                                        <td>{formatUtcDateTime(transaction.time)}</td>
+                                        <td>{transaction.reference || transaction.contract_id || transaction.id}</td>
+                                        <td>{transaction.symbol || '—'}</td>
+                                        <td>{transaction.contract_type || transaction.trade_type}</td>
+                                        <td>{transaction.entry_spot ?? '—'}</td>
+                                        <td>{transaction.exit_spot ?? (transaction.status === 'open' ? localize('Open') : '—')}</td>
+                                        <td>{money(transaction.buy_price, transaction.currency || client.currency || 'USD')}</td>
+                                        <td className={(transaction.profit || 0) >= 0 ? 'is-profit' : 'is-loss'}>{transaction.profit === undefined ? '—' : money(transaction.profit, transaction.currency || client.currency || 'USD')}</td>
+                                    </tr>
+                                ))}</tbody>
+                            </table>
+                        </div>
+                        <div className='bot-activity-panel__detail-summary'>
+                            <table><thead><tr>
+                                <th><Localize i18n_default_text='Account' /></th><th><Localize i18n_default_text='No. of runs' /></th>
+                                <th><Localize i18n_default_text='Total stake' /></th><th><Localize i18n_default_text='Total payout' /></th>
+                                <th><Localize i18n_default_text='Win' /></th><th><Localize i18n_default_text='Loss' /></th>
+                                <th><Localize i18n_default_text='Total profit/loss' /></th><th><Localize i18n_default_text='Balance' /></th>
+                            </tr></thead><tbody><tr>
+                                <td>{client.loginid || account_id}</td><td>{summary.number_of_runs}</td><td>{money(summary.total_stake)}</td>
+                                <td>{money(summary.total_payout)}</td><td>{summary.contracts_won}</td><td>{summary.contracts_lost}</td>
+                                <td className={summary.profit >= 0 ? 'is-profit' : 'is-loss'}>{money(summary.profit)}</td><td>{money(Number(client.balance || 0))}</td>
+                            </tr></tbody></table>
+                        </div>
+                    </section>
+                </div>,
+                document.body
             )}
         </aside>
     );

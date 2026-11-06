@@ -4,6 +4,8 @@ import { redirectToLogin, useWS } from '@deriv/shared';
 import { observer, useStore } from '@deriv/stores';
 import { Localize } from '@deriv-com/translations';
 
+import { useDisplayMoney } from '../../App/Components/Layout/Header/currency-display';
+
 import './hedging-tool.scss';
 
 type TSide = 'over' | 'under';
@@ -29,6 +31,7 @@ const MARKETS = [
 const HedgingTool = observer(() => {
     const WS = useWS();
     const { client, common } = useStore();
+    const { formatAmount } = useDisplayMoney();
     const [version, setVersion] = React.useState<'v2' | 'v1'>('v2');
     const [symbol, setSymbol] = React.useState('1HZ50V');
     const [overBarrier, setOverBarrier] = React.useState(5);
@@ -197,8 +200,8 @@ const HedgingTool = observer(() => {
                     if (mounted.current) setMartingaleStep(step);
                 }
                 if (!continuous) break;
-                if (realized >= targetProfit) { setMessage(`Target profit reached: ${realized.toFixed(2)} ${client.currency || 'USD'}.`); break; }
-                if (realized <= -stopLoss) { setMessage(`Stop loss reached: ${realized.toFixed(2)} ${client.currency || 'USD'}.`); break; }
+                if (realized >= targetProfit) { setMessage(`Target profit reached: ${formatAmount(realized, client.currency || 'USD')}.`); break; }
+                if (realized <= -stopLoss) { setMessage(`Stop loss reached: ${formatAmount(realized, client.currency || 'USD')}.`); break; }
                 if (stopRequested.current) { setMessage('Stopped after the current hedge settled.'); break; }
             } while (!stopRequested.current);
             if (!continuous) setMessage('Both contracts settled. Results are shown in the trade list.');
@@ -209,7 +212,7 @@ const HedgingTool = observer(() => {
         }
     };
 
-    const money = (value?: number) => value == null ? '—' : `${value.toFixed(2)} ${client.currency || 'USD'}`;
+    const money = (value?: number) => value == null ? '—' : formatAmount(value, client.currency || 'USD');
     const totalStake = stakeA + stakeB;
 
     return (

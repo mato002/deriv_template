@@ -22,7 +22,7 @@ type TTradeAnimation = {
 };
 
 const TradeAnimation = observer(({ className, should_show_overlay }: TTradeAnimation) => {
-    const { dashboard, run_panel, summary_card, blockly_store } = useStore();
+    const { dashboard, run_panel, summary_card, blockly_store, transactions, journal } = useStore();
     const { client } = useStore();
     const { active_tab } = dashboard;
     const { has_active_bot, has_saved_bots } = blockly_store;
@@ -37,6 +37,103 @@ const TradeAnimation = observer(({ className, should_show_overlay }: TTradeAnima
         onStopBotClick,
         performSelfExclusionCheck,
     } = run_panel;
+
+    React.useEffect(() => {
+        const runBot = () => {
+            if (!is_stop_button_visible) onRunButtonClick();
+        };
+        const stopBot = () => {
+            if (is_stop_button_visible) onStopBotClick();
+        };
+        const handleCommand = (event: Event) => {
+            const command = event.type === 'message'
+                ? (event as MessageEvent<{ type?: string; command?: string }>).data?.type === 'deriv-bot-command'
+                    ? (event as MessageEvent<{ command?: string }>).data?.command
+                    : undefined
+                : (event as CustomEvent<{ command?: string }>).detail?.command;
+            if (event.type === 'message') {
+                const message_event = event as MessageEvent;
+                if (message_event.origin !== window.location.origin || message_event.source !== window.parent) return;
+            }
+            if (command === 'run') runBot();
+            if (command === 'stop') stopBot();
+            if (command === 'reset') run_panel.clearStat();
+        };
+        window.addEventListener('deriv-bot-command', handleCommand);
+        window.addEventListener('message', handleCommand);
+
+        return () => {
+            window.removeEventListener('deriv-bot-command', handleCommand);
+            window.removeEventListener('message', handleCommand);
+        };
+    }, [is_stop_button_visible, onRunButtonClick, onStopBotClick]);
+
+    React.useEffect(() => {
+        if (window.parent === window) return;
+        window.parent.postMessage({
+            type: 'deriv-bot-runtime-status',
+            account_id: client.loginid || 'guest',
+            is_running: is_stop_button_visible,
+            run_status: is_stop_button_visible ? localize('Running') : localize('Ready'),
+            stats: {
+                total_stake: Number(transactions.statistics.total_stake || 0),
+                total_payout: Number(transactions.statistics.total_payout || 0),
+                number_of_runs: Number(transactions.statistics.number_of_runs || 0),
+                contracts_lost: Number(transactions.statistics.lost_contracts || 0),
+                contracts_won: Number(transactions.statistics.won_contracts || 0),
+                profit: Number(transactions.statistics.total_profit || 0),
+            },
+            transactions: transactions.transactions
+                .filter((item: any) => item.type === 'contract' && item.data && typeof item.data === 'object')
+                .map((item: any, index: number) => {
+                    const contract = item.data;
+                    const profit = Number(contract.profit || 0);
+                    const timestamp = Date.parse(String(contract.date_start || ''));
+                    return {
+                        id: String(contract.contract_id || index),
+                        contract_id: Number(contract.contract_id || 0) || undefined,
+                        reference: String(contract.transaction_ids?.buy || contract.contract_id || ''),
+                        trade_type: String(contract.contract_type || localize('Trade')),
+                        contract_type: String(contract.contract_type || ''),
+                        symbol: String(contract.underlying_symbol || ''),
+                        entry_spot: contract.entry_tick,
+                        exit_spot: contract.exit_tick,
+                        buy_price: Number(contract.buy_price || 0),
+                        payout: Number(contract.payout || 0),
+                        profit,
+                        status: contract.is_completed ? (profit >= 0 ? 'won' : 'lost') : 'open',
+                        time: Number.isFinite(timestamp) ? timestamp : Date.now(),
+                        currency: String(client.currency || 'USD'),
+                        duration: Number(contract.duration || 0) || undefined,
+                        duration_unit: String(contract.duration_unit || ''),
+                        current_value: Number(contract.bid_price || 0),
+                        can_sell: !!contract.is_valid_to_sell,
+                    };
+                }),
+            journal: journal.unfiltered_messages.map((message: any) => ({
+                id: String(message.unique_id),
+                time: Date.parse(`${message.date} ${message.time}`) || Date.now(),
+                type: message.message_type === 'error' ? 'error' : 'info',
+                message: String(message.message || ''),
+            })),
+        }, window.location.origin);
+    }, [
+        client.loginid,
+        client.currency,
+        is_stop_button_visible,
+        transactions.transactions.length,
+        transactions.statistics.total_stake,
+        transactions.statistics.total_payout,
+        transactions.statistics.number_of_runs,
+        transactions.statistics.lost_contracts,
+        transactions.statistics.won_contracts,
+        transactions.statistics.total_profit,
+        transactions.transactions.map((item: any) => {
+            const contract = item.data && typeof item.data === 'object' ? item.data : {};
+            return `${contract.contract_id || ''}:${contract.profit || ''}:${contract.bid_price || ''}:${contract.is_completed || ''}`;
+        }).join('|'),
+        journal.unfiltered_messages.length,
+    ]);
     const { account_status } = client;
     const cashier_validation = account_status?.cashier_validation;
     const [shouldDisable, setShouldDisable] = React.useState(false);

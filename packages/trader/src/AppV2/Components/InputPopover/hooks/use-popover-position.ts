@@ -37,9 +37,13 @@ const usePopoverPosition = ({
                 });
             } else {
                 // Default 'left' placement - position to the left of the trigger
+                const maxHeight = Math.max(160, window.innerHeight - spacing * 2);
+                const top = Math.min(Math.max(spacing, rect.top), window.innerHeight - maxHeight - spacing);
+                const availableWidth = Math.min(popoverWidth, viewportWidth - spacing * 2);
                 setPosition({
-                    top: rect.top,
-                    left: rect.left - popoverWidth - spacing,
+                    top,
+                    left: Math.max(spacing, rect.left - availableWidth - spacing),
+                    maxHeight,
                 });
             }
         };

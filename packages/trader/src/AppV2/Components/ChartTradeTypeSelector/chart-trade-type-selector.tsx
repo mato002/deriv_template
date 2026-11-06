@@ -47,15 +47,22 @@ const ChartTradeTypeSelector = observer(() => {
                 <LabelPairedChevronRightSmRegularIcon />
             </button>
             <div className='trade-panel-type-selector__card'>
-                <span className='trade-panel-type-selector__back' aria-hidden='true'>
-                    <StandaloneChevronLeftRegularIcon iconSize='sm' fill='var(--component-textIcon-normal-default)' />
-                </span>
-                <span className='trade-panel-type-selector__icons' aria-hidden='true'>
-                    <IconTradeCategory category={contract_type} />
-                </span>
                 <TradeTypesSelector
                     variant='dropdown'
                     selected_label={selected_label}
+                    trigger_prefix={
+                        <>
+                            <span className='trade-panel-type-selector__back' aria-hidden='true'>
+                                <StandaloneChevronLeftRegularIcon
+                                    iconSize='sm'
+                                    fill='var(--component-textIcon-normal-default)'
+                                />
+                            </span>
+                            <span className='trade-panel-type-selector__icons' aria-hidden='true'>
+                                <IconTradeCategory category={contract_type} />
+                            </span>
+                        </>
+                    }
                     available_contracts={available_contracts}
                     selected_trade_type={contract_type}
                     onTradeTypeSelect={(type: string) => {

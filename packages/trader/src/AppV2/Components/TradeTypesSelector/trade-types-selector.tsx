@@ -11,6 +11,7 @@ import GridIcon from 'Assets/SvgComponents/ic-grid.svg';
 
 import { TAvailableContract } from '../../Utils/trade-types-utils';
 
+import TradeTypesSelectorDrawer from './trade-types-selector-drawer';
 import TradeTypesSelectorContent from './trade-types-selector-content';
 
 import './trade-types-selector.scss';
@@ -22,6 +23,7 @@ type TTradeTypesSelectorProps = {
     onGuideClick: () => void;
     variant?: 'icon' | 'dropdown';
     selected_label?: string;
+    trigger_prefix?: React.ReactNode;
 };
 
 /**
@@ -40,6 +42,7 @@ const TradeTypesSelector = ({
     onGuideClick,
     variant = 'icon',
     selected_label,
+    trigger_prefix,
 }: TTradeTypesSelectorProps) => {
     const [is_open, setIsOpen] = useState(false);
     const [active_tab, setActiveTab] = useState<'all' | 'most_traded'>('all');
@@ -85,6 +88,7 @@ const TradeTypesSelector = ({
         >
             {is_dropdown ? (
                 <>
+                    {trigger_prefix}
                     <Text size='sm' bold className='trade-types-selector__trigger-label'>
                         {selected_label || <Localize i18n_default_text='Trade type' />}
                     </Text>
@@ -113,63 +117,64 @@ const TradeTypesSelector = ({
                 isOpen={is_open}
                 onClose={handleClose}
                 triggerRef={button_ref}
-                className='trade-types-selector__popover'
-                popoverWidth={320}
-                placement='bottom'
+                className={clsx('trade-types-selector__popover', is_dropdown && 'trade-types-selector__popover--drawer')}
+                popoverWidth={is_dropdown ? 700 : 320}
+                placement={is_dropdown ? 'left' : 'bottom'}
             >
-                <div
-                    className='trade-types-selector__modal'
-                    role='dialog'
-                    aria-label='Trade types selection'
-                    onWheel={event => event.stopPropagation()}
-                >
-                    <div className='trade-types-selector__header'>
-                        <Text size='lg' bold>
-                            <Localize i18n_default_text='Trade types' />
-                        </Text>
-                        <button type='button' className='trade-types-selector__guide-button' onClick={handleGuideClick}>
-                            <Text size='sm' bold>
-                                <Localize i18n_default_text='Guide' />
-                            </Text>
-                        </button>
-                    </div>
-                    <div className='trade-types-selector__tabs' role='tablist'>
-                        <button
-                            type='button'
-                            className={`trade-types-selector__tab ${active_tab === 'all' ? 'trade-types-selector__tab--active' : ''}`}
-                            onClick={() => {
-                                setActiveTab('all');
-                            }}
-                            role='tab'
-                            aria-selected={active_tab === 'all'}
-                            aria-controls='trade-types-content'
-                        >
-                            <Text size='md'>
-                                <Localize i18n_default_text='All' />
-                            </Text>
-                        </button>
-                        <button
-                            type='button'
-                            className={`trade-types-selector__tab ${active_tab === 'most_traded' ? 'trade-types-selector__tab--active' : ''}`}
-                            onClick={() => {
-                                setActiveTab('most_traded');
-                            }}
-                            role='tab'
-                            aria-selected={active_tab === 'most_traded'}
-                            aria-controls='trade-types-content'
-                        >
-                            <Text size='md'>
-                                <Localize i18n_default_text='Most traded' />
-                            </Text>
-                        </button>
-                    </div>
-                    <TradeTypesSelectorContent
+                {is_dropdown ? (
+                    <TradeTypesSelectorDrawer
                         available_contracts={available_contracts}
                         selected_trade_type={selected_trade_type}
-                        active_tab={active_tab}
                         onTradeTypeSelect={handleTradeTypeSelect}
+                        onGuideClick={handleGuideClick}
                     />
-                </div>
+                ) : (
+                    <div
+                        className='trade-types-selector__modal'
+                        role='dialog'
+                        aria-label='Trade types selection'
+                        onWheel={event => event.stopPropagation()}
+                    >
+                        <div className='trade-types-selector__header'>
+                            <Text size='lg' bold>
+                                <Localize i18n_default_text='Trade types' />
+                            </Text>
+                            <button type='button' className='trade-types-selector__guide-button' onClick={handleGuideClick}>
+                                <Text size='sm' bold>
+                                    <Localize i18n_default_text='Guide' />
+                                </Text>
+                            </button>
+                        </div>
+                        <div className='trade-types-selector__tabs' role='tablist'>
+                            <button
+                                type='button'
+                                className={`trade-types-selector__tab ${active_tab === 'all' ? 'trade-types-selector__tab--active' : ''}`}
+                                onClick={() => setActiveTab('all')}
+                                role='tab'
+                                aria-selected={active_tab === 'all'}
+                                aria-controls='trade-types-content'
+                            >
+                                <Text size='md'><Localize i18n_default_text='All' /></Text>
+                            </button>
+                            <button
+                                type='button'
+                                className={`trade-types-selector__tab ${active_tab === 'most_traded' ? 'trade-types-selector__tab--active' : ''}`}
+                                onClick={() => setActiveTab('most_traded')}
+                                role='tab'
+                                aria-selected={active_tab === 'most_traded'}
+                                aria-controls='trade-types-content'
+                            >
+                                <Text size='md'><Localize i18n_default_text='Most traded' /></Text>
+                            </button>
+                        </div>
+                        <TradeTypesSelectorContent
+                            available_contracts={available_contracts}
+                            selected_trade_type={selected_trade_type}
+                            active_tab={active_tab}
+                            onTradeTypeSelect={handleTradeTypeSelect}
+                        />
+                    </div>
+                )}
             </InputPopover>
         </div>
     );

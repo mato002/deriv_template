@@ -1,6 +1,7 @@
 import React from 'react';
 import { useStore } from '@deriv/stores';
 
+import { useDisplayMoney } from '../../App/Components/Layout/Header/currency-display';
 import useAIDigitScan from '../Analyser/use-ai-digit-scan';
 
 import './bulk-trader.scss';
@@ -16,6 +17,7 @@ const MARKETS = [
 
 const BulkTrader = () => {
     const { client } = useStore();
+    const { formatAmount } = useDisplayMoney();
     const [symbol, setSymbol] = React.useState(MARKETS[0].symbol);
     const [stake, setStake] = React.useState('1');
     const [tradeCount, setTradeCount] = React.useState('10');
@@ -73,7 +75,7 @@ const BulkTrader = () => {
                     <div><small>Sample size</small><strong>{scan.sample_size.toLocaleString()}</strong></div>
                     <div><small>Sample direction</small><strong>{direction === 'over' ? `${scan.sample_size ? (scan.over / scan.sample_size * 100).toFixed(1) : '0.0'}% Over` : `${scan.sample_size ? (scan.under / scan.sample_size * 100).toFixed(1) : '0.0'}% Under`}</strong></div>
                     <div><small>Planned trades</small><strong>{Math.max(0, Number(tradeCount) || 0)}</strong></div>
-                    <div><small>Planned stake</small><strong>{client.currency || 'USD'} {totalStake.toFixed(2)}</strong></div>
+                    <div><small>Planned stake</small><strong>{formatAmount(totalStake, client.currency || 'USD')}</strong></div>
                 </div>
             </section>
             <aside className='bulk-trader__summary'>
@@ -82,7 +84,7 @@ const BulkTrader = () => {
                 <div className='bulk-trader__summary-footer'>
                     <div><strong>Market</strong><span>{symbol}</span></div>
                     <div><strong>Direction</strong><span>{direction.toUpperCase()}</span></div>
-                    <div><strong>Planned stake</strong><span>{client.currency || 'USD'} {totalStake.toFixed(2)}</span></div>
+                    <div><strong>Planned stake</strong><span>{formatAmount(totalStake, client.currency || 'USD')}</span></div>
                 </div>
                 <button type='button' className='bulk-trader__reset' onClick={() => { setStake('1'); setTradeCount('10'); setDirection('over'); }}>Reset settings</button>
             </aside>

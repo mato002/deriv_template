@@ -3,8 +3,6 @@ import { useHistory } from 'react-router-dom';
 
 import { Text } from '@deriv/components';
 import {
-    StandaloneChartAreaRegularIcon,
-    StandaloneFileChartColumnRegularIcon,
     StandaloneFolderOpenRegularIcon,
     StandalonePlayRegularIcon,
     StandalonePuzzleRegularIcon,
@@ -20,22 +18,19 @@ const Dashboard = observer(() => {
     const [is_load_open, setIsLoadOpen] = React.useState(false);
 
     const goToBot = () => history.push(routes.bot);
-    const goToAnalyser = () => history.push(routes.analyser);
-    const goToScanner = () => history.push(routes.scanner);
-    const goToTrade = () => history.push(routes.index);
 
     const cards = [
         {
             id: 'load',
-            title: localize('Load bot'),
+            title: localize('Upload Bot'),
             description: localize('Open a saved strategy or import an XML file from your device.'),
-            action: localize('Load strategy'),
+            action: localize('Upload bot'),
             icon: <StandaloneFolderOpenRegularIcon iconSize='md' fill='var(--color-interactive-primary)' />,
             onClick: () => setIsLoadOpen(true),
         },
         {
             id: 'builder',
-            title: localize('Bot Builder'),
+            title: localize('Bot Editor'),
             description: localize('Create and edit automated strategies on the visual workspace.'),
             action: localize('Open builder'),
             icon: <StandalonePuzzleRegularIcon iconSize='md' fill='var(--color-interactive-primary)' />,
@@ -50,38 +45,6 @@ const Dashboard = observer(() => {
             onClick: () => history.push(routes.free_bots),
         },
         {
-            id: 'analyser',
-            title: localize('Analyser'),
-            description: localize('Scan last digits on Volatility markets, then add strategies you get.'),
-            action: localize('Open analyser'),
-            icon: <StandaloneFileChartColumnRegularIcon iconSize='md' fill='var(--color-interactive-primary)' />,
-            onClick: goToAnalyser,
-        },
-        {
-            id: 'scanner',
-            title: localize('Signal Scanner'),
-            description: localize('Pick a digit strategy, watch the latest tick, and run Analyse.'),
-            action: localize('Open scanner'),
-            icon: <StandaloneFileChartColumnRegularIcon iconSize='md' fill='var(--color-interactive-primary)' />,
-            onClick: goToScanner,
-        },
-        {
-            id: 'risk-calculator',
-            title: localize('Risk Calculator'),
-            description: localize('Plan stake sizes and see how consecutive losses affect your trading capital.'),
-            action: localize('Calculate risk'),
-            icon: <StandaloneFileChartColumnRegularIcon iconSize='md' fill='var(--color-interactive-primary)' />,
-            onClick: () => history.push(routes.risk_calculator),
-        },
-        {
-            id: 'hedging-tool',
-            title: localize('Hedging Tool'),
-            description: localize('Compare and place paired Deriv contracts with live quotes and settlement tracking.'),
-            action: localize('Open hedging tool'),
-            icon: <StandaloneFileChartColumnRegularIcon iconSize='md' fill='var(--color-interactive-primary)' />,
-            onClick: () => history.push(routes.hedging_tool),
-        },
-        {
             id: 'quick',
             title: localize('Quick strategy'),
             description: localize('Choose a strategy template, then set the market, stake, and duration in Bot Builder.'),
@@ -92,26 +55,27 @@ const Dashboard = observer(() => {
                 goToBot();
             },
         },
-        {
-            id: 'manual',
-            title: localize('DTrader'),
-            description: localize('Trade from the chart with full control over each contract.'),
-            action: localize('Open DTrader'),
-            icon: <StandaloneChartAreaRegularIcon iconSize='md' fill='var(--color-interactive-primary)' />,
-            onClick: goToTrade,
-        },
     ];
 
     return (
         <div className='platform-dashboard' data-testid='dt_platform_dashboard'>
             <main className='platform-dashboard__main'>
-                <Text as='h1' size='l' weight='bold' className='platform-dashboard__title'>
-                    <Localize i18n_default_text='Your trading hub' />
-                </Text>
-                <Text size='s' className='platform-dashboard__subtitle'>
-                    <Localize i18n_default_text='Load a bot, build a new one, or trade manually — all on Matech traders.' />
-                </Text>
-                <div className='platform-dashboard__cards'>
+                <section className='platform-dashboard__welcome' aria-labelledby='dashboard-welcome-title'>
+                    <Text as='h1' size='xl' weight='bold' className='platform-dashboard__title' id='dashboard-welcome-title'>
+                        <Localize i18n_default_text='Your trading hub' />
+                    </Text>
+                    <Text size='s' className='platform-dashboard__subtitle'>
+                        <Localize i18n_default_text='Build your next strategy, explore tools, or trade from one place.' />
+                    </Text>
+                    <p className='platform-dashboard__quote'>
+                        <Localize i18n_default_text='“The market rewards patience and preparation.”' />
+                    </p>
+                </section>
+                <section className='platform-dashboard__actions' aria-labelledby='dashboard-actions-title'>
+                    <Text as='h2' size='xs' weight='bold' className='platform-dashboard__section-title' id='dashboard-actions-title'>
+                        <Localize i18n_default_text='Quick actions' />
+                    </Text>
+                    <div className='platform-dashboard__cards'>
                     {cards.map(card => (
                         <button key={card.id} type='button' className='platform-dashboard__card' onClick={card.onClick}>
                             <span className='platform-dashboard__card-icon'>{card.icon}</span>
@@ -124,7 +88,8 @@ const Dashboard = observer(() => {
                             <span className='platform-dashboard__card-action'>{card.action}</span>
                         </button>
                     ))}
-                </div>
+                    </div>
+                </section>
             </main>
             <LoadStrategyModal
                 is_open={is_load_open}

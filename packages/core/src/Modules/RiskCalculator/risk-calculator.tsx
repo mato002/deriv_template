@@ -3,7 +3,10 @@ import React from 'react';
 import { Text } from '@deriv/components';
 import { Localize } from '@deriv-com/translations';
 
+import { convertDisplayAmount, useDisplayMoney } from '../../App/Components/Layout/Header/currency-display';
+
 const RiskCalculator = () => {
+    const { currency, usd_kes_rate, formatAmount } = useDisplayMoney();
     const [capital, setCapital] = React.useState(10);
     const [risk_percent, setRiskPercent] = React.useState(3.5);
     const [losses, setLosses] = React.useState(3);
@@ -15,7 +18,7 @@ const RiskCalculator = () => {
     const exposure = stakes.reduce((total, stake) => total + stake, 0);
     const risk_ratio = capital > 0 ? (exposure / capital) * 100 : 0;
     const take_profit = capital * (target_percent / 100);
-    const money = (value: number) => `$${value.toFixed(2)}`;
+    const money = (value: number) => formatAmount(value, 'USD');
     const setNumber = (setter: (value: number) => void, min: number, max: number) =>
         (event: React.ChangeEvent<HTMLInputElement>) => {
             const value = Number(event.target.value);
@@ -38,7 +41,11 @@ const RiskCalculator = () => {
             <section className='risk-calculator__inputs' aria-label='Risk settings'>
                 <label className='risk-calculator__field'>
                     <span><Localize i18n_default_text='Capital' /></span>
-                    <div className='risk-calculator__input-wrap'>$<input type='number' min='0.01' step='0.01' value={capital} onChange={setNumber(setCapital, 0.01, 100000000)} /></div>
+                    <div className='risk-calculator__input-wrap'>{currency}<input type='number' min='0.01' step='0.01' value={convertDisplayAmount(capital, 'USD', currency, usd_kes_rate).toFixed(2)} onChange={event => {
+                        const displayed = Number(event.target.value);
+                        const usd_value = convertDisplayAmount(displayed, currency, 'USD', usd_kes_rate);
+                        setCapital(Number.isFinite(usd_value) ? Math.max(0.01, usd_value) : 0.01);
+                    }} /></div>
                     <small><Localize i18n_default_text='Total trading capital' /></small>
                 </label>
                 <label className='risk-calculator__field'>
