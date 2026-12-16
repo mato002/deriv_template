@@ -10,6 +10,7 @@ import { useDevice } from '@deriv-com/ui';
 
 import CookieBanner from '../../Components/Elements/CookieBanner/cookie-banner.jsx';
 import PlatformNavHeader from '../../Components/Layout/platform-nav-header';
+import AppStatusBar from '../../Components/Layout/app-status-bar';
 import BotActivityPanel from '../../Components/Layout/bot-activity-panel';
 import RiskDisclaimer from '../../Components/Layout/risk-disclaimer';
 import AccountLoginGate from '../../Components/Layout/account-login-gate';
@@ -147,7 +148,7 @@ const AppContents = observer(({ children }) => {
             {!isMobile && (
                 <div className='app-contents__main'>
                     <ThemedScrollbars
-                        height={isDesktop ? (show_platform_header ? 'calc(100vh - 10.8rem)' : '100vh') : undefined}
+                        height={isDesktop ? (show_platform_header ? 'calc(100vh - var(--platform-nav-header-height, 10rem) - var(--platform-statusbar-height, 4.4rem))' : '100vh') : undefined}
                         has_horizontal
                         refSetter={child_ref}
                     >
@@ -157,6 +158,7 @@ const AppContents = observer(({ children }) => {
                 </div>
             )}
             {!isMobile && show_platform_header && <RiskDisclaimer />}
+            {!isMobile && show_platform_header && <AppStatusBar />}
             {show_cookie_banner && (
                 <CookieBanner
                     onAccept={onAccept}

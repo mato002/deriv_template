@@ -20,6 +20,12 @@ import { useCurrencyDisplay } from './Header/currency-display';
 
 import './platform-nav-header.scss';
 
+// Add the community invite URLs here when they are ready.
+const COMMUNITY_LINKS = {
+    whatsapp: '',
+    telegram: '',
+};
+
 const isManualTradePath = (pathname: string) =>
     pathname === routes.index || pathname.startsWith('/contract') || pathname.startsWith('/positions');
 
@@ -29,6 +35,16 @@ const PlatformNavHeader = observer(() => {
     const { client } = useStore();
     const { is_logged_in } = client;
     const { currency, setCurrency, usd_kes_rate } = useCurrencyDisplay();
+    const [is_community_modal_open, setCommunityModalOpen] = React.useState(false);
+
+    React.useEffect(() => {
+        if (!is_community_modal_open) return undefined;
+        const close_on_escape = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') setCommunityModalOpen(false);
+        };
+        window.addEventListener('keydown', close_on_escape);
+        return () => window.removeEventListener('keydown', close_on_escape);
+    }, [is_community_modal_open]);
 
     const nav_item = (is_active: boolean, requires_account = false) =>
         `platform-nav-header__nav-item${is_active ? ' platform-nav-header__nav-item--active' : ''}${requires_account && !is_logged_in ? ' platform-nav-header__nav-item--locked' : ''}`;
@@ -48,6 +64,15 @@ const PlatformNavHeader = observer(() => {
                 <div className='platform-nav-header__brand' onClick={() => history.push(routes.dashboard)}>
                     <img src={`/${getPlatformLogo()}`} alt={getBrandName()} width={28} height={28} />
                 </div>
+                <button
+                    type='button'
+                    className='platform-nav-header__community-trigger'
+                    aria-label='Join our community'
+                    title='Join our community'
+                    onClick={() => setCommunityModalOpen(true)}
+                >
+                    <StandaloneChartAreaRegularIcon iconSize='sm' fill='currentColor' />
+                </button>
                 <div className='platform-nav-header__currency' aria-label='Balance display currency' title='Display conversion only. Trades remain in your account currency.'>
                     <button type='button' className={currency === 'KES' ? 'is-active' : ''} onClick={() => setCurrency('KES')} disabled={!usd_kes_rate} aria-pressed={currency === 'KES'}>
                         KES
@@ -175,6 +200,36 @@ const PlatformNavHeader = observer(() => {
                     {lock_badge(true)}
                 </Button>
             </nav>
+            {is_community_modal_open && (
+                <div className='community-modal' onMouseDown={event => {
+                    if (event.target === event.currentTarget) setCommunityModalOpen(false);
+                }}>
+                    <section className='community-modal__dialog' role='dialog' aria-modal='true' aria-labelledby='community-modal-title'>
+                        <button type='button' className='community-modal__close' aria-label='Close' onClick={() => setCommunityModalOpen(false)}>×</button>
+                        <h2 id='community-modal-title'>FOLLOW US</h2>
+                        <p>Stay connected with our community</p>
+                        <div className='community-modal__links'>
+                            {([
+                                ['whatsapp', 'WhatsApp', '◉'],
+                                ['telegram', 'Telegram', '➤'],
+                            ] as const).map(([key, label, icon]) => (
+                                <a
+                                    key={key}
+                                    className={`community-modal__link community-modal__link--${key}`}
+                                    href={COMMUNITY_LINKS[key] || undefined}
+                                    target='_blank'
+                                    rel='noopener noreferrer'
+                                    aria-disabled={!COMMUNITY_LINKS[key]}
+                                    onClick={event => { if (!COMMUNITY_LINKS[key]) event.preventDefault(); }}
+                                >
+                                    <span aria-hidden='true'>{icon}</span>
+                                    <strong>{label}</strong>
+                                </a>
+                            ))}
+                        </div>
+                    </section>
+                </div>
+            )}
         </header>
     );
 });

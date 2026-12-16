@@ -155,12 +155,18 @@
     flex: 1;
 }
 
+@media (min-width: 769px) {
+    .app-contents--with-platform-header .app-contents__main {
+        margin-bottom: var(--platform-statusbar-height, 4.4rem);
+    }
+}
+
 .app-contents__main > .dc-themed-scrollbars { min-width: 0; flex: 1; height: 100%; }
 
 /* Larger, BMB-style activity panel with room for contract details and clear labels. */
 .bot-activity-panel {
-    width: clamp(38rem, 23vw, 44rem);
-    min-width: clamp(38rem, 23vw, 44rem);
+    width: clamp(38rem, 26vw, 50rem);
+    min-width: clamp(38rem, 26vw, 50rem);
     font-family: 'IBM Plex Sans', sans-serif;
     font-size: 1.4rem;
 

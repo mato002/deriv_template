@@ -1,0 +1,28 @@
+.app-status-bar {
+    position: fixed;
+    z-index: 18;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    min-height: 4.4rem;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 1.5rem;
+    padding: 0 1.8rem;
+    border-top: 1px solid var(--color-surface-border, #e5e8eb);
+    background: var(--color-surface-primary, #fff);
+    color: var(--color-text-primary, #19212a);
+    font-family: Arial, Helvetica, sans-serif;
+
+    &__connection { width: .9rem; height: .9rem; border-radius: 50%; background: #48b8b1; }
+    &__time { color: #31445b; font-size: 1.2rem; white-space: nowrap; }
+    &__button { position: relative; display: grid; width: 3rem; height: 3.2rem; place-items: center; padding: 0; border: 0; background: transparent; color: var(--color-text-primary, #273340); cursor: pointer; }
+    &__button:hover { color: #0878da; }
+    &__button:focus-visible { outline: 2px solid #2583f4; outline-offset: 2px; }
+    &__button svg { width: 2rem; height: 2rem; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+    &__tooltip { position: absolute; right: -.8rem; bottom: calc(100% + .6rem); display: none; padding: .7rem 1rem; border-radius: .4rem; background: #333; color: #fff; font-size: 1.1rem; white-space: nowrap; }
+    &__button:hover &__tooltip, &__button:focus-visible &__tooltip { display: block; }
+}
+
+@media (max-width: 768px) { .app-status-bar { display: none; } }

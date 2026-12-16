@@ -1,5 +1,6 @@
 .app-contents--with-platform-header {
     --platform-nav-header-height: 10.8rem;
+    --platform-statusbar-height: 4.4rem;
 }
 
 .platform-nav-header {
@@ -48,6 +49,21 @@
             white-space: nowrap;
             overflow: visible;
         }
+    }
+
+    &__community-trigger {
+        display: grid;
+        place-items: center;
+        width: 3.6rem;
+        height: 3.6rem;
+        flex: 0 0 3.6rem;
+        border: 0;
+        border-radius: 50%;
+        background: #2563eb;
+        color: #fff;
+        cursor: pointer;
+
+        &:hover { background: #1d4ed8; }
     }
 
     &__nav {
@@ -227,6 +243,76 @@
     }
 }
 
+.community-modal {
+    position: fixed;
+    z-index: 1000;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 2rem;
+    background: rgba(17, 24, 39, 0.78);
+    backdrop-filter: blur(5px);
+
+    &__dialog {
+        position: relative;
+        width: min(62rem, 100%);
+        padding: 4.4rem 2.8rem 2.6rem;
+        border: 1px solid #dce3ef;
+        border-radius: 2.4rem;
+        background: #fff;
+        color: #1f2937;
+        text-align: center;
+        box-shadow: 0 2rem 6rem rgba(0, 0, 0, 0.25);
+    }
+
+    h2 { margin: 0; color: #315d9f; font-size: 2.8rem; letter-spacing: 0.16em; }
+    p { margin: 0.8rem 0 2.6rem; color: #64748b; font-size: 1.5rem; }
+
+    &__close {
+        position: absolute;
+        top: 1.6rem;
+        right: 1.6rem;
+        width: 3.8rem;
+        height: 3.8rem;
+        border: 0;
+        border-radius: 50%;
+        background: #eef2f8;
+        color: #52627a;
+        cursor: pointer;
+        font-size: 2.8rem;
+        line-height: 1;
+    }
+
+    &__links { display: flex; flex-wrap: wrap; gap: 1.2rem; }
+
+    &__link {
+        display: flex;
+        min-width: 16rem;
+        min-height: 12.5rem;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+        border: 1px solid #d8e1ef;
+        border-radius: 1.6rem;
+        background: #f4f7fb;
+        color: #202a3a;
+        text-decoration: none;
+        cursor: pointer;
+
+        > span { display: grid; place-items: center; width: 4.8rem; height: 4.8rem; border-radius: 50%; background: #20c969; color: white; font-size: 2.5rem; }
+        strong { font-size: 1.3rem; text-transform: uppercase; }
+        &:hover { border-color: #8aa8d4; background: #edf3fc; }
+        &[aria-disabled='true'] { cursor: default; }
+        &--telegram > span { background: #2aabee; }
+    }
+}
+
+@media (max-width: 480px) {
+    .community-modal__dialog { padding: 4.4rem 1.6rem 1.8rem; }
+    .community-modal__link { min-width: 0; flex: 1 1 12rem; }
+}
+
 // Keep the open positions flyout below both platform header rows so it never
 // covers the brand/account row or the horizontal navigation.
 .dc-flyout--positions {
@@ -238,6 +324,7 @@
 @media (max-width: 768px) {
     .app-contents--with-platform-header {
         --platform-nav-header-height: 9rem;
+        --platform-statusbar-height: 0rem;
     }
 
     .platform-nav-header {

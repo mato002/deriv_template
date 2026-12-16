@@ -51,29 +51,29 @@ const ControlBar = observer(() => {
                     {localize('Log in to run the bot')}
                 </Text>
             )}
-            <div className='bot-control-bar__speed'>
-                {speeds.map(speed => (
-                    <button
-                        key={speed.id}
-                        type='button'
-                        className={classNames('bot-control-bar__speed-btn', {
-                            'bot-control-bar__speed-btn--active': bot.speed === speed.id,
-                        })}
-                        onClick={() => bot.setSpeed(speed.id)}
+            <div className='bot-control-bar__center'>
+                <button
+                    type='button'
+                    className={`bot-control-bar__run${bot.is_running ? ' is-running' : ''}`}
+                    onClick={handleRun}
+                    aria-label={bot.is_running ? localize('Stop bot') : localize('Run bot')}
+                >
+                    <span aria-hidden='true'>{bot.is_running ? '■' : '▶'}</span>
+                    {bot.is_running ? localize('Stop') : localize('Run')}
+                </button>
+                <label className='bot-control-bar__execution'>
+                    <span>{localize('Execution')}</span>
+                    <select
+                        aria-label={localize('Execution speed')}
+                        value={bot.speed}
+                        onChange={event => bot.setSpeed(event.target.value as TRunSpeed)}
                     >
-                        {speed.label}
-                    </button>
-                ))}
+                        {speeds.map(speed => (
+                            <option key={speed.id} value={speed.id}>{speed.label.toUpperCase()}</option>
+                        ))}
+                    </select>
+                </label>
             </div>
-            <button
-                type='button'
-                className={`bot-control-bar__run${bot.is_running ? ' is-running' : ''}`}
-                onClick={handleRun}
-                aria-label={bot.is_running ? localize('Stop bot') : localize('Run bot')}
-            >
-                <span aria-hidden='true'>{bot.is_running ? '■' : '▶'}</span>
-                {bot.is_running ? localize('Stop') : localize('Run')}
-            </button>
             <div className='bot-control-bar__status'>
                 <span
                     className={classNames('bot-control-bar__dot', {
