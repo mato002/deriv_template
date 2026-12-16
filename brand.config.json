@@ -5,7 +5,7 @@
     "brand_domain": "zhengkyc.com",
     "deployment_admin_login_id": "DOT91196631",
     "brand_hostname": {
-        "staging": "deriv.updrivehub.com",
+        "staging": "www.matechtraders.site",
         "production": "www.matechtraders.site"
     },
     "platform": {
@@ -41,15 +41,15 @@
         "staging": "https://staging-home.deriv.com/dashboard/signup"
     },
     "deposit_url": {
-        "staging": "https://deriv.updrivehub.com/transfer",
+        "staging": "https://www.matechtraders.site/transfer",
         "production": "https://www.matechtraders.site/transfer"
     },
     "auth": {
         "staging": "https://auth.deriv.com",
         "production": "https://auth.deriv.com",
         "oauth_scopes": ["trade", "account_manage"],
-        "oauth_redirect_uri_staging": "https://deriv.updrivehub.com/",
-        "oauth_redirect_uri_production": "https://www.matechtraders.site/",
+        "oauth_redirect_uri_staging": "https://matechtraders.site/",
+        "oauth_redirect_uri_production": "https://matechtraders.site/",
         "oauth_app_id": "337lYj6ng9qb4b4aeWcuq"
     },
     "derivws": {
