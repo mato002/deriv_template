@@ -4,7 +4,7 @@
     min-height: 100vh;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    overflow: visible;
     background:
         radial-gradient(ellipse at 5% 18%, rgba(0, 157, 255, 0.2), transparent 34%),
         radial-gradient(ellipse at 94% 25%, rgba(153, 48, 255, 0.17), transparent 32%),

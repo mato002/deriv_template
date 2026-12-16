@@ -11,6 +11,7 @@ import { useDevice } from '@deriv-com/ui';
 import CookieBanner from '../../Components/Elements/CookieBanner/cookie-banner.jsx';
 import PlatformNavHeader from '../../Components/Layout/platform-nav-header';
 import AppStatusBar from '../../Components/Layout/app-status-bar';
+import MobileQuickRunBar from '../../Components/Layout/mobile-quick-runbar';
 import BotActivityPanel from '../../Components/Layout/bot-activity-panel';
 import RiskDisclaimer from '../../Components/Layout/risk-disclaimer';
 import AccountLoginGate from '../../Components/Layout/account-login-gate';
@@ -140,11 +141,7 @@ const AppContents = observer(({ children }) => {
         >
             {show_platform_header && <PlatformNavHeader />}
             {isMobile && page_content}
-            {isMobile &&
-                !is_dashboard &&
-                !is_bot_builder &&
-                !is_charts &&
-                !is_dtrader && <BotActivityPanel />}
+            {isMobile && !is_bot_builder && location.pathname !== routes.free_bots && <MobileQuickRunBar />}
             {!isMobile && (
                 <div className='app-contents__main'>
                     <ThemedScrollbars
