@@ -19,6 +19,19 @@ if (
 }
 
 const initApp = async () => {
+    try {
+        const settings_response = await fetch(`${window.location.origin}/api/deployment-settings.php`, {
+            cache: 'no-store',
+        });
+        if (settings_response.ok) {
+            const runtime_settings = await settings_response.json();
+            (window as Window & { __MATECH_DEPLOYMENT_SETTINGS__?: Record<string, string> })
+                .__MATECH_DEPLOYMENT_SETTINGS__ = runtime_settings;
+        }
+    } catch {
+        // Local development and older deployments continue using their build-time brand settings.
+    }
+
     // For simplified authentication, we don't need to pass accounts to initStore
     // The authentication will be handled by temp-auth.js and client-store.js
     // initStore is now async to perform whoami check before WebSocket connection

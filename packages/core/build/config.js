@@ -117,6 +117,29 @@ const gitRevisionPlugin = new GitRevisionPlugin();
 const copyConfig = base => {
     const patterns = [
         {
+            from: path.resolve(__dirname, '../src/root_files/api/deployment-settings.php'),
+            to: 'api/deployment-settings.php',
+            toType: 'file',
+        },
+        {
+            from: path.resolve(__dirname, '../src/root_files/api/data/.htaccess'),
+            to: 'api/data/.htaccess',
+            toType: 'file',
+        },
+        {
+            from: path.resolve(__dirname, '../../../brand.config.json'),
+            to: 'api/deployment-defaults.json',
+            toType: 'file',
+            transform() {
+                return JSON.stringify({
+                    app_id: brandConfig.auth.oauth_app_id,
+                    production_hostname: brandConfig.brand_hostname.production,
+                    oauth_redirect_uri: brandConfig.auth.oauth_redirect_uri_production,
+                    admin_login_id: brandConfig.deployment_admin_login_id || '',
+                }, null, 2);
+            },
+        },
+        {
             from: path.resolve(__dirname, '../../../node_modules/@deriv-com/smartcharts-champion/dist'),
             to: 'js/smartcharts/',
             globOptions: {

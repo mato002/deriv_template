@@ -1,307 +1,149 @@
 import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 
-import { observer } from '@deriv/stores';
+import { getStoredToken } from 'Services/oauth';
 
 import './api-settings.scss';
 
-interface ApiCredentials {
-    appId: string;
-    apiKey: string;
-    apiScope: string;
-    serverUrl: string;
-}
+type DeploymentSettings = {
+    app_id: string;
+    production_hostname: string;
+    oauth_redirect_uri: string;
+    admin_login_id: string;
+};
 
-const ApiSettings = observer(() => {
-    const [credentials, setCredentials] = useState<ApiCredentials>({
-        appId: '1089',
-        apiKey: '',
-        apiScope: 'read trade',
-        serverUrl: 'wss://ws.binaryws.com/websockets/v3',
+const SETTINGS_URL = `${window.location.origin}/api/deployment-settings.php`;
+
+const ApiSettings = () => {
+    const [settings, setSettings] = useState<DeploymentSettings>({
+        app_id: '',
+        production_hostname: '',
+        oauth_redirect_uri: '',
+        admin_login_id: '',
     });
-    const connectionStatus = 'idle';
+    const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
+    const [message, setMessage] = useState('');
+    const [isOwner, setIsOwner] = useState(false);
 
     useEffect(() => {
-        // Load credentials from localStorage
-        const savedCredentials = localStorage.getItem('admin_api_credentials');
-        if (savedCredentials) {
-            const savedConfiguration = JSON.parse(savedCredentials);
-            delete savedConfiguration.apiKey;
-            setCredentials(current => ({ ...current, ...savedConfiguration, apiKey: '' }));
-            localStorage.setItem('admin_api_credentials', JSON.stringify(savedConfiguration));
-        }
+        fetch(SETTINGS_URL, { cache: 'no-store' })
+            .then(async response => {
+                if (!response.ok) throw new Error('Could not load settings from the server.');
+                const data = await response.json();
+                setSettings({
+                    app_id: data.app_id || '',
+                    production_hostname: data.production_hostname || '',
+                    oauth_redirect_uri: data.oauth_redirect_uri || '',
+                    admin_login_id: data.admin_login_id || '',
+                });
+                setIsOwner(localStorage.getItem('active_loginid') === data.admin_login_id);
+            })
+            .catch(error => setMessage(error.message))
+            .finally(() => setLoading(false));
     }, []);
 
-    const handleSave = () => {
-        const safeConfiguration = {
-            appId: credentials.appId,
-            apiScope: credentials.apiScope,
-            serverUrl: credentials.serverUrl,
-        };
-        localStorage.setItem('admin_api_credentials', JSON.stringify(safeConfiguration));
+    const updateHostname = (hostname: string) => {
+        const normalized = hostname.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, '');
+        setSettings(current => ({
+            ...current,
+            production_hostname: normalized,
+            oauth_redirect_uri: normalized ? `https://${normalized}/` : '',
+        }));
     };
 
-    const handleChange = (field: keyof ApiCredentials, value: string) => {
-        setCredentials({ ...credentials, [field]: value });
-    };
-
-    const getStatusColor = () => {
-        switch (connectionStatus) {
-            case 'connecting':
-                return '#ff9800';
-            case 'connected':
-                return '#00a792';
-            case 'error':
-                return '#ff444f';
-            default:
-                return '#999999';
+    const saveSettings = async (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        setMessage('');
+        const token = getStoredToken();
+        if (!token) {
+            setMessage('Sign in to the owner Deriv account before saving.');
+            return;
+        }
+        setSaving(true);
+        try {
+            const response = await fetch(SETTINGS_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                body: JSON.stringify(settings),
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Settings could not be saved.');
+            setMessage('Saved on this server. Reloading the app to apply the new OAuth settings…');
+            window.setTimeout(() => window.location.reload(), 900);
+        } catch (error) {
+            setMessage(error instanceof Error ? error.message : 'Settings could not be saved.');
+        } finally {
+            setSaving(false);
         }
     };
 
+    if (!isOwner) {
+        return (
+            <section className='api-settings'>
+                <h2 className='api-settings__title'>Deployment settings</h2>
+                <div className='admin-card'>
+                    Sign in with the configured owner Deriv account to manage deployment settings.
+                </div>
+            </section>
+        );
+    }
+
     return (
-        <div className='api-settings'>
-            <h2 className='api-settings__title'>API Credentials</h2>
-
-            <div className='admin-grid admin-grid--2'>
-                <div className='admin-card'>
-                    <h3 className='admin-card__title'>Deriv API Configuration</h3>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                        <div>
-                            <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem' }}>
-                                App ID
-                            </label>
-                            <input
-                                type='text'
-                                value={credentials.appId}
-                                onChange={e => handleChange('appId', e.target.value)}
-                                style={{
-                                    width: '100%',
-                                    padding: '0.5rem',
-                                    border: '1px solid var(--border-normal, #e6e6e6)',
-                                    borderRadius: '4px',
-                                    fontSize: '0.875rem',
-                                }}
-                                placeholder='Enter your Deriv App ID'
-                            />
-                            <p
-                                style={{
-                                    fontSize: '0.75rem',
-                                    color: 'var(--text-disabled, #999999)',
-                                    marginTop: '0.25rem',
-                                }}
-                            >
-                                Get your App ID from{' '}
-                                <a
-                                    href='https://developers.deriv.com/'
-                                    target='_blank'
-                                    rel='noopener noreferrer'
-                                    style={{ color: 'var(--brand-primary, #ff444f)' }}
-                                >
-                                    developers.deriv.com
-                                </a>
-                            </p>
-                        </div>
-
-                        <div>
-                            <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem' }}>
-                                API Key (Optional)
-                            </label>
-                            <input
-                                type='password'
-                                value={credentials.apiKey}
-                                onChange={e => handleChange('apiKey', e.target.value)}
-                                style={{
-                                    width: '100%',
-                                    padding: '0.5rem',
-                                    border: '1px solid var(--border-normal, #e6e6e6)',
-                                    borderRadius: '4px',
-                                    fontSize: '0.875rem',
-                                }}
-                                placeholder='Enter your API key (if required)'
-                            />
-                            <p
-                                style={{
-                                    fontSize: '0.75rem',
-                                    color: 'var(--text-disabled, #999999)',
-                                    marginTop: '0.25rem',
-                                }}
-                            >
-                                This field is not connected to authentication and is not saved.
-                            </p>
-                        </div>
-
-                        <div>
-                            <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem' }}>
-                                API Scope
-                            </label>
-                            <select
-                                value={credentials.apiScope}
-                                onChange={e => handleChange('apiScope', e.target.value)}
-                                style={{
-                                    width: '100%',
-                                    padding: '0.5rem',
-                                    border: '1px solid var(--border-normal, #e6e6e6)',
-                                    borderRadius: '4px',
-                                    fontSize: '0.875rem',
-                                }}
-                            >
-                                <option value='read'>Read Only</option>
-                                <option value='read trade'>Read & Trade</option>
-                                <option value='read trade payments'>Read, Trade & Payments</option>
-                                <option value='admin'>Admin</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem' }}>
-                                Server URL
-                            </label>
-                            <input
-                                type='text'
-                                value={credentials.serverUrl}
-                                onChange={e => handleChange('serverUrl', e.target.value)}
-                                style={{
-                                    width: '100%',
-                                    padding: '0.5rem',
-                                    border: '1px solid var(--border-normal, #e6e6e6)',
-                                    borderRadius: '4px',
-                                    fontSize: '0.875rem',
-                                }}
-                                placeholder='WebSocket server URL'
-                            />
-                        </div>
-
-                        <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem' }}>
-                            <button
-                                onClick={handleSave}
-                                style={{
-                                    flex: 1,
-                                    padding: '0.75rem',
-                                    background: 'var(--brand-primary, #ff444f)',
-                                    color: '#ffffff',
-                                    border: 'none',
-                                    borderRadius: '4px',
-                                    cursor: 'pointer',
-                                    fontSize: '0.875rem',
-                                }}
-                            >
-                                Save Configuration
-                            </button>
-                            <button
-                                type='button'
-                                disabled
-                                style={{
-                                    flex: 1,
-                                    padding: '0.75rem',
-                                    background: 'var(--general-section-2, #ffffff)',
-                                    color: 'var(--text-general, #333333)',
-                                    border: '1px solid var(--border-normal, #e6e6e6)',
-                                    borderRadius: '4px',
-                                    cursor: 'not-allowed',
-                                    fontSize: '0.875rem',
-                                }}
-                            >
-                                Connection test unavailable
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <div className='admin-card'>
-                    <h3 className='admin-card__title'>Connection Status</h3>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                        <div
-                            style={{
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                alignItems: 'center',
-                                padding: '1rem',
-                                background: 'var(--general-section-1, #f2f3f5)',
-                                borderRadius: '4px',
-                            }}
-                        >
-                            <span style={{ fontSize: '0.875rem' }}>WebSocket Connection</span>
-                            <span
-                                className='admin-status'
-                                style={{
-                                    background: `${getStatusColor()}20`,
-                                    color: getStatusColor(),
-                                }}
-                            >
-                                <span className='admin-status__dot' style={{ background: getStatusColor() }} />
-                                {connectionStatus === 'idle'
-                                    ? 'Not Tested'
-                                    : connectionStatus.charAt(0).toUpperCase() + connectionStatus.slice(1)}
-                            </span>
-                        </div>
-
-                        <div
-                            style={{
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                alignItems: 'center',
-                                padding: '1rem',
-                                background: 'var(--general-section-1, #f2f3f5)',
-                                borderRadius: '4px',
-                            }}
-                        >
-                            <span style={{ fontSize: '0.875rem' }}>API Authentication</span>
-                            <span className='admin-status admin-status--inactive'>
-                                <span className='admin-status__dot' />
-                                Pending
-                            </span>
-                        </div>
-
-                        <div
-                            style={{
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                alignItems: 'center',
-                                padding: '1rem',
-                                background: 'var(--general-section-1, #f2f3f5)',
-                                borderRadius: '4px',
-                            }}
-                        >
-                            <span style={{ fontSize: '0.875rem' }}>Tick Stream</span>
-                            <span className='admin-status admin-status--inactive'>
-                                <span className='admin-status__dot' />
-                                Disconnected
-                            </span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div className='admin-card'>
-                <h3 className='admin-card__title'>API Documentation</h3>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                    <div style={{ fontSize: '0.875rem' }}>
-                        <strong>Deriv API:</strong> The Admin Panel uses the Deriv WebSocket API for real-time market
-                        data and trade execution. Configure your App ID and API scope above to enable automated trading.
-                    </div>
-                    <div style={{ fontSize: '0.875rem' }}>
-                        <strong>Supported Operations:</strong>
-                    </div>
-                    <ul style={{ fontSize: '0.875rem', paddingLeft: '1.5rem', margin: 0 }}>
-                        <li>Tick streaming for digit analysis</li>
-                        <li>Proposal generation for trade contracts</li>
-                        <li>Buy execution for automated trading</li>
-                        <li>Transaction history retrieval</li>
-                        <li>Account balance monitoring</li>
-                    </ul>
-                    <div style={{ fontSize: '0.875rem' }}>
-                        <a
-                            href='https://developers.deriv.com/'
-                            target='_blank'
-                            rel='noopener noreferrer'
-                            style={{ color: 'var(--brand-primary, #ff444f)' }}
-                        >
-                            View Full Documentation →
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <section className='api-settings'>
+            <h2 className='api-settings__title'>Deployment settings</h2>
+            <p className='api-settings__intro'>Update this deployment’s Deriv OAuth app and production domain.</p>
+            <form className='admin-card api-settings__form' onSubmit={saveSettings}>
+                <label className='api-settings__field'>
+                    <span>Deriv OAuth app ID</span>
+                    <input
+                        required
+                        value={settings.app_id}
+                        onChange={event => setSettings(current => ({ ...current, app_id: event.target.value }))}
+                        placeholder='Your Deriv app ID'
+                    />
+                </label>
+                <label className='api-settings__field'>
+                    <span>Owner Deriv login ID</span>
+                    <input
+                        required
+                        value={settings.admin_login_id}
+                        onChange={event =>
+                            setSettings(current => ({
+                                ...current,
+                                admin_login_id: event.target.value.trim().toUpperCase(),
+                            }))
+                        }
+                        placeholder='DOT…'
+                    />
+                    <small>
+                        The selected account will be the only one allowed to update this page. Sign in as that account
+                        before changing this value.
+                    </small>
+                </label>
+                <label className='api-settings__field'>
+                    <span>Production domain</span>
+                    <input
+                        required
+                        value={settings.production_hostname}
+                        onChange={event => updateHostname(event.target.value)}
+                        placeholder='www.example.com'
+                        autoComplete='url'
+                    />
+                    <small>Enter the host name only, such as www.matechtraders.site.</small>
+                </label>
+                <label className='api-settings__field'>
+                    <span>OAuth redirect URI</span>
+                    <input readOnly value={settings.oauth_redirect_uri} />
+                    <small>This exact URL must also be registered in the Deriv app settings.</small>
+                </label>
+                {message && <p className='api-settings__message' role='status'>{message}</p>}
+                <button className='api-settings__save' type='submit' disabled={loading || saving}>
+                    {loading ? 'Loading settings…' : saving ? 'Saving…' : 'Save server settings'}
+                </button>
+            </form>
+        </section>
     );
-});
+};
 
 export default ApiSettings;

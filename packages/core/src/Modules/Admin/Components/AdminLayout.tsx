@@ -21,7 +21,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = observer(({ children }) => {
         { path: '/admin/strategies', label: 'Strategy Builder', icon: '🎯' },
         { path: '/admin/auto-trader', label: 'Auto-Trader Monitor', icon: '🤖' },
         { path: '/admin/logs', label: 'Execution Logs', icon: '📝' },
-        { path: '/admin/settings', label: 'API Credentials', icon: '⚙️' },
+        { path: '/admin/settings', label: 'Deployment Settings', icon: '⚙️' },
     ];
 
     const handleNavClick = (path: string) => {

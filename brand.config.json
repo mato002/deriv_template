@@ -3,6 +3,7 @@
     "brand_logo": "brand/brand-logo.svg",
     "brand_logo_dark": "brand/brand-logo-dark.svg",
     "brand_domain": "zhengkyc.com",
+    "deployment_admin_login_id": "DOT91196631",
     "brand_hostname": {
         "staging": "deriv.updrivehub.com",
         "production": "www.matechtraders.site"

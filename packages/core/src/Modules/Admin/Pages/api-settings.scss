@@ -1,6 +1,65 @@
 @import '../sass/admin.scss';
 
 .api-settings {
+    max-width: 760px;
+
+    &__intro {
+        margin: -0.75rem 0 1.25rem;
+        color: var(--text-less-prominent, #6b717b);
+    }
+
+    &__form {
+        display: grid;
+        gap: 1.25rem;
+    }
+
+    &__field {
+        display: grid;
+        gap: 0.5rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+
+        input {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border-normal, #d6dadd);
+            border-radius: 6px;
+            background: var(--general-main-1, #fff);
+            color: var(--text-general, #333);
+            font: inherit;
+            font-weight: 400;
+        }
+
+        small {
+            color: var(--text-less-prominent, #6b717b);
+            font-weight: 400;
+        }
+    }
+
+    &__message {
+        margin: 0;
+        color: var(--brand-primary, #ff444f);
+        font-size: 0.875rem;
+    }
+
+    &__save {
+        justify-self: start;
+        padding: 0.75rem 1rem;
+        border: 0;
+        border-radius: 6px;
+        background: var(--brand-primary, #ff444f);
+        color: #fff;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+
+        &:disabled {
+            cursor: wait;
+            opacity: 0.6;
+        }
+    }
+
     &__title {
         font-size: 1.5rem;
         font-weight: 600;

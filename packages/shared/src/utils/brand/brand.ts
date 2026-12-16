@@ -2,6 +2,18 @@
 import config_data from '../../../../../brand.config.json';
 import { appendLangParam } from '../url/helpers';
 
+type RuntimeDeploymentSettings = {
+    app_id?: string;
+    production_hostname?: string;
+    oauth_redirect_uri?: string;
+};
+
+const getRuntimeSettings = (): RuntimeDeploymentSettings =>
+    typeof window === 'undefined'
+        ? {}
+        : (window as Window & { __MATECH_DEPLOYMENT_SETTINGS__?: RuntimeDeploymentSettings })
+              .__MATECH_DEPLOYMENT_SETTINGS__ ?? {};
+
 export const getBrandDomain = (): string => {
     return (config_data as Record<string, unknown> & typeof config_data).brand_domain as string;
 };
@@ -21,17 +33,23 @@ export const getBrandLogo = () => {
 export const isProduction = (): boolean => {
     if (typeof window === 'undefined') return false;
     const hostname = window.location.hostname.replace(/^www\./, '');
-    const production_hostname = String(config_data.brand_hostname.production).replace(/^www\./, '');
+    const production_hostname = String(
+        getRuntimeSettings().production_hostname || config_data.brand_hostname.production
+    ).replace(/^www\./, '');
     return hostname === production_hostname;
 };
 
 export const getBrandHostname = () => {
-    const hostname = isProduction() ? config_data.brand_hostname.production : config_data.brand_hostname.staging;
+    const hostname = isProduction()
+        ? getRuntimeSettings().production_hostname || config_data.brand_hostname.production
+        : config_data.brand_hostname.staging;
     return substituteDerivDomain(hostname);
 };
 
 export const getBrandUrl = () => {
-    const hostname = isProduction() ? config_data.brand_hostname.production : config_data.brand_hostname.staging;
+    const hostname = isProduction()
+        ? getRuntimeSettings().production_hostname || config_data.brand_hostname.production
+        : config_data.brand_hostname.staging;
     return `https://${substituteDerivDomain(hostname)}`;
 };
 
@@ -216,8 +234,8 @@ export const getOAuthAppId = (): string => {
 
 export const getOAuthClientId = (): string => {
     const from_env = process.env.OAUTH_CLIENT_ID;
-    const from_config = getOAuthAppId();
-    const client_id = from_env || from_config;
+    const runtime_app_id = getRuntimeSettings().app_id;
+    const client_id = runtime_app_id || from_env || getOAuthAppId();
     if (!client_id)
         throw new Error(
             'OAUTH_CLIENT_ID is not set. Add auth.oauth_app_id in brand.config.json, or OAUTH_CLIENT_ID in your .env / GitHub secrets.'
@@ -236,6 +254,8 @@ export const getOAuthScopes = (): string => {
  * (that would be http:// when AutoSSL is off and login would be rejected).
  */
 export const getOAuthRedirectUri = (): string => {
+    const runtime_redirect_uri = getRuntimeSettings().oauth_redirect_uri;
+    if (isProduction() && runtime_redirect_uri) return runtime_redirect_uri;
     const auth = config_data.auth as Record<string, unknown>;
     return isProduction()
         ? ((auth.oauth_redirect_uri_production as string) ?? '')
@@ -316,6 +336,8 @@ export const getHelpCentreUrl = (): string => {
 };
 
 export const getDepositUrl = (): string => {
+    const runtime_hostname = getRuntimeSettings().production_hostname;
+    if (isProduction() && runtime_hostname) return `https://${runtime_hostname}/transfer`;
     const deposit = (config_data as Record<string, unknown>).deposit_url as
         | { staging: string; production: string }
         | undefined;
