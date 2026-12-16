@@ -1029,6 +1029,44 @@ html.dark .bot-workspace .blocklyToolboxDiv {
         gap: 0.8rem;
     }
 
+    &__live-status {
+        display: flex;
+        flex: 0 0 auto;
+        align-items: flex-start;
+        gap: 0.9rem;
+        padding: 1rem;
+        border: 1px solid rgba(0, 168, 132, 0.35);
+        border-radius: 0.6rem;
+        background: rgba(0, 168, 132, 0.08);
+
+        > div { display: flex; min-width: 0; flex-direction: column; gap: 0.35rem; }
+        strong { color: var(--color-status-success, #008f73); font-size: 1.15rem; }
+        span:not(.run-panel__live-status-dot) { color: var(--color-text-secondary); font-size: 1.05rem; line-height: 1.35; overflow-wrap: anywhere; }
+    }
+
+    &__live-status-dot {
+        width: 0.9rem;
+        height: 0.9rem;
+        flex: 0 0 0.9rem;
+        margin-top: 0.25rem;
+        border-radius: 50%;
+        background: var(--color-status-success, #00a884);
+        box-shadow: 0 0 0 0.35rem rgba(0, 168, 132, 0.12);
+        animation: run-panel-live-pulse 1.8s ease-out infinite;
+    }
+
+    &__live-status--error {
+        border-color: rgba(236, 63, 63, 0.35);
+        background: rgba(236, 63, 63, 0.08);
+
+        strong { color: var(--color-status-danger, #c8323c); }
+        .run-panel__live-status-dot {
+            background: var(--color-status-danger, #ec3f3f);
+            box-shadow: 0 0 0 0.35rem rgba(236, 63, 63, 0.12);
+            animation: none;
+        }
+    }
+
     &__contract-list {
         display: flex;
         flex: 1;
@@ -1579,6 +1617,10 @@ html.dark .bot-workspace .blocklyToolboxDiv {
         opacity: 1;
         transform: translateX(0);
     }
+}
+
+@keyframes run-panel-live-pulse {
+    50% { box-shadow: 0 0 0 0.55rem rgba(0, 168, 132, 0.04); }
 }
 
 @media (prefers-reduced-motion: reduce) {

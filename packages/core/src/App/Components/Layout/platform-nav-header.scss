@@ -1,9 +1,9 @@
 .app-contents--with-platform-header {
-    --platform-nav-header-height: 10rem;
+    --platform-nav-header-height: 10.8rem;
 }
 
 .platform-nav-header {
-    --platform-nav-header-height: 10rem;
+    --platform-nav-header-height: 10.8rem;
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -21,7 +21,7 @@
         display: flex;
         align-items: center;
         gap: 1.6rem;
-        min-height: 5.6rem;
+        min-height: 5rem;
         padding: 0 2.4rem 0 calc(7.2rem + 1.6rem);
         background: var(--color-surface-primary, #fff);
     }
@@ -36,8 +36,8 @@
         z-index: 1;
 
         img {
-            width: 2.8rem;
-            height: 2.8rem;
+            width: 4.4rem;
+            height: 4.4rem;
             object-fit: contain;
             display: block;
             flex-shrink: 0;
@@ -54,13 +54,13 @@
         display: flex;
         align-items: center;
         justify-content: flex-start;
-        gap: 0.9rem;
-        flex: 0 0 4.4rem;
+        gap: 0;
+        flex: 0 0 5.8rem;
         min-width: 0;
         overflow-x: auto;
         overflow-y: hidden;
-        padding: 0.6rem 2.4rem 0.8rem calc(7.2rem + 1.6rem);
-        background: #0b203a;
+        padding: 0 2.4rem 0 calc(7.2rem + 1.6rem);
+        background: #0b1f3a;
         scrollbar-width: thin;
         scrollbar-color: #7892ad #142c49;
         overscroll-behavior-x: contain;
@@ -86,9 +86,9 @@
         flex: 0 0 auto;
         align-items: center;
         padding: 0.3rem;
-        border: 1px solid var(--color-surface-border, #24303a);
+        border: 1px solid #d7dce1;
         border-radius: 0.8rem;
-        background: var(--color-surface-section, #0f141c);
+        background: #eceff2;
 
         button {
             min-width: 3.8rem;
@@ -97,14 +97,14 @@
             border: 0;
             border-radius: 0.5rem;
             background: transparent;
-            color: var(--color-text-secondary, #aab5c0);
+            color: #495563;
             font-size: 1.1rem;
             font-weight: 700;
             cursor: pointer;
 
             &.is-active {
-                background: var(--color-interactive-primary, #00e5c0);
-                color: var(--color-text-primary, #0e1720);
+                background: #d94f5d;
+                color: #fff;
             }
 
             &:disabled { opacity: 0.5; cursor: wait; }
@@ -112,27 +112,28 @@
     }
 
     .dc-btn.platform-nav-header__nav-item {
-        background: #142c49;
-        border: 1px solid #294767;
-        height: 3.4rem;
-        min-height: 3.4rem;
-        padding: 0 1.4rem;
-        border-radius: 0.6rem;
+        background: transparent;
+        border: 0;
+        height: 5.8rem;
+        min-height: 5.8rem;
+        padding: 0 1.8rem;
+        border-radius: 0;
         color: #f5f8fc;
-        font-weight: 600;
+        font-size: 1.7rem;
+        font-weight: 700;
         white-space: nowrap;
         flex: 0 0 auto;
 
         .dc-btn__text {
             display: inline-flex;
             align-items: center;
-            gap: 0.8rem;
+            gap: 1rem;
             color: inherit;
         }
 
         &:hover:not([disabled]) {
-            background: #1d4268;
-            border-color: #4c79a4;
+            background: #142c49;
+            border-color: transparent;
         }
     }
 
@@ -140,9 +141,9 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 1.8rem;
-        height: 1.8rem;
-        flex: 0 0 1.8rem;
+        width: 2.4rem;
+        height: 2.4rem;
+        flex: 0 0 2.4rem;
     }
 
     &__lock {
@@ -190,6 +191,11 @@
             min-height: 3.6rem;
             border-radius: 2.4rem;
             padding: 0 1.6rem;
+            display: none;
+        }
+
+        .acc-info__balance {
+            color: #39aeb3 !important;
         }
     }
 
@@ -236,12 +242,20 @@
 
     .platform-nav-header {
         --platform-nav-header-height: 9rem;
+        position: sticky;
+        top: 0;
+        z-index: 20;
 
         &__top-row {
             min-height: 5rem;
             gap: 0.8rem;
             padding-right: 1rem;
             padding-left: 1rem;
+        }
+
+        &__brand img {
+            width: 2.8rem;
+            height: 2.8rem;
         }
 
         &__nav {
@@ -251,13 +265,20 @@
         }
 
         .dc-btn.platform-nav-header__nav-item {
-            height: 3rem;
-            min-height: 3rem;
-            padding: 0 1rem;
+            height: 4rem;
+            min-height: 4rem;
+            padding: 0 1.2rem;
+            font-size: 1.35rem;
         }
 
         &__nav {
-            gap: 0.7rem;
+            gap: 0;
+        }
+
+        &__nav-icon {
+            width: 1.8rem;
+            height: 1.8rem;
+            flex-basis: 1.8rem;
         }
 
         &__account {

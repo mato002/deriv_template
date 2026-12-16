@@ -30,7 +30,7 @@ const AppContents = observer(({ children }) => {
         location.pathname.startsWith('/contract');
     const is_charts = location.pathname === routes.charts;
     const is_mobile_bot_builder = isMobile && is_bot_builder;
-    const show_platform_header = !location.pathname.startsWith('/endpoint') && !isMobile;
+    const show_platform_header = !location.pathname.startsWith('/endpoint');
     const show_shared_bot_activity =
         show_platform_header &&
         !is_dashboard &&
@@ -39,13 +39,14 @@ const AppContents = observer(({ children }) => {
         !is_bot_builder;
     const is_mobile_scrollable_page =
         isMobile &&
-        [routes.dashboard, routes.free_bots, routes.analyser, routes.scanner, routes.matches, routes.bulk_trader, routes.risk_calculator, routes.hedging_tool, routes.reports, routes.menu, routes.trader_positions].some(
+        [routes.dashboard, routes.free_bots, routes.copy_trading, routes.analyser, routes.scanner, routes.matches, routes.bulk_trader, routes.risk_calculator, routes.hedging_tool, routes.reports, routes.menu, routes.trader_positions].some(
             route => location.pathname.startsWith(route)
         );
 
     const { is_logged_in, is_logging_in, should_redirect_user_to_login, setShouldRedirectToLogin } = client;
     const requires_account = [
         routes.free_bots,
+        routes.copy_trading,
         routes.analyser,
         routes.scanner,
         routes.matches,
@@ -131,7 +132,7 @@ const AppContents = observer(({ children }) => {
                 'app-contents--is-scrollable': is_mobile_scrollable_page,
                 'app-contents--is-route-modal': is_route_modal_on,
                 'app-contents--is-hidden': has_access_denied_error,
-                'app-contents--is-dtrader-v2': isMobile,
+                'app-contents--is-dtrader-v2': isMobile && is_dtrader,
                 'app-contents--with-platform-header': show_platform_header,
             })}
             ref={scroll_ref}
@@ -146,7 +147,7 @@ const AppContents = observer(({ children }) => {
             {!isMobile && (
                 <div className='app-contents__main'>
                     <ThemedScrollbars
-                        height={isDesktop ? (show_platform_header ? 'calc(100vh - 10rem)' : '100vh') : undefined}
+                        height={isDesktop ? (show_platform_header ? 'calc(100vh - 10.8rem)' : '100vh') : undefined}
                         has_horizontal
                         refSetter={child_ref}
                     >

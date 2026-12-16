@@ -188,12 +188,28 @@ const ContractCard = ({
 };
 
 const SummaryTab = observer(() => {
-    const { transactions } = useBotStore();
+    const bot = useBotStore();
+    const { transactions } = bot;
     const active = transactions.find(tx => tx.status === 'open');
     const recent = (active ? [active, ...transactions.filter(tx => tx.id !== active.id)] : transactions).slice(0, 8);
 
     return (
         <div className='run-panel__summary'>
+            {(bot.is_running || bot.run_error) && (
+                <div
+                    className={`run-panel__live-status${bot.run_error ? ' run-panel__live-status--error' : ''}`}
+                    role='status'
+                    aria-live='polite'
+                >
+                    <span className='run-panel__live-status-dot' />
+                    <div>
+                        <strong>
+                            {bot.run_error ? localize('Bot stopped with an error') : localize('Bot is running')}
+                        </strong>
+                        <span>{bot.run_error || bot.run_status || localize('Waiting for market activity…')}</span>
+                    </div>
+                </div>
+            )}
             {recent.length ? (
                 <div className='run-panel__contract-list' aria-label={localize('Recent contract results')}>
                     {recent.map(tx => (

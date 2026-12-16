@@ -15,6 +15,8 @@ const Dashboard = React.lazy(() => import(/* webpackChunkName: "dashboard" */ 'M
 
 const FreeBots = React.lazy(() => import(/* webpackChunkName: "free-bots" */ 'Modules/FreeBots'));
 
+const CopyTrading = React.lazy(() => import(/* webpackChunkName: "copy-trading" */ 'Modules/CopyTrading'));
+
 const Analyser = React.lazy(() => import(/* webpackChunkName: "analyser" */ 'Modules/Analyser'));
 
 const SignalScanner = React.lazy(() => import(/* webpackChunkName: "scanner" */ 'Modules/Scanner'));
@@ -112,6 +114,13 @@ const getModules = () => {
             component: FreeBots,
             getTitle: () => localize('Free Bots'),
             getDescription: () => localize('Browse free starter bots and load a strategy into Bot Builder.'),
+            protected: false,
+        },
+        {
+            path: routes.copy_trading,
+            component: CopyTrading,
+            getTitle: () => localize('Copy Trading'),
+            getDescription: () => localize('Choose a strategy template and copy it into your own Bot Builder workspace.'),
             protected: false,
         },
         {

@@ -35,6 +35,20 @@ type TEngineCallbacks = {
 const BARRIER_CONTRACTS = ['DIGITMATCH', 'DIGITDIFF', 'DIGITOVER', 'DIGITUNDER'];
 const DURATION_SECONDS: Record<TDurationUnit, number> = { t: 1, s: 1, m: 60, h: 3600, d: 86400 };
 const MARKET_RISK_TTL_MS = 5000;
+const TRADE_REQUEST_TIMEOUT_MS = 20000;
+
+const withRequestTimeout = <T,>(request: Promise<T>, label: string) => {
+    let timeout_id: number | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+        timeout_id = window.setTimeout(
+            () => reject(new Error(`${label} timed out after 20 seconds. Check your Deriv connection and try again.`)),
+            TRADE_REQUEST_TIMEOUT_MS
+        );
+    });
+    return Promise.race([request, timeout]).finally(() => {
+        if (timeout_id !== undefined) window.clearTimeout(timeout_id);
+    });
+};
 
 type TMarketRiskAlert = {
     symbol?: string;
@@ -426,6 +440,7 @@ export class BotEngine {
         sell_block: TBlockLike | null,
         restart_block: TBlockLike | null
     ) {
+        this.log('info', `Waiting for the next market tick on ${options.symbol}`);
         await this.waitForTick();
         this.log('info', `Market tick received for ${options.symbol}; checking purchase conditions`);
         const runs_before_purchase = this.stats.number_of_runs;
@@ -709,10 +724,13 @@ export class BotEngine {
         const buySocket = typeof this.WS.authorized?.buy === 'function' ? this.WS.authorized : this.WS;
         const sendBuy = buySocket.buy;
         if (typeof sendBuy !== 'function') throw new Error('The trading connection cannot buy contracts.');
-        const buy: TBuyResponse = await sendBuy.call(buySocket, {
-            proposal_id: proposal.proposal.id,
-            price: proposal.proposal.ask_price,
-        });
+        const buy: TBuyResponse = await withRequestTimeout(
+            sendBuy.call(buySocket, {
+                proposal_id: proposal.proposal.id,
+                price: proposal.proposal.ask_price,
+            }),
+            'Deriv purchase request'
+        );
 
         if (buy.error || !buy.buy) {
             throw new Error(buy.error?.message || 'Buy failed');
@@ -896,7 +914,8 @@ export class BotEngine {
         if (!send) {
             throw new Error('WebSocket is not ready');
         }
-        return send.call(requestSocket, payload);
+        this.log('info', `Requesting ${this.mode === 'paper' ? 'paper' : 'live'} quote for ${contract_type}`);
+        return withRequestTimeout(send.call(requestSocket, payload), 'Deriv quote request');
     }
 
     private async validateMarketSelection(symbol: string) {

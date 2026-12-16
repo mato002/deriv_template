@@ -1,7 +1,7 @@
 import React from 'react';
 import { useHistory, useLocation } from 'react-router-dom';
 
-import { Button, Text } from '@deriv/components';
+import { Button } from '@deriv/components';
 import {
     StandaloneChartAreaRegularIcon,
     StandaloneFileChartColumnRegularIcon,
@@ -47,13 +47,10 @@ const PlatformNavHeader = observer(() => {
             <div className='platform-nav-header__top-row'>
                 <div className='platform-nav-header__brand' onClick={() => history.push(routes.dashboard)}>
                     <img src={`/${getPlatformLogo()}`} alt={getBrandName()} width={28} height={28} />
-                    <Text size='xs' weight='bold'>
-                        {getBrandName()}
-                    </Text>
                 </div>
                 <div className='platform-nav-header__currency' aria-label='Balance display currency' title='Display conversion only. Trades remain in your account currency.'>
                     <button type='button' className={currency === 'KES' ? 'is-active' : ''} onClick={() => setCurrency('KES')} disabled={!usd_kes_rate} aria-pressed={currency === 'KES'}>
-                        KSh
+                        KES
                     </button>
                     <button type='button' className={currency === 'USD' ? 'is-active' : ''} onClick={() => setCurrency('USD')} aria-pressed={currency === 'USD'}>
                         USD
@@ -65,12 +62,29 @@ const PlatformNavHeader = observer(() => {
             </div>
             <nav className='platform-nav-header__nav' aria-label='Main navigation'>
                 <Button
+                    className={nav_item(pathname.startsWith(routes.matches), true)}
+                    type='button'
+                    onClick={() => history.push(routes.matches)}
+                >
+                    {nav_icon(<StandaloneShieldCheckRegularIcon iconSize='sm' fill='currentColor' />)}
+                    <Localize i18n_default_text='MR Matches' />
+                    {lock_badge(true)}
+                </Button>
+                <Button
                     className={nav_item(pathname.startsWith(routes.dashboard))}
                     type='button'
                     onClick={() => history.push(routes.dashboard)}
                 >
                     {nav_icon(<StandaloneHouseBlankRegularIcon iconSize='sm' fill='currentColor' />)}
                     <Localize i18n_default_text='Dashboard' />
+                </Button>
+                <Button
+                    className={nav_item(pathname.startsWith(routes.bot))}
+                    type='button'
+                    onClick={() => history.push(routes.bot)}
+                >
+                    {nav_icon(<StandalonePuzzleRegularIcon iconSize='sm' fill='currentColor' />)}
+                    <Localize i18n_default_text='Bot Builder' />
                 </Button>
                 <Button
                     className={nav_item(pathname.startsWith(routes.free_bots), true)}
@@ -82,20 +96,38 @@ const PlatformNavHeader = observer(() => {
                     {lock_badge(true)}
                 </Button>
                 <Button
-                    className={nav_item(pathname.startsWith(routes.bot))}
-                    type='button'
-                    onClick={() => history.push(routes.bot)}
-                >
-                    {nav_icon(<StandalonePuzzleRegularIcon iconSize='sm' fill='currentColor' />)}
-                    <Localize i18n_default_text='Bot Builder' />
-                </Button>
-                <Button
                     className={nav_item(pathname.startsWith(routes.analyser), true)}
                     type='button'
                     onClick={() => history.push(routes.analyser)}
                 >
                     {nav_icon(<StandaloneFileChartColumnRegularIcon iconSize='sm' fill='currentColor' />)}
-                    <Localize i18n_default_text='Analyser' />
+                    <Localize i18n_default_text='Analysis Tool' />
+                    {lock_badge(true)}
+                </Button>
+                <Button
+                    className={nav_item(pathname.startsWith(routes.copy_trading), true)}
+                    type='button'
+                    onClick={() => history.push(routes.copy_trading)}
+                >
+                    {nav_icon(<StandaloneFolderOpenRegularIcon iconSize='sm' fill='currentColor' />)}
+                    <Localize i18n_default_text='Copy Trading' />
+                    {lock_badge(true)}
+                </Button>
+                <Button
+                    className={nav_item(pathname.startsWith(routes.charts))}
+                    type='button'
+                    onClick={() => history.push(routes.charts)}
+                >
+                    {nav_icon(<StandaloneChartAreaRegularIcon iconSize='sm' fill='currentColor' />)}
+                    <Localize i18n_default_text='Charts' />
+                </Button>
+                <Button
+                    className={nav_item(pathname.startsWith(routes.risk_calculator), true)}
+                    type='button'
+                    onClick={() => history.push(routes.risk_calculator)}
+                >
+                    {nav_icon(<StandaloneFileChartColumnRegularIcon iconSize='sm' fill='currentColor' />)}
+                    <Localize i18n_default_text='Risk Calculator' />
                     {lock_badge(true)}
                 </Button>
                 <Button
@@ -104,16 +136,7 @@ const PlatformNavHeader = observer(() => {
                     onClick={() => history.push(routes.scanner)}
                 >
                     {nav_icon(<StandaloneFileChartColumnRegularIcon iconSize='sm' fill='currentColor' />)}
-                    <Localize i18n_default_text='Signal' />
-                    {lock_badge(true)}
-                </Button>
-                <Button
-                    className={nav_item(pathname.startsWith(routes.matches), true)}
-                    type='button'
-                    onClick={() => history.push(routes.matches)}
-                >
-                    {nav_icon(<StandaloneShieldCheckRegularIcon iconSize='sm' fill='currentColor' />)}
-                    <Localize i18n_default_text='Matches' />
+                    <Localize i18n_default_text='Signal Center' />
                     {lock_badge(true)}
                 </Button>
                 <Button
@@ -126,15 +149,6 @@ const PlatformNavHeader = observer(() => {
                     {lock_badge(true)}
                 </Button>
                 <Button
-                    className={nav_item(pathname.startsWith(routes.risk_calculator), true)}
-                    type='button'
-                    onClick={() => history.push(routes.risk_calculator)}
-                >
-                    {nav_icon(<StandaloneFileChartColumnRegularIcon iconSize='sm' fill='currentColor' />)}
-                    <Localize i18n_default_text='Risk Calculator' />
-                    {lock_badge(true)}
-                </Button>
-                <Button
                     className={nav_item(pathname.startsWith(routes.hedging_tool), true)}
                     type='button'
                     onClick={() => history.push(routes.hedging_tool)}
@@ -142,14 +156,6 @@ const PlatformNavHeader = observer(() => {
                     {nav_icon(<StandaloneShieldCheckRegularIcon iconSize='sm' fill='currentColor' />)}
                     <Localize i18n_default_text='Hedging Tool' />
                     {lock_badge(true)}
-                </Button>
-                <Button
-                    className={nav_item(pathname.startsWith(routes.charts))}
-                    type='button'
-                    onClick={() => history.push(routes.charts)}
-                >
-                    {nav_icon(<StandaloneChartAreaRegularIcon iconSize='sm' fill='currentColor' />)}
-                    <Localize i18n_default_text='Charts' />
                 </Button>
                 <Button
                     className={nav_item(isManualTradePath(pathname))}
