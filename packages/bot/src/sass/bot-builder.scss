@@ -756,12 +756,17 @@
     }
 
     .run-panel--mobile {
-        position: relative;
-        z-index: 4;
-        flex: 0 1 30dvh;
+        position: fixed;
+        right: 0;
+        bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+        left: 0;
+        z-index: 24;
+        display: flex;
+        flex: none;
         width: 100%;
         min-width: 0;
-        max-height: 34dvh;
+        height: min(30dvh, 24rem);
+        max-height: min(34dvh, 28rem);
         min-height: 4.4rem;
         border: 1px solid var(--color-surface-border, #e6e9eb);
         border-radius: 1rem 1rem 0 0;
@@ -774,7 +779,19 @@
             border-radius: 1rem 1rem 0 0;
         }
 
-        .run-panel__runbar { order: 3; min-height: 5rem; padding: 0.6rem 0.8rem; }
+        .run-panel__runbar {
+            position: fixed;
+            right: 0;
+            bottom: env(safe-area-inset-bottom, 0px);
+            left: 0;
+            z-index: 25;
+            order: 3;
+            min-height: 5rem;
+            padding: 0.6rem 0.8rem;
+            border-top: 1px solid var(--color-surface-border, #e6e9eb);
+            border-bottom: 0;
+            background: var(--color-surface-primary, #fff);
+        }
         .run-panel__run { min-height: 4.2rem; }
         .run-panel__tabs { order: 0; min-height: 3.4rem; }
         .run-panel__tab { height: 3.4rem; }
@@ -784,6 +801,8 @@
         .run-panel__actions { order: 2; flex-shrink: 0; }
 
         &.run-panel--collapsed {
+            height: 7.2rem;
+            max-height: 7.2rem;
             .run-panel__tabs {
                 order: 0;
                 min-height: 2rem;
