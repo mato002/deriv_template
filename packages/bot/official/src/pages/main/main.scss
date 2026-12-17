@@ -214,6 +214,29 @@
     }
 }
 
+.matech-bot-run-footer {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 20;
+    display: flex;
+    justify-content: center;
+    padding: 0.4rem 1.2rem;
+    background: var(--general-main-1);
+    border-top: 1px solid var(--general-section-1);
+
+    .toolbar__section {
+        display: flex;
+        justify-content: center;
+        width: min(100%, 48rem);
+    }
+
+    .animation__wrapper {
+        display: flex;
+        width: 100%;
+    }
+}
+
 .animation__wrapper {
     .animation {
         &__button#db-animation {

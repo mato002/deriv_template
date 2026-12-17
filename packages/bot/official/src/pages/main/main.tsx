@@ -357,8 +357,10 @@ const AppWrapper = observer(() => {
             </div>
             <DesktopWrapper>
                 <div className='main__run-strategy-wrapper'>
-                    <RunStrategy />
                     <RunPanel />
+                </div>
+                <div className='matech-bot-run-footer'>
+                    <RunStrategy />
                 </div>
                 <ChartModal />
                 <TradingViewModal />

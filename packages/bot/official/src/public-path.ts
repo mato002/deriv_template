@@ -76,4 +76,6 @@ const initSurvicate = () => {
 
 export { initSurvicate, setSurvicateCalledValue };
 
-setBotPublicPath(getUrlBase('/'));
+// The official builder is deployed below /bot/official/, not at the domain
+// root. Keep lazy-loaded Blockly chunks and media assets under that base.
+setBotPublicPath(getUrlBase('/bot/official/'));
