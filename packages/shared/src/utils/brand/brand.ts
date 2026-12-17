@@ -6,6 +6,16 @@ type RuntimeDeploymentSettings = {
     app_id?: string;
     production_hostname?: string;
     oauth_redirect_uri?: string;
+    brand_name?: string;
+    platform_name?: string;
+    brand_logo?: string;
+    brand_logo_dark?: string;
+    platform_logo?: string;
+    platform_description?: string;
+    brand_primary_color?: string;
+    brand_accent_color?: string;
+    seo_title?: string;
+    seo_description?: string;
 };
 
 const getRuntimeSettings = (): RuntimeDeploymentSettings =>
@@ -15,16 +25,20 @@ const getRuntimeSettings = (): RuntimeDeploymentSettings =>
               .__MATECH_DEPLOYMENT_SETTINGS__ ?? {};
 
 export const getBrandDomain = (): string => {
-    return (config_data as Record<string, unknown> & typeof config_data).brand_domain as string;
+    const configured_domain = getRuntimeSettings().production_hostname || config_data.brand_hostname.production;
+    return configured_domain.replace(/^www\./, '');
 };
 
 export const getBrandName = () => {
-    return config_data.brand_name;
+    return getRuntimeSettings().brand_name || config_data.brand_name;
 };
 
 export const getBrandLogo = () => {
-    return config_data.brand_logo;
+    return getRuntimeSettings().brand_logo || config_data.brand_logo;
 };
+
+export const getBrandAssetUrl = (asset: string): string =>
+    /^https:\/\//i.test(asset) ? asset : `/${asset.replace(/^\/+/, '')}`;
 
 /**
  * Runtime production check based on window.location.hostname.
@@ -69,24 +83,30 @@ export const getBrandSignupUrl = (language?: string) => {
 };
 
 export const getPlatformName = () => {
-    return config_data.platform.name;
+    return getRuntimeSettings().platform_name || config_data.platform.name;
 };
 
 export const getPlatformLogo = () => {
-    return config_data.platform.logo;
+    return getRuntimeSettings().platform_logo || config_data.platform.logo;
 };
 
 // [AI]
 export const getBrandLogoDark = (): string => {
     return (
-        ((config_data as Record<string, unknown> & typeof config_data).brand_logo_dark as string) ??
+        getRuntimeSettings().brand_logo_dark ??
+        config_data.brand_logo_dark ??
         config_data.brand_logo
     );
 };
 
 export const getPlatformDescription = (): string => {
-    return ((config_data.platform as Record<string, unknown>).description as string) ?? '';
+    return getRuntimeSettings().platform_description ?? ((config_data.platform as Record<string, unknown>).description as string) ?? '';
 };
+
+export const getRuntimeBrandColors = () => ({
+    primary: getRuntimeSettings().brand_primary_color,
+    accent: getRuntimeSettings().brand_accent_color,
+});
 
 export type TBrandSeoSitemapEntry = {
     path: string;
@@ -112,15 +132,16 @@ export type TBrandSeoConfig = {
 
 export const getSeoConfig = (): TBrandSeoConfig => {
     const seo = ((config_data as Record<string, unknown>).seo as Partial<TBrandSeoConfig> | undefined) ?? {};
+    const runtime = getRuntimeSettings();
     const description = seo.description || getPlatformDescription();
 
     return {
-        default_title: seo.default_title || getPlatformName(),
-        title_template: seo.title_template || `%s | ${getBrandName()}`,
-        description,
+        default_title: runtime.seo_title || seo.default_title || getPlatformName(),
+        title_template: runtime.brand_name ? `%s | ${getBrandName()}` : seo.title_template || `%s | ${getBrandName()}`,
+        description: runtime.seo_description || description,
         keywords: seo.keywords || '',
         og_image: seo.og_image || getPlatformLogo(),
-        og_image_alt: seo.og_image_alt || `${getBrandName()} — ${description}`,
+        og_image_alt: runtime.brand_name ? `${getBrandName()} — ${description}` : seo.og_image_alt || `${getBrandName()} — ${description}`,
         og_image_width: seo.og_image_width || '1200',
         og_image_height: seo.og_image_height || '630',
         twitter_card: seo.twitter_card || 'summary_large_image',
@@ -254,8 +275,12 @@ export const getOAuthScopes = (): string => {
  * (that would be http:// when AutoSSL is off and login would be rejected).
  */
 export const getOAuthRedirectUri = (): string => {
-    const runtime_redirect_uri = getRuntimeSettings().oauth_redirect_uri;
-    if (isProduction() && runtime_redirect_uri) return runtime_redirect_uri;
+    // Deriv matches redirect URIs exactly. Both the www and apex domains may
+    // be registered, so preserve the host the user opened for both authorize
+    // and token exchange instead of always forcing the canonical www host.
+    if (isProduction() && typeof window !== 'undefined') {
+        return `https://${window.location.hostname}/`;
+    }
     const auth = config_data.auth as Record<string, unknown>;
     return isProduction()
         ? ((auth.oauth_redirect_uri_production as string) ?? '')

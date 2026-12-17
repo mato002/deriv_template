@@ -2,11 +2,11 @@
     "brand_name": "Matech traders",
     "brand_logo": "brand/brand-logo.svg",
     "brand_logo_dark": "brand/brand-logo-dark.svg",
-    "brand_domain": "zhengkyc.com",
+    "brand_domain": "matechtraders.site",
     "deployment_admin_login_id": "DOT91196631",
     "brand_hostname": {
-        "staging": "www.matechtraders.site",
-        "production": "www.matechtraders.site"
+        "staging": "matechtraders.site",
+        "production": "matechtraders.site"
     },
     "platform": {
         "name": "Matech traders",
@@ -41,8 +41,8 @@
         "staging": "https://staging-home.deriv.com/dashboard/signup"
     },
     "deposit_url": {
-        "staging": "https://www.matechtraders.site/transfer",
-        "production": "https://www.matechtraders.site/transfer"
+        "staging": "https://matechtraders.site/transfer",
+        "production": "https://matechtraders.site/transfer"
     },
     "auth": {
         "staging": "https://auth.deriv.com",

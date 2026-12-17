@@ -31,10 +31,45 @@
             font-weight: 400;
         }
 
+        textarea {
+            box-sizing: border-box;
+            width: 100%;
+            min-height: 3rem;
+            padding: 0.75rem;
+            border: 1px solid var(--border-normal, #d6dadd);
+            border-radius: 6px;
+            background: var(--general-main-1, #fff);
+            color: var(--text-general, #333);
+            font: inherit;
+            font-weight: 400;
+            resize: vertical;
+        }
+
+        input[type='color'] {
+            width: 7rem;
+            height: 3rem;
+            padding: 0.25rem;
+            cursor: pointer;
+        }
+
         small {
             color: var(--text-less-prominent, #6b717b);
             font-weight: 400;
         }
+    }
+
+    &__section-title {
+        margin: 0.75rem 0 0;
+        padding-bottom: 0.65rem;
+        border-bottom: 1px solid var(--border-normal, #d6dadd);
+        color: var(--text-general, #333);
+        font-size: 1rem;
+    }
+
+    &__color-fields {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.5rem;
     }
 
     &__message {

@@ -10,6 +10,16 @@ type DeploymentSettings = {
     production_hostname: string;
     oauth_redirect_uri: string;
     admin_login_id: string;
+    brand_name: string;
+    platform_name: string;
+    brand_logo: string;
+    brand_logo_dark: string;
+    platform_logo: string;
+    platform_description: string;
+    brand_primary_color: string;
+    brand_accent_color: string;
+    seo_title: string;
+    seo_description: string;
 };
 
 const SETTINGS_URL = `${window.location.origin}/api/deployment-settings.php`;
@@ -20,6 +30,16 @@ const ApiSettings = () => {
         production_hostname: '',
         oauth_redirect_uri: '',
         admin_login_id: '',
+        brand_name: '',
+        platform_name: '',
+        brand_logo: '',
+        brand_logo_dark: '',
+        platform_logo: '',
+        platform_description: '',
+        brand_primary_color: '#00E5C0',
+        brand_accent_color: '#FF4757',
+        seo_title: '',
+        seo_description: '',
     });
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -36,6 +56,16 @@ const ApiSettings = () => {
                     production_hostname: data.production_hostname || '',
                     oauth_redirect_uri: data.oauth_redirect_uri || '',
                     admin_login_id: data.admin_login_id || '',
+                    brand_name: data.brand_name || '',
+                    platform_name: data.platform_name || '',
+                    brand_logo: data.brand_logo || '',
+                    brand_logo_dark: data.brand_logo_dark || data.brand_logo || '',
+                    platform_logo: data.platform_logo || '',
+                    platform_description: data.platform_description || '',
+                    brand_primary_color: data.brand_primary_color || '#00E5C0',
+                    brand_accent_color: data.brand_accent_color || '#FF4757',
+                    seo_title: data.seo_title || '',
+                    seo_description: data.seo_description || '',
                 });
                 setIsOwner(localStorage.getItem('active_loginid') === data.admin_login_id);
             })
@@ -69,7 +99,7 @@ const ApiSettings = () => {
             });
             const data = await response.json();
             if (!response.ok) throw new Error(data.error || 'Settings could not be saved.');
-            setMessage('Saved on this server. Reloading the app to apply the new OAuth settings…');
+            setMessage('Brand and deployment settings saved. Reloading to apply them…');
             window.setTimeout(() => window.location.reload(), 900);
         } catch (error) {
             setMessage(error instanceof Error ? error.message : 'Settings could not be saved.');
@@ -92,8 +122,52 @@ const ApiSettings = () => {
     return (
         <section className='api-settings'>
             <h2 className='api-settings__title'>Deployment settings</h2>
-            <p className='api-settings__intro'>Update this deployment’s Deriv OAuth app and production domain.</p>
+            <p className='api-settings__intro'>Update this site’s branding, domain, and Deriv OAuth settings.</p>
             <form className='admin-card api-settings__form' onSubmit={saveSettings}>
+                <h3 className='api-settings__section-title'>Brand identity</h3>
+                <label className='api-settings__field'>
+                    <span>Brand name</span>
+                    <input required maxLength={100} value={settings.brand_name} onChange={event => setSettings(current => ({ ...current, brand_name: event.target.value }))} placeholder='Your company name' />
+                </label>
+                <label className='api-settings__field'>
+                    <span>Platform name</span>
+                    <input required maxLength={100} value={settings.platform_name} onChange={event => setSettings(current => ({ ...current, platform_name: event.target.value }))} placeholder='Your platform name' />
+                </label>
+                <label className='api-settings__field'>
+                    <span>Platform description</span>
+                    <textarea maxLength={500} rows={3} value={settings.platform_description} onChange={event => setSettings(current => ({ ...current, platform_description: event.target.value }))} placeholder='Short description shown by the platform' />
+                </label>
+                <label className='api-settings__field'>
+                    <span>Browser and search title</span>
+                    <input maxLength={160} value={settings.seo_title} onChange={event => setSettings(current => ({ ...current, seo_title: event.target.value }))} placeholder='Your trading platform' />
+                </label>
+                <label className='api-settings__field'>
+                    <span>Search description</span>
+                    <textarea maxLength={500} rows={3} value={settings.seo_description} onChange={event => setSettings(current => ({ ...current, seo_description: event.target.value }))} placeholder='Short description for search results' />
+                </label>
+                <label className='api-settings__field'>
+                    <span>Main logo path or HTTPS URL</span>
+                    <input required value={settings.brand_logo} onChange={event => setSettings(current => ({ ...current, brand_logo: event.target.value }))} placeholder='brand/logo.svg or https://…' />
+                </label>
+                <label className='api-settings__field'>
+                    <span>Dark mode logo path or HTTPS URL</span>
+                    <input required value={settings.brand_logo_dark} onChange={event => setSettings(current => ({ ...current, brand_logo_dark: event.target.value }))} placeholder='brand/logo-dark.svg or https://…' />
+                </label>
+                <label className='api-settings__field'>
+                    <span>Header logo path or HTTPS URL</span>
+                    <input required value={settings.platform_logo} onChange={event => setSettings(current => ({ ...current, platform_logo: event.target.value }))} placeholder='brand/platform-logo.svg or https://…' />
+                </label>
+                <div className='api-settings__color-fields'>
+                    <label className='api-settings__field'>
+                        <span>Primary color</span>
+                        <input type='color' value={settings.brand_primary_color} onChange={event => setSettings(current => ({ ...current, brand_primary_color: event.target.value.toUpperCase() }))} />
+                    </label>
+                    <label className='api-settings__field'>
+                        <span>Accent color</span>
+                        <input type='color' value={settings.brand_accent_color} onChange={event => setSettings(current => ({ ...current, brand_accent_color: event.target.value.toUpperCase() }))} />
+                    </label>
+                </div>
+                <h3 className='api-settings__section-title'>Domain and Deriv connection</h3>
                 <label className='api-settings__field'>
                     <span>Deriv OAuth app ID</span>
                     <input
@@ -130,7 +204,7 @@ const ApiSettings = () => {
                         placeholder='www.example.com'
                         autoComplete='url'
                     />
-                    <small>Enter the host name only, such as www.matechtraders.site.</small>
+                    <small>Enter the host name only, such as matechtraders.site.</small>
                 </label>
                 <label className='api-settings__field'>
                     <span>OAuth redirect URI</span>
@@ -139,7 +213,7 @@ const ApiSettings = () => {
                 </label>
                 {message && <p className='api-settings__message' role='status'>{message}</p>}
                 <button className='api-settings__save' type='submit' disabled={loading || saving}>
-                    {loading ? 'Loading settings…' : saving ? 'Saving…' : 'Save server settings'}
+                    {loading ? 'Loading settings…' : saving ? 'Saving…' : 'Save branding and deployment settings'}
                 </button>
             </form>
         </section>

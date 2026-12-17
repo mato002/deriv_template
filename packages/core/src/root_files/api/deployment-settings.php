@@ -65,8 +65,30 @@ $app_id = trim((string) ($input['app_id'] ?? ''));
 $hostname = strtolower(trim((string) ($input['production_hostname'] ?? '')));
 $redirect_uri = trim((string) ($input['oauth_redirect_uri'] ?? ''));
 $admin_login_id = strtoupper(trim((string) ($input['admin_login_id'] ?? '')));
+$brand_name = trim((string) ($input['brand_name'] ?? ''));
+$platform_name = trim((string) ($input['platform_name'] ?? ''));
+$brand_logo = trim((string) ($input['brand_logo'] ?? ''));
+$brand_logo_dark = trim((string) ($input['brand_logo_dark'] ?? ''));
+$platform_logo = trim((string) ($input['platform_logo'] ?? ''));
+$platform_description = trim((string) ($input['platform_description'] ?? ''));
+$brand_primary_color = strtoupper(trim((string) ($input['brand_primary_color'] ?? '')));
+$brand_accent_color = strtoupper(trim((string) ($input['brand_accent_color'] ?? '')));
+$seo_title = trim((string) ($input['seo_title'] ?? ''));
+$seo_description = trim((string) ($input['seo_description'] ?? ''));
 if (!preg_match('/^[A-Za-z0-9_-]{5,80}$/', $app_id)) respond(400, ['error' => 'Enter a valid Deriv OAuth app ID.']);
 if (!preg_match('/^[A-Z]{2,4}[0-9]{5,12}$/', $admin_login_id)) respond(400, ['error' => 'Enter a valid Deriv login ID.']);
+foreach (['brand name' => $brand_name, 'platform name' => $platform_name] as $label => $value) {
+    if ($value === '' || strlen($value) > 100) respond(400, ['error' => 'Enter a ' . $label . ' with no more than 100 characters.']);
+}
+if (strlen($platform_description) > 500) respond(400, ['error' => 'Platform description must be 500 characters or fewer.']);
+if (strlen($seo_title) > 160 || strlen($seo_description) > 500) respond(400, ['error' => 'Search title or description is too long.']);
+foreach (['brand logo' => $brand_logo, 'dark logo' => $brand_logo_dark, 'platform logo' => $platform_logo] as $label => $value) {
+    if ($value === '' || strlen($value) > 500 || preg_match('/[<>"\']/', $value) || (!preg_match('/^https:\/\//i', $value) && preg_match('/(^|\/)\.\.($|\/)/', $value))) {
+        respond(400, ['error' => 'Enter a safe relative path or HTTPS URL for the ' . $label . '.']);
+    }
+    if (preg_match('/^https:\/\//i', $value) && !filter_var($value, FILTER_VALIDATE_URL)) respond(400, ['error' => 'The ' . $label . ' URL is invalid.']);
+}
+if (!preg_match('/^#[0-9A-F]{6}$/', $brand_primary_color) || !preg_match('/^#[0-9A-F]{6}$/', $brand_accent_color)) respond(400, ['error' => 'Brand colors must be six-digit hex colors such as #00E5C0.']);
 if (strlen($hostname) > 253 || !preg_match('/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/', $hostname)) respond(400, ['error' => 'Enter a valid domain name without a protocol or path.']);
 if (!filter_var($redirect_uri, FILTER_VALIDATE_URL) || substr($redirect_uri, 0, 8) !== 'https://' || strtolower((string) parse_url($redirect_uri, PHP_URL_HOST)) !== $hostname || parse_url($redirect_uri, PHP_URL_PATH) !== '/') {
     respond(400, ['error' => 'The OAuth redirect URI must be https:// followed by this domain and a trailing slash.']);
@@ -80,6 +102,16 @@ $saved = [
     'production_hostname' => $hostname,
     'oauth_redirect_uri' => $redirect_uri,
     'admin_login_id' => $admin_login_id,
+    'brand_name' => $brand_name,
+    'platform_name' => $platform_name,
+    'brand_logo' => $brand_logo,
+    'brand_logo_dark' => $brand_logo_dark,
+    'platform_logo' => $platform_logo,
+    'platform_description' => $platform_description,
+    'brand_primary_color' => $brand_primary_color,
+    'brand_accent_color' => $brand_accent_color,
+    'seo_title' => $seo_title,
+    'seo_description' => $seo_description,
 ];
 if (file_put_contents($saved_path, json_encode($saved, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), LOCK_EX) === false) respond(500, ['error' => 'Unable to save settings on the server. Check folder permissions.']);
 @chmod($saved_path, 0640);

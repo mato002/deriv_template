@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { LegacyPositionIcon, LegacyProfitTableIcon, LegacyReportsIcon, LegacyStatementIcon } from '@deriv/quill-icons';
-import { routes } from '@deriv/shared';
+import { getBrandName, routes } from '@deriv/shared';
 import { localize } from '@deriv-com/translations';
 
 import Endpoint from 'Modules/Endpoint';
@@ -61,8 +61,7 @@ const getModules = () => {
             path: routes.reports,
             component: Reports,
             getTitle: () => localize('Reports'),
-            getDescription: () =>
-                localize('Review open positions, trade history, and account statements on Matech traders.'),
+            getDescription: () => `Review open positions, trade history, and account statements on ${getBrandName()}.`,
             icon_component: <LegacyReportsIcon />,
             protected: true,
             indexable: false,
@@ -95,18 +94,14 @@ const getModules = () => {
             path: routes.menu,
             component: MenuPage,
             getTitle: () => localize('Menu'),
-            getDescription: () =>
-                localize('Navigate Matech traders tools, including trading, bot builder, analyser, and reports.'),
+            getDescription: () => `Navigate ${getBrandName()} tools, including trading, bot builder, analyser, and reports.`,
             protected: false,
         },
         {
             path: routes.dashboard,
             component: Dashboard,
             getTitle: () => localize('Trading Hub'),
-            getDescription: () =>
-                localize(
-                    'Open your Matech traders hub to load bots, build strategies, scan last digits, or trade manually.'
-                ),
+            getDescription: () => `Open ${getBrandName()} to load bots, build strategies, scan last digits, or trade manually.`,
             protected: false,
         },
         {
@@ -134,18 +129,14 @@ const getModules = () => {
             path: routes.scanner,
             component: SignalScanner,
             getTitle: () => localize('Signal Scanner'),
-            getDescription: () =>
-                localize(
-                    'Scan the latest Volatility tick and compare Matches, Even/Odd, or Over/Under on Matech traders.'
-                ),
+            getDescription: () => `Scan the latest Volatility tick and compare Matches, Even/Odd, or Over/Under on ${getBrandName()}.`,
             protected: false,
         },
         {
             path: routes.analyser,
             component: Analyser,
             getTitle: () => localize('Digit Analyser'),
-            getDescription: () =>
-                localize('Scan last digits on Volatility markets and add matching strategies on Matech traders.'),
+            getDescription: () => `Scan last digits on Volatility markets and add matching strategies on ${getBrandName()}.`,
             protected: false,
         },
         {
@@ -201,8 +192,7 @@ const getModules = () => {
             path: routes.index,
             component: Trader,
             getTitle: () => localize('Online Trading'),
-            getDescription: () =>
-                localize('Trade forex, synthetic indices, and digital options from live charts on Matech traders.'),
+            getDescription: () => `Trade forex, synthetic indices, and digital options from live charts on ${getBrandName()}.`,
             protected: false,
             exact: true,
         },

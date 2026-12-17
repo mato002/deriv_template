@@ -27,6 +27,15 @@ const initApp = async () => {
             const runtime_settings = await settings_response.json();
             (window as Window & { __MATECH_DEPLOYMENT_SETTINGS__?: Record<string, string> })
                 .__MATECH_DEPLOYMENT_SETTINGS__ = runtime_settings;
+            const root_style = document.documentElement.style;
+            if (runtime_settings.brand_primary_color) {
+                root_style.setProperty('--brand-primary', runtime_settings.brand_primary_color);
+                root_style.setProperty('--color-interactive-primary', runtime_settings.brand_primary_color);
+            }
+            if (runtime_settings.brand_accent_color) {
+                root_style.setProperty('--brand-tertiary', runtime_settings.brand_accent_color);
+                root_style.setProperty('--site-accent', runtime_settings.brand_accent_color);
+            }
         }
     } catch {
         // Local development and older deployments continue using their build-time brand settings.

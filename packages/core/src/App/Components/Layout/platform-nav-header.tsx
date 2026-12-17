@@ -11,7 +11,7 @@ import {
     StandalonePuzzleRegularIcon,
     StandaloneShieldCheckRegularIcon,
 } from '@deriv/quill-icons';
-import { getBrandName, getPlatformLogo, routes } from '@deriv/shared';
+import { getBrandAssetUrl, getBrandName, getPlatformLogo, routes } from '@deriv/shared';
 import { observer, useStore } from '@deriv/stores';
 import { Localize } from '@deriv-com/translations';
 
@@ -62,7 +62,7 @@ const PlatformNavHeader = observer(() => {
         <header className='platform-nav-header'>
             <div className='platform-nav-header__top-row'>
                 <div className='platform-nav-header__brand' onClick={() => history.push(routes.dashboard)}>
-                    <img src={`/${getPlatformLogo()}`} alt={getBrandName()} width={28} height={28} />
+                    <img src={getBrandAssetUrl(getPlatformLogo())} alt={getBrandName()} width={28} height={28} />
                 </div>
                 <button
                     type='button'
