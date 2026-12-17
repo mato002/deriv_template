@@ -3,9 +3,10 @@ import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 
 import { DataTable, IconTradeTypes, SymbolIconsMapper } from '@deriv/components';
-import { routes } from '@deriv/shared';
+import { redirectToLogin, routes } from '@deriv/shared';
 import { observer, useStore } from '@deriv/stores';
 import { Localize, localize } from '@deriv-com/translations';
+import { bot_store } from '@deriv/bot/src/Stores/bot-store';
 
 import { useDisplayMoney } from './Header/currency-display';
 
@@ -169,10 +170,10 @@ const downloadCsv = (filename: string, rows: unknown[][]) => {
 
 const BotActivityPanel = observer(() => {
     const { pathname } = useLocation();
-    const { client, portfolio } = useStore();
+    const { client, common, portfolio } = useStore();
     const { formatAmount } = useDisplayMoney();
     const account_id = client.loginid || 'guest';
-    const [tab, setTab] = React.useState<'summary' | 'transactions' | 'journal'>('summary');
+    const [tab, setTab] = React.useState<'summary' | 'transactions' | 'journal'>(bot_store.active_tab);
     const [is_collapsed, setIsCollapsed] = React.useState(false);
     const [journal_filter, setJournalFilter] = React.useState('all');
     const [runtime_ready, setRuntimeReady] = React.useState(false);
@@ -250,7 +251,14 @@ const BotActivityPanel = observer(() => {
     }, [account_id]);
 
     const requestRun = () => {
-        if (!client.is_logged_in) return;
+        if (!client.is_logged_in) {
+            void redirectToLogin(common.current_language);
+            return;
+        }
+        if (pathname.startsWith(routes.bot)) {
+            window.dispatchEvent(new CustomEvent('deriv-bot-command', { detail: { command: 'run' } }));
+            return;
+        }
         const runtime = document.getElementById('deriv-bot-runtime-frame') as HTMLIFrameElement | null;
         if (!runtime || !runtime_ready) {
             try {
@@ -264,11 +272,18 @@ const BotActivityPanel = observer(() => {
         runtime.contentWindow?.postMessage({ type: 'deriv-bot-command', command: 'run' }, window.location.origin);
     };
     const requestStop = () => {
+        if (pathname.startsWith(routes.bot)) {
+            window.dispatchEvent(new CustomEvent('deriv-bot-command', { detail: { command: 'stop' } }));
+            return;
+        }
         const runtime = document.getElementById('deriv-bot-runtime-frame') as HTMLIFrameElement | null;
         runtime?.contentWindow?.postMessage({ type: 'deriv-bot-command', command: 'stop' }, window.location.origin);
     };
     const requestReset = () => {
         if (activity.is_running) return;
+        if (pathname.startsWith(routes.bot)) {
+            window.dispatchEvent(new CustomEvent('deriv-bot-command', { detail: { command: 'reset' } }));
+        }
         const runtime = document.getElementById('deriv-bot-runtime-frame') as HTMLIFrameElement | null;
         if (runtime && runtime_ready) {
             runtime.contentWindow?.postMessage({ type: 'deriv-bot-command', command: 'reset' }, window.location.origin);
@@ -441,7 +456,10 @@ const BotActivityPanel = observer(() => {
             )}
             <div className='bot-activity-panel__tabs' role='tablist' aria-label={localize('Bot activity')}>
                 {(['summary', 'transactions', 'journal'] as const).map(item => (
-                    <button key={item} type='button' role='tab' aria-selected={tab === item} className={tab === item ? 'is-active' : ''} onClick={() => setTab(item)}>
+                    <button key={item} type='button' role='tab' aria-selected={tab === item} className={tab === item ? 'is-active' : ''} onClick={() => {
+                        setTab(item);
+                        bot_store.setTab(item);
+                    }}>
                         {item === 'summary' ? localize('Summary') : item === 'transactions' ? localize('Transactions') : localize('Journal')}
                     </button>
                 ))}

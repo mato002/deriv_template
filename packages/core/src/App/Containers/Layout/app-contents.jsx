@@ -37,8 +37,7 @@ const AppContents = observer(({ children }) => {
         show_platform_header &&
         !is_dashboard &&
         !is_charts &&
-        !is_dtrader &&
-        !is_bot_builder;
+        !is_dtrader;
     const is_mobile_scrollable_page =
         isMobile &&
         [routes.dashboard, routes.free_bots, routes.copy_trading, routes.analyser, routes.scanner, routes.matches, routes.bulk_trader, routes.risk_calculator, routes.hedging_tool, routes.reports, routes.menu, routes.trader_positions].some(

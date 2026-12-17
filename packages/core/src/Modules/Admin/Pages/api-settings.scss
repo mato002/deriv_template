@@ -1,46 +1,54 @@
 @import '../sass/admin.scss';
 
 .api-settings {
-    max-width: 760px;
+    max-width: 104rem;
 
     &__intro {
-        margin: -0.75rem 0 1.25rem;
+        margin: -0.8rem 0 2rem;
         color: var(--text-less-prominent, #6b717b);
+        font-size: 1.4rem;
+        line-height: 1.6;
     }
 
     &__form {
         display: grid;
-        gap: 1.25rem;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.8rem 2.2rem;
+        padding: 2.4rem;
     }
 
     &__field {
         display: grid;
         gap: 0.5rem;
-        font-size: 0.875rem;
+        font-size: 1.35rem;
+        line-height: 1.4;
         font-weight: 600;
 
         input {
             box-sizing: border-box;
             width: 100%;
-            padding: 0.75rem;
+            min-height: 4.6rem;
+            padding: 1rem 1.2rem;
             border: 1px solid var(--border-normal, #d6dadd);
             border-radius: 6px;
             background: var(--general-main-1, #fff);
             color: var(--text-general, #333);
             font: inherit;
+            font-size: 1.3rem;
             font-weight: 400;
         }
 
         textarea {
             box-sizing: border-box;
             width: 100%;
-            min-height: 3rem;
-            padding: 0.75rem;
+            min-height: 7rem;
+            padding: 1rem 1.2rem;
             border: 1px solid var(--border-normal, #d6dadd);
             border-radius: 6px;
             background: var(--general-main-1, #fff);
             color: var(--text-general, #333);
             font: inherit;
+            font-size: 1.3rem;
             font-weight: 400;
             resize: vertical;
         }
@@ -54,21 +62,27 @@
 
         small {
             color: var(--text-less-prominent, #6b717b);
+            margin-top: 0.2rem;
+            font-size: 1.2rem;
+            line-height: 1.5;
             font-weight: 400;
         }
     }
 
+    &__field--wide { grid-column: 1 / -1; }
+
     &__section-title {
-        margin: 0.75rem 0 0;
-        padding-bottom: 0.65rem;
+        grid-column: 1 / -1;
+        margin: 0.8rem 0 -0.4rem;
+        padding-bottom: 1rem;
         border-bottom: 1px solid var(--border-normal, #d6dadd);
         color: var(--text-general, #333);
-        font-size: 1rem;
+        font-size: 1.7rem;
     }
 
     &__color-fields {
-        display: flex;
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 1.5rem;
     }
 
@@ -80,13 +94,15 @@
 
     &__save {
         justify-self: start;
-        padding: 0.75rem 1rem;
+        min-height: 4.6rem;
+        padding: 1rem 1.6rem;
         border: 0;
         border-radius: 6px;
         background: var(--brand-primary, #ff444f);
         color: #fff;
         font: inherit;
-        font-weight: 600;
+        font-size: 1.35rem;
+        font-weight: 700;
         cursor: pointer;
 
         &:disabled {
@@ -96,7 +112,7 @@
     }
 
     &__title {
-        font-size: 1.5rem;
+        font-size: 2.4rem;
         font-weight: 600;
         margin: 0 0 1.5rem 0;
         color: var(--text-general, #333333);
@@ -105,4 +121,16 @@
             color: var(--text-general, #ffffff);
         }
     }
+}
+
+@media (max-width: 900px) {
+    .api-settings__form { grid-template-columns: 1fr; }
+    .api-settings__field--wide { grid-column: auto; }
+    .api-settings__section-title { grid-column: auto; }
+    .api-settings__color-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 600px) {
+    .api-settings__form { padding: 1.6rem; }
+    .api-settings__color-fields { grid-template-columns: 1fr; }
 }

@@ -133,7 +133,7 @@ const ApiSettings = () => {
                     <span>Platform name</span>
                     <input required maxLength={100} value={settings.platform_name} onChange={event => setSettings(current => ({ ...current, platform_name: event.target.value }))} placeholder='Your platform name' />
                 </label>
-                <label className='api-settings__field'>
+                <label className='api-settings__field api-settings__field--wide'>
                     <span>Platform description</span>
                     <textarea maxLength={500} rows={3} value={settings.platform_description} onChange={event => setSettings(current => ({ ...current, platform_description: event.target.value }))} placeholder='Short description shown by the platform' />
                 </label>
@@ -141,19 +141,19 @@ const ApiSettings = () => {
                     <span>Browser and search title</span>
                     <input maxLength={160} value={settings.seo_title} onChange={event => setSettings(current => ({ ...current, seo_title: event.target.value }))} placeholder='Your trading platform' />
                 </label>
-                <label className='api-settings__field'>
+                <label className='api-settings__field api-settings__field--wide'>
                     <span>Search description</span>
                     <textarea maxLength={500} rows={3} value={settings.seo_description} onChange={event => setSettings(current => ({ ...current, seo_description: event.target.value }))} placeholder='Short description for search results' />
                 </label>
-                <label className='api-settings__field'>
+                <label className='api-settings__field api-settings__field--wide'>
                     <span>Main logo path or HTTPS URL</span>
                     <input required value={settings.brand_logo} onChange={event => setSettings(current => ({ ...current, brand_logo: event.target.value }))} placeholder='brand/logo.svg or https://…' />
                 </label>
-                <label className='api-settings__field'>
+                <label className='api-settings__field api-settings__field--wide'>
                     <span>Dark mode logo path or HTTPS URL</span>
                     <input required value={settings.brand_logo_dark} onChange={event => setSettings(current => ({ ...current, brand_logo_dark: event.target.value }))} placeholder='brand/logo-dark.svg or https://…' />
                 </label>
-                <label className='api-settings__field'>
+                <label className='api-settings__field api-settings__field--wide'>
                     <span>Header logo path or HTTPS URL</span>
                     <input required value={settings.platform_logo} onChange={event => setSettings(current => ({ ...current, platform_logo: event.target.value }))} placeholder='brand/platform-logo.svg or https://…' />
                 </label>
