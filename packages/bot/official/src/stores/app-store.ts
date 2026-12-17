@@ -1,10 +1,8 @@
 import Cookies from 'js-cookie';
 import { action, makeObservable, reaction, when } from 'mobx';
-import { botNotification } from '@/components/bot-notification/bot-notification';
 import { BOT_RESTRICTED_COUNTRIES_LIST } from '@/components/layout/header/utils';
 import {
     ContentFlag,
-    getUrlBase,
     isEuResidenceWithOnlyVRTC,
     showDigitalOptionsUnavailableError,
     standalone_routes,
@@ -178,21 +176,10 @@ export default class AppStore {
         if (!this.dbot_store) return;
 
         blockly_store.setLoading(true);
-        try {
-            await DBot.initWorkspace(
-                getUrlBase('/bot/official/'),
-                this.dbot_store,
-                this.api_helpers_store,
-                ui.is_mobile,
-                false
-            );
-            blockly_store.setContainerSize();
-        } catch (error) {
-            console.error('[Bot] Workspace initialization failed:', error);
-            botNotification('The bot workspace could not load. Please refresh and try again.');
-        } finally {
-            blockly_store.setLoading(false);
-        }
+        await DBot.initWorkspace('/', this.dbot_store, this.api_helpers_store, ui.is_mobile, false);
+
+        blockly_store.setContainerSize();
+        blockly_store.setLoading(false);
 
         this.registerCurrencyReaction.call(this);
         this.registerOnAccountSwitch.call(this);

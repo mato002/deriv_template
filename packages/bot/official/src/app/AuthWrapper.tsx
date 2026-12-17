@@ -132,33 +132,6 @@ export const AuthWrapper = () => {
         const initializeAuth = async () => {
             try {
                 // Pass isOnline to setLocalStorageToken to handle offline mode properly
-                // Reuse the OAuth session from the parent Matech app instead
-                // of asking users to authenticate with Deriv a second time.
-                try {
-                    const authInfo = JSON.parse(sessionStorage.getItem('auth_info') ?? 'null');
-                    const loginid =
-                        sessionStorage.getItem('active_loginid') || localStorage.getItem('active_loginid');
-                    if (authInfo?.access_token && loginid) {
-                        const currentAccount = JSON.parse(localStorage.getItem('current_account') ?? 'null') ?? {};
-                        const account = {
-                            loginid,
-                            token: authInfo.access_token,
-                            currency: currentAccount.currency || '',
-                        };
-                        localStorage.setItem('accountsList', JSON.stringify({ [loginid]: authInfo.access_token }));
-                        localStorage.setItem('clientAccounts', JSON.stringify({ [loginid]: account }));
-                        localStorage.setItem('authToken', authInfo.access_token);
-                    } else if (!loginInfo.length) {
-                        // Do not let an old builder session outlive the
-                        // authenticated session in the parent application.
-                        localStorage.removeItem('accountsList');
-                        localStorage.removeItem('clientAccounts');
-                        localStorage.removeItem('authToken');
-                    }
-                } catch (sessionError) {
-                    console.error('[Auth] Could not read the parent trading session:', sessionError);
-                }
-
                 await setLocalStorageToken(loginInfo, paramsToDelete, setIsAuthComplete, isOnline);
                 URLUtils.filterSearchParams(['lang']);
                 setIsAuthComplete(true);

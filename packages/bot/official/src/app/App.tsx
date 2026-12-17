@@ -57,7 +57,7 @@ const router = createBrowserRouter(
             <Route path='callback' element={<CallbackPage />} />
         </Route>
     ),
-    { basename: '/bot/official' }
+    { basename: '/bot' }
 );
 
 function App() {

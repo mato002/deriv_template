@@ -6,7 +6,6 @@ import { useWS } from '@deriv/shared';
 import { useStore } from '@deriv/stores';
 import { useDevice } from '@deriv-com/ui';
 
-import BotHeader from './BotHeader';
 import BotToolbar from './BotToolbar';
 import BotWorkspace from './BotWorkspace';
 import ControlBar from './ControlBar';
@@ -33,7 +32,6 @@ const BotBuilder = observer(() => {
 
     return (
         <div className='bot-builder' data-testid='dt_bot_builder'>
-            {!isMobile && <BotHeader />}
             <div className='bot-builder__body'>
                 <div className='bot-builder__workspace-wrap'>
                     <BotToolbar workspace={workspace} isMobile={isMobile} onQuickStrategy={() => setIsQuickStrategyOpen(true)} />

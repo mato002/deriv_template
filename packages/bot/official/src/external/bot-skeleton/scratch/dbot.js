@@ -116,7 +116,6 @@ class DBot {
                 }
                 const el_scratch_div = document.getElementById('scratch_div');
                 if (!el_scratch_div) {
-                    reject(new Error('The Blockly workspace container is not mounted.'));
                     return;
                 }
 
