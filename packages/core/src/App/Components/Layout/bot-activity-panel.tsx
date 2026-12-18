@@ -520,7 +520,7 @@ const BotActivityPanel = observer(() => {
             className={`bot-activity-panel${is_collapsed ? ' bot-activity-panel--collapsed' : ''}`}
             aria-label={localize('Bot activity')}
         >
-            {!is_collapsed && pathname !== routes.bulk_trader && (
+            {!is_collapsed && pathname !== routes.bulk_trader && !pathname.startsWith(routes.bot) && (
                 <div className='bot-activity-panel__runbar'>
                     <button
                         type='button'
