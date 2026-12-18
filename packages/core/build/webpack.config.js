@@ -110,7 +110,9 @@ module.exports = function (env) {
         output: {
             filename: 'js/core.[name].[contenthash].js',
             publicPath: base,
-            path: path.resolve(__dirname, '../dist'),
+            path: process.env.BRAND_OUTPUT_DIR
+                ? path.resolve(process.env.BRAND_OUTPUT_DIR)
+                : path.resolve(__dirname, '../dist'),
             chunkLoadTimeout: 300000,
         },
         plugins: plugins({

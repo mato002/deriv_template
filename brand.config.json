@@ -2,11 +2,11 @@
     "brand_name": "Arrow Trader",
     "brand_logo": "brand/brand-logo.svg",
     "brand_logo_dark": "brand/brand-logo-dark.svg",
-    "brand_domain": "matechtraders.site",
+    "brand_domain": "updrivehub.com",
     "deployment_admin_login_id": "DOT91196631",
     "brand_hostname": {
-        "staging": "matechtraders.site",
-        "production": "matechtraders.site"
+        "staging": "updrivehub.com",
+        "production": "updrivehub.com"
     },
     "platform": {
         "name": "Arrow Trader",
@@ -41,15 +41,15 @@
         "staging": "https://staging-home.deriv.com/dashboard/signup"
     },
     "deposit_url": {
-        "staging": "https://matechtraders.site/transfer",
-        "production": "https://matechtraders.site/transfer"
+        "staging": "https://updrivehub.com/transfer",
+        "production": "https://updrivehub.com/transfer"
     },
     "auth": {
         "staging": "https://auth.deriv.com",
         "production": "https://auth.deriv.com",
         "oauth_scopes": ["trade", "account_manage"],
-        "oauth_redirect_uri_staging": "https://matechtraders.site/",
-        "oauth_redirect_uri_production": "https://matechtraders.site/",
+        "oauth_redirect_uri_staging": "https://updrivehub.com/",
+        "oauth_redirect_uri_production": "https://updrivehub.com/",
         "oauth_app_id": "337lYj6ng9qb4b4aeWcuq"
     },
     "derivws": {

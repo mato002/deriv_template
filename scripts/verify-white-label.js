@@ -10,7 +10,11 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 // [AI]
-const config = JSON.parse(fs.readFileSync(path.join(ROOT, 'brand.config.json'), 'utf8'));
+const profile = process.env.BRAND_PROFILE || 'arrow-trader';
+const profilePath = path.join(ROOT, 'brands', `${profile}.json`);
+const config = JSON.parse(
+    fs.readFileSync(fs.existsSync(profilePath) ? profilePath : path.join(ROOT, 'brand.config.json'), 'utf8')
+);
 // [/AI]
 
 const errors = [];

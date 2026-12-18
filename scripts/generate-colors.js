@@ -48,7 +48,9 @@ function adjustColor(hex, percentage, lighten = true) {
 
 // Read brand configuration
 function readBrandConfig() {
-    const configPath = path.join(__dirname, '../brand.config.json');
+    const profile = process.env.BRAND_PROFILE || 'arrow-trader';
+    if (!/^[a-z0-9-]+$/.test(profile)) throw new Error(`Invalid brand profile: ${profile}`);
+    const configPath = path.join(__dirname, `../brands/${profile}.json`);
 
     if (!fs.existsSync(configPath)) {
         throw new Error('brand.config.json not found');

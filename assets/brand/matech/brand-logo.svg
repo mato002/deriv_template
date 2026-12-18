@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" width="100%" height="100%" role="img" aria-labelledby="title">
+  <title id="title">Matech Traders</title>
+  <g transform="translate(10 10)">
+    <path d="M50 5 90 25v50L50 95 10 75V25Z" fill="#0f172a" stroke="#00e5ff" stroke-width="3"/>
+    <path d="m25 65 13-25 12 12 18-24m-10 0h10v10" fill="none" stroke="#00e5ff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="120" y="62" font-family="Arial,sans-serif" font-weight="800" font-size="36" fill="#0f172a" letter-spacing="-.5">MATECH<tspan fill="#00b8d9">TRADERS</tspan></text>
+  <text x="122" y="84" font-family="Arial,sans-serif" font-weight="600" font-size="12" fill="#64748b" letter-spacing="2">DERIV AUTOMATED TRADING</text>
+</svg>

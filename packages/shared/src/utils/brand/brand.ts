@@ -16,13 +16,14 @@ type RuntimeDeploymentSettings = {
     brand_accent_color?: string;
     seo_title?: string;
     seo_description?: string;
+    oauth_scopes?: string[];
 };
 
 const getRuntimeSettings = (): RuntimeDeploymentSettings =>
     typeof window === 'undefined'
         ? {}
-        : ((window as Window & { __ARROW_TRADER_DEPLOYMENT_SETTINGS__?: RuntimeDeploymentSettings })
-              .__ARROW_TRADER_DEPLOYMENT_SETTINGS__ ?? {});
+        : ((window as Window & { traderDeploymentSettings?: RuntimeDeploymentSettings }).traderDeploymentSettings ??
+          {});
 
 export const getBrandDomain = (): string => {
     const configured_domain = getRuntimeSettings().production_hostname || config_data.brand_hostname.production;
@@ -252,7 +253,9 @@ export const getAuthBaseUrl = (): string => {
 };
 
 export const getOAuthAppId = (): string => {
-    return ((config_data.auth as Record<string, unknown>).oauth_app_id as string) ?? '';
+    return (
+        getRuntimeSettings().app_id || (((config_data.auth as Record<string, unknown>).oauth_app_id as string) ?? '')
+    );
 };
 
 export const getOAuthClientId = (): string => {
@@ -267,7 +270,7 @@ export const getOAuthClientId = (): string => {
 };
 
 export const getOAuthScopes = (): string => {
-    const scopes = (config_data.auth as { oauth_scopes?: string[] }).oauth_scopes;
+    const scopes = getRuntimeSettings().oauth_scopes || (config_data.auth as { oauth_scopes?: string[] }).oauth_scopes;
     return Array.isArray(scopes) && scopes.length ? scopes.join(' ') : 'trade';
 };
 

@@ -3,7 +3,14 @@ const stylelintFormatter = require('stylelint-formatter-pretty');
 const { transformContentUrlBase } = require('./helpers');
 const { GitRevisionPlugin } = require('git-revision-webpack-plugin');
 // [AI]
-const brandConfig = require('../../../brand.config.json');
+const fs = require('fs');
+
+const brandProfile = process.env.BRAND_PROFILE || 'arrow-trader';
+const brandProfilePath = path.resolve(__dirname, `../../../brands/${brandProfile}.json`);
+if (!/^[a-z0-9-]+$/.test(brandProfile) || !fs.existsSync(brandProfilePath)) {
+    throw new Error(`Unknown BRAND_PROFILE "${brandProfile}". Choose arrow-trader or matech-traders.`);
+}
+const brandConfig = JSON.parse(fs.readFileSync(brandProfilePath, 'utf8'));
 
 const getCanonicalHost = () => `https://${brandConfig.brand_hostname.production}`;
 
@@ -127,26 +134,31 @@ const copyConfig = base => {
             toType: 'file',
         },
         {
-            from: path.resolve(__dirname, '../../../brand.config.json'),
+            from: brandProfilePath,
             to: 'api/deployment-defaults.json',
             toType: 'file',
             transform() {
-                return JSON.stringify({
-                    app_id: brandConfig.auth.oauth_app_id,
-                    production_hostname: brandConfig.brand_hostname.production,
-                    oauth_redirect_uri: brandConfig.auth.oauth_redirect_uri_production,
-                    admin_login_id: brandConfig.deployment_admin_login_id || '',
-                    brand_name: brandConfig.brand_name,
-                    platform_name: brandConfig.platform.name,
-                    brand_logo: brandConfig.brand_logo,
-                    brand_logo_dark: brandConfig.brand_logo_dark || brandConfig.brand_logo,
-                    platform_logo: brandConfig.platform.logo,
-                    platform_description: brandConfig.platform.description,
-                    brand_primary_color: brandConfig.colors.primary,
-                    brand_accent_color: brandConfig.colors.tertiary,
-                    seo_title: brandConfig.seo.default_title,
-                    seo_description: brandConfig.seo.description,
-                }, null, 2);
+                return JSON.stringify(
+                    {
+                        app_id: brandConfig.auth.oauth_app_id,
+                        production_hostname: brandConfig.brand_hostname.production,
+                        oauth_redirect_uri: brandConfig.auth.oauth_redirect_uri_production,
+                        admin_login_id: brandConfig.deployment_admin_login_id || '',
+                        brand_name: brandConfig.brand_name,
+                        platform_name: brandConfig.platform.name,
+                        brand_logo: brandConfig.brand_logo,
+                        brand_logo_dark: brandConfig.brand_logo_dark || brandConfig.brand_logo,
+                        platform_logo: brandConfig.platform.logo,
+                        platform_description: brandConfig.platform.description,
+                        brand_primary_color: brandConfig.colors.primary,
+                        brand_accent_color: brandConfig.colors.tertiary,
+                        seo_title: brandConfig.seo.default_title,
+                        seo_description: brandConfig.seo.description,
+                        oauth_scopes: brandConfig.auth.oauth_scopes || ['trade'],
+                    },
+                    null,
+                    2
+                );
             },
         },
         {

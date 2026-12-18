@@ -2,7 +2,7 @@ import React from 'react';
 import { useHistory } from 'react-router-dom';
 
 import { Button } from '@deriv/components';
-import { queueWorkspaceXml, routes } from '@deriv/shared';
+import { getBrandName, queueWorkspaceXml, routes } from '@deriv/shared';
 import { Localize } from '@deriv-com/translations';
 
 import { lastDigitFromQuote } from '../Analyser/digit-scan';
@@ -416,7 +416,7 @@ const ScannerMarketCard = ({
 
             {signal && (
                 <Button primary className='dt-scanner__use-signal' type='button' onClick={loadSignal}>
-                    <Localize i18n_default_text='Trade with Arrow Trader' /> <span aria-hidden='true'>→</span>
+                    Trade with {getBrandName()} <span aria-hidden='true'>→</span>
                 </Button>
             )}
 

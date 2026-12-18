@@ -149,7 +149,7 @@ export const createMatechBotXml = (config: TTemplateConfig) => {
 export const MATECH_BOT_TEMPLATES = [
     {
         id: 'matech-c4-volt-guard',
-        name: 'Arrow Trader C4 Volt Guard',
+        name: 'C4 Volt Guard',
         description: 'Digit Under 5 on Volatility 10 (1s), with editable take-profit, loss limit and restart blocks.',
         tag: 'OVER / UNDER',
         marketLabel: 'Volatility 10 (1s)',
@@ -167,7 +167,7 @@ export const MATECH_BOT_TEMPLATES = [
     },
     {
         id: 'matech-rise-equals-predictor',
-        name: 'Arrow Trader Rise Equals Predictor',
+        name: 'Rise Equals Predictor',
         description: 'Rise Equals on Volatility 10 with a configurable stake, stop and take-profit plan.',
         tag: 'RISE / FALL EQUALS',
         marketLabel: 'Volatility 10',
@@ -184,7 +184,7 @@ export const MATECH_BOT_TEMPLATES = [
     },
     {
         id: 'matech-sniper-entry-point',
-        name: 'Arrow Trader Sniper Entry Point',
+        name: 'Sniper Entry Point',
         description: 'Waits for the configured entry digit, then buys a one-tick Digit Match contract.',
         tag: 'MATCH / DIFFER',
         marketLabel: 'Volatility 10',
@@ -203,7 +203,7 @@ export const MATECH_BOT_TEMPLATES = [
     },
     {
         id: 'matech-only-up-down-recovery',
-        name: 'Arrow Trader Only Up/Down Recovery',
+        name: 'Only Up/Down Recovery',
         description:
             'Alternates Only Ups and Only Downs on Volatility 25, with editable stake recovery and loss limits.',
         tag: 'ONLY UPS / DOWNS',
