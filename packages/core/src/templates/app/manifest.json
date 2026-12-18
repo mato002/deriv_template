@@ -1,7 +1,7 @@
 {
-    "name": "Matech traders",
-    "short_name": "Matech traders",
-    "description": "Trade forex, synthetic indices, and digital options on Matech traders.",
+    "name": "Arrow Trader",
+    "short_name": "Arrow Trader",
+    "description": "Trade forex, synthetic indices, and digital options on Arrow Trader.",
     "id": "/",
     "start_url": "{start_url_base}",
     "display": "standalone",

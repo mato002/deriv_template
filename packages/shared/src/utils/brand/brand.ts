@@ -21,8 +21,8 @@ type RuntimeDeploymentSettings = {
 const getRuntimeSettings = (): RuntimeDeploymentSettings =>
     typeof window === 'undefined'
         ? {}
-        : (window as Window & { __MATECH_DEPLOYMENT_SETTINGS__?: RuntimeDeploymentSettings })
-              .__MATECH_DEPLOYMENT_SETTINGS__ ?? {};
+        : ((window as Window & { __ARROW_TRADER_DEPLOYMENT_SETTINGS__?: RuntimeDeploymentSettings })
+              .__ARROW_TRADER_DEPLOYMENT_SETTINGS__ ?? {});
 
 export const getBrandDomain = (): string => {
     const configured_domain = getRuntimeSettings().production_hostname || config_data.brand_hostname.production;
@@ -92,15 +92,15 @@ export const getPlatformLogo = () => {
 
 // [AI]
 export const getBrandLogoDark = (): string => {
-    return (
-        getRuntimeSettings().brand_logo_dark ??
-        config_data.brand_logo_dark ??
-        config_data.brand_logo
-    );
+    return getRuntimeSettings().brand_logo_dark ?? config_data.brand_logo_dark ?? config_data.brand_logo;
 };
 
 export const getPlatformDescription = (): string => {
-    return getRuntimeSettings().platform_description ?? ((config_data.platform as Record<string, unknown>).description as string) ?? '';
+    return (
+        getRuntimeSettings().platform_description ??
+        ((config_data.platform as Record<string, unknown>).description as string) ??
+        ''
+    );
 };
 
 export const getRuntimeBrandColors = () => ({
@@ -141,7 +141,9 @@ export const getSeoConfig = (): TBrandSeoConfig => {
         description: runtime.seo_description || description,
         keywords: seo.keywords || '',
         og_image: seo.og_image || getPlatformLogo(),
-        og_image_alt: runtime.brand_name ? `${getBrandName()} — ${description}` : seo.og_image_alt || `${getBrandName()} — ${description}`,
+        og_image_alt: runtime.brand_name
+            ? `${getBrandName()} — ${description}`
+            : seo.og_image_alt || `${getBrandName()} — ${description}`,
         og_image_width: seo.og_image_width || '1200',
         og_image_height: seo.og_image_height || '630',
         twitter_card: seo.twitter_card || 'summary_large_image',

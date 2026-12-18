@@ -1,5 +1,5 @@
 {
-    "brand_name": "Matech traders",
+    "brand_name": "Arrow Trader",
     "brand_logo": "brand/brand-logo.svg",
     "brand_logo_dark": "brand/brand-logo-dark.svg",
     "brand_domain": "matechtraders.site",
@@ -9,19 +9,19 @@
         "production": "matechtraders.site"
     },
     "platform": {
-        "name": "Matech traders",
-        "description": "Trade forex, synthetic indices, and digital options on Matech traders. Build visual bots, scan last digits, and trade from advanced charts in one hub.",
+        "name": "Arrow Trader",
+        "description": "Trade forex, synthetic indices, and digital options on Arrow Trader. Build visual bots, scan last digits, and trade from advanced charts in one hub.",
         "logo": "brand/platform-logo.svg",
         "home_url": "/dashboard",
         "help_centre_url": "https://trade.deriv.com/help-centre"
     },
     "seo": {
         "default_title": "Online Trading Platform",
-        "title_template": "%s | Matech traders",
-        "description": "Trade forex, synthetic indices, and digital options on Matech traders. Build visual bots, scan last digits, and trade from advanced charts in one hub.",
-        "keywords": "Matech traders, forex trading, synthetic indices, digital options, trading bots, volatility index, last digit analyser, online trading platform, copy trading",
+        "title_template": "%s | Arrow Trader",
+        "description": "Trade forex, synthetic indices, and digital options on Arrow Trader. Build visual bots, scan last digits, and trade from advanced charts in one hub.",
+        "keywords": "Arrow Trader, forex trading, synthetic indices, digital options, trading bots, volatility index, last digit analyser, online trading platform, copy trading",
         "og_image": "brand/og-image.png",
-        "og_image_alt": "Matech traders — online trading platform for forex, synthetics, and digital options",
+        "og_image_alt": "Arrow Trader — online trading platform for forex, synthetics, and digital options",
         "og_image_width": "1200",
         "og_image_height": "630",
         "twitter_card": "summary_large_image",
@@ -70,7 +70,7 @@
     },
     "launch_screen": {
         "tagline": "TRADING HUB",
-        "welcome": "Welcome to Matech traders",
+        "welcome": "Welcome to Arrow Trader",
         "subtitle": "Trade forex, synthetics, and digital options.",
         "footer": "Preparing a seamless trading experience for you",
         "status_messages": [

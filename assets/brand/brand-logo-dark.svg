@@ -7,7 +7,7 @@
     <circle cx="50" cy="52" r="4" fill="#00E5FF"/>
   </g>
   <text x="120" y="62" font-family="'Inter', 'Plus Jakarta Sans', sans-serif" font-weight="800" font-size="36" fill="#FFFFFF" letter-spacing="-0.5">
-    MATECH<tspan fill="#00E5FF">TRADERS</tspan>
+    ARROW<tspan fill="#00E5FF" dx="8">TRADER</tspan>
   </text>
   <text x="122" y="82" font-family="'Inter', sans-serif" font-weight="500" font-size="12" fill="#94A3B8" letter-spacing="2">
     DERIV AUTOMATED TRADING

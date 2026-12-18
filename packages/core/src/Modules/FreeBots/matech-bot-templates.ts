@@ -37,7 +37,13 @@ const createInitialization = (config: TTemplateConfig) => {
             ? []
             : [setVariable('matech_entry_point', 'Entry Point', number(config.entryPoint))]),
         ...(config.alternateDirection
-            ? [setVariable('matech_next_direction', 'Next Direction', '<block type="logic_boolean"><field name="BOOL">FALSE</field></block>')]
+            ? [
+                  setVariable(
+                      'matech_next_direction',
+                      'Next Direction',
+                      '<block type="logic_boolean"><field name="BOOL">FALSE</field></block>'
+                  ),
+              ]
             : []),
         ...(config.barrier === undefined
             ? []
@@ -69,7 +75,11 @@ const createPurchase = (config: TTemplateConfig) => {
 const createRestart = (config: TTemplateConfig) => {
     const next_action = config.alternateDirection
         ? appendNext(
-              setVariable('matech_next_direction', 'Next Direction', `<block type="logic_negate"><value name="BOOL">${getVariable('matech_next_direction', 'Next Direction')}</value></block>`),
+              setVariable(
+                  'matech_next_direction',
+                  'Next Direction',
+                  `<block type="logic_negate"><value name="BOOL">${getVariable('matech_next_direction', 'Next Direction')}</value></block>`
+              ),
               '<block type="trade_again"></block>'
           )
         : '<block type="trade_again"></block>';
@@ -115,9 +125,10 @@ export const createMatechBotXml = (config: TTemplateConfig) => {
         ...(config.barrier === undefined ? [] : [variable('matech_prediction', 'Prediction')]),
     ].join('');
     const amount = `<value name="AMOUNT">${getVariable('matech_stake', 'Stake')}</value>`;
-    const prediction = config.barrier === undefined
-        ? `<field name="BARRIER"></field>`
-        : `<value name="PREDICTION">${getVariable('matech_prediction', 'Prediction')}</value><value name="BARRIER">${getVariable('matech_prediction', 'Prediction')}</value>`;
+    const prediction =
+        config.barrier === undefined
+            ? `<field name="BARRIER"></field>`
+            : `<value name="PREDICTION">${getVariable('matech_prediction', 'Prediction')}</value><value name="BARRIER">${getVariable('matech_prediction', 'Prediction')}</value>`;
 
     return `
 <xml xmlns="https://developers.google.com/blockly/xml">
@@ -138,34 +149,75 @@ export const createMatechBotXml = (config: TTemplateConfig) => {
 export const MATECH_BOT_TEMPLATES = [
     {
         id: 'matech-c4-volt-guard',
-        name: 'MATECH C4 Volt Guard',
+        name: 'Arrow Trader C4 Volt Guard',
         description: 'Digit Under 5 on Volatility 10 (1s), with editable take-profit, loss limit and restart blocks.',
         tag: 'OVER / UNDER',
         marketLabel: 'Volatility 10 (1s)',
-        xml: createMatechBotXml({ symbol: '1HZ10V', category: 'digits', tradeType: 'overunder', contractType: 'DIGITUNDER', purchaseType: 'DIGITUNDER', duration: 1, durationUnit: 't', candleInterval: 120, barrier: 5 }),
+        xml: createMatechBotXml({
+            symbol: '1HZ10V',
+            category: 'digits',
+            tradeType: 'overunder',
+            contractType: 'DIGITUNDER',
+            purchaseType: 'DIGITUNDER',
+            duration: 1,
+            durationUnit: 't',
+            candleInterval: 120,
+            barrier: 5,
+        }),
     },
     {
         id: 'matech-rise-equals-predictor',
-        name: 'MATECH Rise Equals Predictor',
+        name: 'Arrow Trader Rise Equals Predictor',
         description: 'Rise Equals on Volatility 10 with a configurable stake, stop and take-profit plan.',
         tag: 'RISE / FALL EQUALS',
         marketLabel: 'Volatility 10',
-        xml: createMatechBotXml({ symbol: 'R_10', category: 'callput', tradeType: 'risefallequals', contractType: 'CALLE', purchaseType: 'CALLE', duration: 1, durationUnit: 't', candleInterval: 60 }),
+        xml: createMatechBotXml({
+            symbol: 'R_10',
+            category: 'callput',
+            tradeType: 'risefallequals',
+            contractType: 'CALLE',
+            purchaseType: 'CALLE',
+            duration: 1,
+            durationUnit: 't',
+            candleInterval: 60,
+        }),
     },
     {
         id: 'matech-sniper-entry-point',
-        name: 'MATECH Sniper Entry Point',
+        name: 'Arrow Trader Sniper Entry Point',
         description: 'Waits for the configured entry digit, then buys a one-tick Digit Match contract.',
         tag: 'MATCH / DIFFER',
         marketLabel: 'Volatility 10',
-        xml: createMatechBotXml({ symbol: 'R_10', category: 'digits', tradeType: 'matchesdiffers', contractType: 'DIGITMATCH', purchaseType: 'DIGITMATCH', duration: 1, durationUnit: 't', candleInterval: 60, barrier: 5, entryPoint: 5 }),
+        xml: createMatechBotXml({
+            symbol: 'R_10',
+            category: 'digits',
+            tradeType: 'matchesdiffers',
+            contractType: 'DIGITMATCH',
+            purchaseType: 'DIGITMATCH',
+            duration: 1,
+            durationUnit: 't',
+            candleInterval: 60,
+            barrier: 5,
+            entryPoint: 5,
+        }),
     },
     {
         id: 'matech-only-up-down-recovery',
-        name: 'MATECH Only Up/Down Recovery',
-        description: 'Alternates Only Ups and Only Downs on Volatility 25, with editable stake recovery and loss limits.',
+        name: 'Arrow Trader Only Up/Down Recovery',
+        description:
+            'Alternates Only Ups and Only Downs on Volatility 25, with editable stake recovery and loss limits.',
         tag: 'ONLY UPS / DOWNS',
         marketLabel: 'Volatility 25',
-        xml: createMatechBotXml({ symbol: 'R_25', category: 'runhighlow', tradeType: 'runhighlow', contractType: 'BOTH', purchaseType: 'RUNHIGH', duration: 2, durationUnit: 't', candleInterval: 60, alternateDirection: true }),
+        xml: createMatechBotXml({
+            symbol: 'R_25',
+            category: 'runhighlow',
+            tradeType: 'runhighlow',
+            contractType: 'BOTH',
+            purchaseType: 'RUNHIGH',
+            duration: 2,
+            durationUnit: 't',
+            candleInterval: 60,
+            alternateDirection: true,
+        }),
     },
 ];

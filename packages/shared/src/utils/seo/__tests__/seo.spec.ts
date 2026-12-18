@@ -2,8 +2,8 @@ import { applyDocumentSeo, formatPageTitle, getCanonicalUrl, getOgImageUrl } fro
 
 describe('SEO helpers', () => {
     it('formats the page title with the brand template', () => {
-        expect(formatPageTitle('Bot Builder')).toBe('Bot Builder | Matech traders');
-        expect(formatPageTitle('')).toBe('Online Trading Platform | Matech traders');
+        expect(formatPageTitle('Bot Builder')).toBe('Bot Builder | Arrow Trader');
+        expect(formatPageTitle('')).toBe('Online Trading Platform | Arrow Trader');
     });
 
     it('builds canonical URLs from the brand hostname', () => {
@@ -23,7 +23,7 @@ describe('SEO helpers', () => {
             pathname: '/analyser',
         });
 
-        expect(document.title).toBe('Digit Analyser | Matech traders');
+        expect(document.title).toBe('Digit Analyser | Arrow Trader');
         expect(document.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(
             'Scan last digits on Volatility markets.'
         );

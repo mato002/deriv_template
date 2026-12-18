@@ -75,25 +75,25 @@
                 display: var(--initial-loader-display) !important;
             }
 
-            /* Matech traders launch screen */
+            /* Arrow Trader launch screen */
             :root {
-                --matech-primary: <%= brand_primary %>;
-                --matech-accent: <%= brand_accent %>;
-                --matech-bg: #0a0e14;
-                --matech-card: #121820;
-                --matech-border: rgba(255, 255, 255, 0.08);
-                --matech-text: #ffffff;
-                --matech-muted: #8b95a5;
+                --arrow-trader-primary: <%= brand_primary %>;
+                --arrow-trader-accent: <%= brand_accent %>;
+                --arrow-trader-bg: #0a0e14;
+                --arrow-trader-card: #121820;
+                --arrow-trader-border: rgba(255, 255, 255, 0.08);
+                --arrow-trader-text: #ffffff;
+                --arrow-trader-muted: #8b95a5;
             }
 
-            .matech-launch-screen {
+            .arrow-trader-launch-screen {
                 position: fixed;
                 inset: 0;
                 z-index: 99999;
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                background: var(--matech-bg);
+                background: var(--arrow-trader-bg);
                 font-family:
                     'IBM Plex Sans',
                     -apple-system,
@@ -106,23 +106,23 @@
                     visibility 0.5s ease;
             }
 
-            .matech-launch-screen--hidden {
+            .arrow-trader-launch-screen--hidden {
                 opacity: 0;
                 visibility: hidden;
                 pointer-events: none;
             }
 
-            .matech-launch-screen__bg {
+            .arrow-trader-launch-screen__bg {
                 position: absolute;
                 inset: 0;
                 background:
                     radial-gradient(ellipse 80% 50% at 50% 50%, rgba(0, 229, 192, 0.06) 0%, transparent 60%),
                     radial-gradient(ellipse 60% 40% at 20% 80%, rgba(255, 71, 87, 0.05) 0%, transparent 50%),
-                    var(--matech-bg);
+                    var(--arrow-trader-bg);
                 overflow: hidden;
             }
 
-            .matech-launch-screen__candles {
+            .arrow-trader-launch-screen__candles {
                 position: absolute;
                 inset: 0;
                 display: flex;
@@ -134,21 +134,21 @@
                 filter: blur(1px);
             }
 
-            .matech-launch-screen__candle {
+            .arrow-trader-launch-screen__candle {
                 width: 8px;
                 border-radius: 2px;
-                animation: matech-candle-pulse 3s ease-in-out infinite;
+                animation: arrow-trader-candle-pulse 3s ease-in-out infinite;
             }
 
-            .matech-launch-screen__candle--up {
+            .arrow-trader-launch-screen__candle--up {
                 background: linear-gradient(to top, #00e5c0, #00b894);
             }
 
-            .matech-launch-screen__candle--down {
+            .arrow-trader-launch-screen__candle--down {
                 background: linear-gradient(to top, #ff4757, #c0392b);
             }
 
-            @keyframes matech-candle-pulse {
+            @keyframes arrow-trader-candle-pulse {
                 0%,
                 100% {
                     opacity: 0.6;
@@ -160,21 +160,21 @@
                 }
             }
 
-            .matech-launch-screen__card {
+            .arrow-trader-launch-screen__card {
                 position: relative;
                 z-index: 2;
                 width: min(520px, 92vw);
                 padding: 2.5rem 2rem 2rem;
                 border-radius: 20px;
                 background: linear-gradient(145deg, rgba(18, 24, 32, 0.95), rgba(10, 14, 20, 0.98));
-                border: 1px solid var(--matech-border);
+                border: 1px solid var(--arrow-trader-border);
                 box-shadow:
                     0 24px 80px rgba(0, 0, 0, 0.6),
                     0 0 0 1px rgba(0, 229, 192, 0.05);
                 text-align: center;
             }
 
-            .matech-launch-screen__logo {
+            .arrow-trader-launch-screen__logo {
                 font-size: clamp(1.75rem, 5vw, 2.25rem);
                 font-weight: 800;
                 letter-spacing: 0.04em;
@@ -182,17 +182,17 @@
                 line-height: 1.1;
             }
 
-            .matech-launch-screen__logo-matech {
-                color: var(--matech-primary);
+            .arrow-trader-launch-screen__logo-arrow-trader {
+                color: var(--arrow-trader-primary);
                 text-shadow: 0 0 30px rgba(0, 229, 192, 0.4);
             }
 
-            .matech-launch-screen__logo-traders {
-                color: var(--matech-accent);
+            .arrow-trader-launch-screen__logo-trader {
+                color: var(--arrow-trader-accent);
                 text-shadow: 0 0 30px rgba(255, 71, 87, 0.3);
             }
 
-            .matech-launch-screen__tagline-row {
+            .arrow-trader-launch-screen__tagline-row {
                 display: flex;
                 align-items: center;
                 justify-content: center;
@@ -200,15 +200,15 @@
                 margin-bottom: 1.75rem;
             }
 
-            .matech-launch-screen__tagline {
+            .arrow-trader-launch-screen__tagline {
                 font-size: 0.7rem;
                 font-weight: 600;
                 letter-spacing: 0.25em;
-                color: var(--matech-muted);
+                color: var(--arrow-trader-muted);
                 text-transform: uppercase;
             }
 
-            .matech-launch-screen__live {
+            .arrow-trader-launch-screen__live {
                 display: inline-flex;
                 align-items: center;
                 gap: 0.35rem;
@@ -218,19 +218,19 @@
                 border: 1px solid rgba(0, 229, 192, 0.35);
                 font-size: 0.65rem;
                 font-weight: 700;
-                color: var(--matech-primary);
+                color: var(--arrow-trader-primary);
                 letter-spacing: 0.05em;
             }
 
-            .matech-launch-screen__live-dot {
+            .arrow-trader-launch-screen__live-dot {
                 width: 6px;
                 height: 6px;
                 border-radius: 50%;
-                background: var(--matech-primary);
-                animation: matech-live-blink 1.5s ease-in-out infinite;
+                background: var(--arrow-trader-primary);
+                animation: arrow-trader-live-blink 1.5s ease-in-out infinite;
             }
 
-            @keyframes matech-live-blink {
+            @keyframes arrow-trader-live-blink {
                 0%,
                 100% {
                     opacity: 1;
@@ -240,27 +240,27 @@
                 }
             }
 
-            .matech-launch-screen__welcome {
+            .arrow-trader-launch-screen__welcome {
                 font-size: 1.15rem;
                 font-weight: 600;
-                color: var(--matech-text);
+                color: var(--arrow-trader-text);
                 margin: 0 0 0.35rem;
             }
 
-            .matech-launch-screen__subtitle {
+            .arrow-trader-launch-screen__subtitle {
                 font-size: 0.875rem;
-                color: var(--matech-muted);
+                color: var(--arrow-trader-muted);
                 margin: 0 0 1.75rem;
             }
 
-            .matech-launch-screen__progress-wrap {
+            .arrow-trader-launch-screen__progress-wrap {
                 display: flex;
                 align-items: center;
                 gap: 0.75rem;
                 margin-bottom: 0.75rem;
             }
 
-            .matech-launch-screen__progress-bar {
+            .arrow-trader-launch-screen__progress-bar {
                 flex: 1;
                 height: 4px;
                 border-radius: 999px;
@@ -268,50 +268,50 @@
                 overflow: hidden;
             }
 
-            .matech-launch-screen__progress-fill {
+            .arrow-trader-launch-screen__progress-fill {
                 height: 100%;
                 width: 0%;
                 border-radius: 999px;
-                background: linear-gradient(90deg, var(--matech-primary), var(--matech-accent));
+                background: linear-gradient(90deg, var(--arrow-trader-primary), var(--arrow-trader-accent));
                 transition: width 0.3s ease;
                 box-shadow: 0 0 12px rgba(0, 229, 192, 0.5);
             }
 
-            .matech-launch-screen__progress-pct {
+            .arrow-trader-launch-screen__progress-pct {
                 font-size: 0.75rem;
                 font-weight: 600;
-                color: var(--matech-muted);
+                color: var(--arrow-trader-muted);
                 min-width: 2.5rem;
                 text-align: right;
             }
 
-            .matech-launch-screen__status {
+            .arrow-trader-launch-screen__status {
                 display: flex;
                 align-items: center;
                 justify-content: center;
                 gap: 0.5rem;
                 font-size: 0.8rem;
-                color: var(--matech-muted);
+                color: var(--arrow-trader-muted);
                 margin-bottom: 1.25rem;
                 min-height: 1.5rem;
             }
 
-            .matech-launch-screen__spinner {
+            .arrow-trader-launch-screen__spinner {
                 width: 14px;
                 height: 14px;
                 border: 2px solid rgba(255, 255, 255, 0.1);
-                border-top-color: var(--matech-primary);
+                border-top-color: var(--arrow-trader-primary);
                 border-radius: 50%;
-                animation: matech-spin 0.8s linear infinite;
+                animation: arrow-trader-spin 0.8s linear infinite;
             }
 
-            @keyframes matech-spin {
+            @keyframes arrow-trader-spin {
                 to {
                     transform: rotate(360deg);
                 }
             }
 
-            .matech-launch-screen__steps {
+            .arrow-trader-launch-screen__steps {
                 display: flex;
                 align-items: center;
                 justify-content: center;
@@ -319,7 +319,7 @@
                 margin-bottom: 1.75rem;
             }
 
-            .matech-launch-screen__step {
+            .arrow-trader-launch-screen__step {
                 width: 8px;
                 height: 8px;
                 border-radius: 50%;
@@ -327,72 +327,72 @@
                 transition: all 0.3s ease;
             }
 
-            .matech-launch-screen__step--active {
+            .arrow-trader-launch-screen__step--active {
                 width: 24px;
                 border-radius: 999px;
-                background: var(--matech-primary);
+                background: var(--arrow-trader-primary);
                 box-shadow: 0 0 12px rgba(0, 229, 192, 0.5);
             }
 
-            .matech-launch-screen__features {
+            .arrow-trader-launch-screen__features {
                 display: grid;
                 grid-template-columns: repeat(3, 1fr);
                 gap: 1rem;
                 margin-bottom: 1.5rem;
             }
 
-            .matech-launch-screen__feature {
+            .arrow-trader-launch-screen__feature {
                 display: flex;
                 flex-direction: column;
                 align-items: center;
                 gap: 0.5rem;
             }
 
-            .matech-launch-screen__feature-icon {
+            .arrow-trader-launch-screen__feature-icon {
                 width: 44px;
                 height: 44px;
                 border-radius: 50%;
                 background: rgba(255, 255, 255, 0.04);
-                border: 1px solid var(--matech-border);
+                border: 1px solid var(--arrow-trader-border);
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                color: var(--matech-muted);
+                color: var(--arrow-trader-muted);
             }
 
-            .matech-launch-screen__feature-label {
+            .arrow-trader-launch-screen__feature-label {
                 font-size: 0.7rem;
-                color: var(--matech-muted);
+                color: var(--arrow-trader-muted);
                 line-height: 1.2;
             }
 
-            .matech-launch-screen__footer {
+            .arrow-trader-launch-screen__footer {
                 font-size: 0.75rem;
                 font-style: italic;
                 color: rgba(139, 149, 165, 0.7);
                 margin: 0;
             }
 
-            .matech-launch-screen__ticker {
+            .arrow-trader-launch-screen__ticker {
                 position: absolute;
                 bottom: 0;
                 left: 0;
                 right: 0;
                 z-index: 3;
                 background: rgba(8, 12, 18, 0.95);
-                border-top: 1px solid var(--matech-border);
+                border-top: 1px solid var(--arrow-trader-border);
                 padding: 0.6rem 0;
                 overflow: hidden;
             }
 
-            .matech-launch-screen__ticker-track {
+            .arrow-trader-launch-screen__ticker-track {
                 display: flex;
                 gap: 2rem;
-                animation: matech-ticker 40s linear infinite;
+                animation: arrow-trader-ticker 40s linear infinite;
                 white-space: nowrap;
             }
 
-            @keyframes matech-ticker {
+            @keyframes arrow-trader-ticker {
                 0% {
                     transform: translateX(0);
                 }
@@ -401,24 +401,24 @@
                 }
             }
 
-            .matech-launch-screen__ticker-item {
+            .arrow-trader-launch-screen__ticker-item {
                 display: inline-flex;
                 align-items: center;
                 gap: 0.5rem;
                 font-size: 0.75rem;
-                color: var(--matech-muted);
+                color: var(--arrow-trader-muted);
             }
 
-            .matech-launch-screen__ticker-symbol {
+            .arrow-trader-launch-screen__ticker-symbol {
                 font-weight: 600;
-                color: var(--matech-text);
+                color: var(--arrow-trader-text);
             }
 
-            .matech-launch-screen__ticker-up {
+            .arrow-trader-launch-screen__ticker-up {
                 color: #00e5c0;
             }
 
-            .matech-launch-screen__ticker-down {
+            .arrow-trader-launch-screen__ticker-down {
                 color: #ff4757;
             }
         </style>
@@ -459,7 +459,7 @@
             var isMobileApp = urlParams.get('is_mobile_app') === 'true';
             if (isMobileApp) {
                 document.documentElement.style.setProperty('--initial-loader-display', 'none');
-                var launchScreen = document.getElementById('matech-launch-screen');
+                var launchScreen = document.getElementById('arrow-trader-launch-screen');
                 if (launchScreen) launchScreen.style.display = 'none';
             }
         </script>
@@ -555,37 +555,37 @@
     </head>
 
     <body class="body theme">
-        <div id="matech-launch-screen" class="matech-launch-screen" aria-live="polite" aria-label="Loading">
-            <div class="matech-launch-screen__bg">
-                <div class="matech-launch-screen__candles" id="matech-candles"></div>
+        <div id="arrow-trader-launch-screen" class="arrow-trader-launch-screen" aria-live="polite" aria-label="Loading">
+            <div class="arrow-trader-launch-screen__bg">
+                <div class="arrow-trader-launch-screen__candles" id="arrow-trader-candles"></div>
             </div>
-            <div class="matech-launch-screen__card">
-                <h1 class="matech-launch-screen__logo">
-                    <span class="matech-launch-screen__logo-matech">MATECH</span
-                    ><span class="matech-launch-screen__logo-traders">TRADERS</span>
+            <div class="arrow-trader-launch-screen__card">
+                <h1 class="arrow-trader-launch-screen__logo">
+                    <span class="arrow-trader-launch-screen__logo-arrow-trader">ARROW</span>
+                    <span class="arrow-trader-launch-screen__logo-trader">TRADER</span>
                 </h1>
-                <div class="matech-launch-screen__tagline-row">
-                    <span class="matech-launch-screen__tagline"><%= launch_tagline %></span>
-                    <span class="matech-launch-screen__live"
-                        ><span class="matech-launch-screen__live-dot"></span>+ LIVE</span
+                <div class="arrow-trader-launch-screen__tagline-row">
+                    <span class="arrow-trader-launch-screen__tagline"><%= launch_tagline %></span>
+                    <span class="arrow-trader-launch-screen__live"
+                        ><span class="arrow-trader-launch-screen__live-dot"></span>+ LIVE</span
                     >
                 </div>
-                <p class="matech-launch-screen__welcome"><%= launch_welcome %></p>
-                <p class="matech-launch-screen__subtitle"><%= launch_subtitle %></p>
-                <div class="matech-launch-screen__progress-wrap">
-                    <div class="matech-launch-screen__progress-bar">
-                        <div class="matech-launch-screen__progress-fill" id="matech-progress-fill"></div>
+                <p class="arrow-trader-launch-screen__welcome"><%= launch_welcome %></p>
+                <p class="arrow-trader-launch-screen__subtitle"><%= launch_subtitle %></p>
+                <div class="arrow-trader-launch-screen__progress-wrap">
+                    <div class="arrow-trader-launch-screen__progress-bar">
+                        <div class="arrow-trader-launch-screen__progress-fill" id="arrow-trader-progress-fill"></div>
                     </div>
-                    <span class="matech-launch-screen__progress-pct" id="matech-progress-pct">0%</span>
+                    <span class="arrow-trader-launch-screen__progress-pct" id="arrow-trader-progress-pct">0%</span>
                 </div>
-                <div class="matech-launch-screen__status">
-                    <span class="matech-launch-screen__spinner"></span>
-                    <span id="matech-status-text">Connecting...</span>
+                <div class="arrow-trader-launch-screen__status">
+                    <span class="arrow-trader-launch-screen__spinner"></span>
+                    <span id="arrow-trader-status-text">Connecting...</span>
                 </div>
-                <div class="matech-launch-screen__steps" id="matech-steps"></div>
-                <div class="matech-launch-screen__features">
-                    <div class="matech-launch-screen__feature">
-                        <div class="matech-launch-screen__feature-icon">
+                <div class="arrow-trader-launch-screen__steps" id="arrow-trader-steps"></div>
+                <div class="arrow-trader-launch-screen__features">
+                    <div class="arrow-trader-launch-screen__feature">
+                        <div class="arrow-trader-launch-screen__feature-icon">
                             <svg
                                 width="20"
                                 height="20"
@@ -598,10 +598,10 @@
                                 <path d="M7 16l4-8 4 4 6-10" />
                             </svg>
                         </div>
-                        <span class="matech-launch-screen__feature-label">Advanced Charts</span>
+                        <span class="arrow-trader-launch-screen__feature-label">Advanced Charts</span>
                     </div>
-                    <div class="matech-launch-screen__feature">
-                        <div class="matech-launch-screen__feature-icon">
+                    <div class="arrow-trader-launch-screen__feature">
+                        <div class="arrow-trader-launch-screen__feature-icon">
                             <svg
                                 width="20"
                                 height="20"
@@ -616,10 +616,10 @@
                                 <circle cx="15" cy="14" r="1" fill="currentColor" />
                             </svg>
                         </div>
-                        <span class="matech-launch-screen__feature-label">Trading Bots</span>
+                        <span class="arrow-trader-launch-screen__feature-label">Trading Bots</span>
                     </div>
-                    <div class="matech-launch-screen__feature">
-                        <div class="matech-launch-screen__feature-icon">
+                    <div class="arrow-trader-launch-screen__feature">
+                        <div class="arrow-trader-launch-screen__feature-icon">
                             <svg
                                 width="20"
                                 height="20"
@@ -636,24 +636,24 @@
                                 <path d="M16 8l-8 8" />
                             </svg>
                         </div>
-                        <span class="matech-launch-screen__feature-label">Copy Trading</span>
+                        <span class="arrow-trader-launch-screen__feature-label">Copy Trading</span>
                     </div>
                 </div>
-                <p class="matech-launch-screen__footer"><%= launch_footer %></p>
+                <p class="arrow-trader-launch-screen__footer"><%= launch_footer %></p>
             </div>
-            <div class="matech-launch-screen__ticker">
-                <div class="matech-launch-screen__ticker-track" id="matech-ticker"></div>
+            <div class="arrow-trader-launch-screen__ticker">
+                <div class="arrow-trader-launch-screen__ticker-track" id="arrow-trader-ticker"></div>
             </div>
         </div>
         <script type="text/javascript">
             (function () {
                 var statusMessages = <%= launch_status_messages %>;
-                var progressFill = document.getElementById('matech-progress-fill');
-                var progressPct = document.getElementById('matech-progress-pct');
-                var statusText = document.getElementById('matech-status-text');
-                var stepsEl = document.getElementById('matech-steps');
-                var candlesEl = document.getElementById('matech-candles');
-                var tickerEl = document.getElementById('matech-ticker');
+                var progressFill = document.getElementById('arrow-trader-progress-fill');
+                var progressPct = document.getElementById('arrow-trader-progress-pct');
+                var statusText = document.getElementById('arrow-trader-status-text');
+                var stepsEl = document.getElementById('arrow-trader-steps');
+                var candlesEl = document.getElementById('arrow-trader-candles');
+                var tickerEl = document.getElementById('arrow-trader-ticker');
                 var progress = 0;
                 var stepIndex = 0;
                 var isComplete = false;
@@ -675,7 +675,7 @@
                     for (var i = 0; i < 40; i++) {
                         var h = 30 + Math.random() * 120;
                         var c = document.createElement('div');
-                        c.className = 'matech-launch-screen__candle ' + (Math.random() > 0.45 ? 'matech-launch-screen__candle--up' : 'matech-launch-screen__candle--down');
+                        c.className = 'arrow-trader-launch-screen__candle ' + (Math.random() > 0.45 ? 'arrow-trader-launch-screen__candle--up' : 'arrow-trader-launch-screen__candle--down');
                         c.style.height = h + 'px';
                         c.style.animationDelay = (Math.random() * 2) + 's';
                         candlesEl.appendChild(c);
@@ -686,7 +686,7 @@
                     if (!stepsEl) return;
                     for (var i = 0; i < statusMessages.length; i++) {
                         var dot = document.createElement('span');
-                        dot.className = 'matech-launch-screen__step' + (i === 0 ? ' matech-launch-screen__step--active' : '');
+                        dot.className = 'arrow-trader-launch-screen__step' + (i === 0 ? ' arrow-trader-launch-screen__step--active' : '');
                         stepsEl.appendChild(dot);
                     }
                 }
@@ -696,10 +696,10 @@
                     var html = '';
                     for (var r = 0; r < 2; r++) {
                         tickerData.forEach(function (item) {
-                            html += '<span class="matech-launch-screen__ticker-item">' +
-                                '<span class="matech-launch-screen__ticker-symbol">' + item.sym + '</span>' +
+                            html += '<span class="arrow-trader-launch-screen__ticker-item">' +
+                                '<span class="arrow-trader-launch-screen__ticker-symbol">' + item.sym + '</span>' +
                                 '<span>' + item.price + '</span>' +
-                                '<span class="' + (item.up ? 'matech-launch-screen__ticker-up' : 'matech-launch-screen__ticker-down') + '">' + item.chg + '</span>' +
+                                '<span class="' + (item.up ? 'arrow-trader-launch-screen__ticker-up' : 'arrow-trader-launch-screen__ticker-down') + '">' + item.chg + '</span>' +
                                 '</span>';
                         });
                     }
@@ -715,7 +715,7 @@
                     if (stepsEl) {
                         var dots = stepsEl.children;
                         for (var i = 0; i < dots.length; i++) {
-                            dots[i].className = 'matech-launch-screen__step' + (i === stepIndex ? ' matech-launch-screen__step--active' : '');
+                            dots[i].className = 'arrow-trader-launch-screen__step' + (i === stepIndex ? ' arrow-trader-launch-screen__step--active' : '');
                         }
                     }
                 }
@@ -741,7 +741,7 @@
                 if (statusMessages.length) statusText.textContent = statusMessages[0];
                 tick = setInterval(tickProgress, 400);
 
-                window.MatechLaunchScreen = {
+                window.ArrowTraderLaunchScreen = {
                     complete: function () {
                         if (isComplete) return;
                         isComplete = true;
@@ -749,9 +749,9 @@
                         progress = 100;
                         stepIndex = statusMessages.length - 1;
                         updateUI();
-                        var screen = document.getElementById('matech-launch-screen');
+                        var screen = document.getElementById('arrow-trader-launch-screen');
                         setTimeout(function () {
-                            if (screen) screen.classList.add('matech-launch-screen--hidden');
+                            if (screen) screen.classList.add('arrow-trader-launch-screen--hidden');
                             setTimeout(function () {
                                 if (screen && screen.parentNode) screen.parentNode.removeChild(screen);
                             }, 600);

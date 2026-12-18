@@ -42,8 +42,7 @@ const WINDOW_SIZE = 40;
 
 const percent = (count: number, total: number) => (total ? Math.round((count / total) * 1000) / 10 : 0);
 
-const topDigit = (counts: number[]) =>
-    counts.reduce((best, count, digit) => (count > counts[best] ? digit : best), 0);
+const topDigit = (counts: number[]) => counts.reduce((best, count, digit) => (count > counts[best] ? digit : best), 0);
 
 const buildEntrySignal = (strategy: TStrategyId, digits: number[]): TEntrySignal | null => {
     if (digits.length < WINDOW_SIZE) return null;
@@ -376,7 +375,9 @@ const ScannerMarketCard = ({
                         {signal.label}
                     </strong>
                     <div className='dt-scanner__signal-copy'>
-                        <b>{signal.percentage}% of last {WINDOW_SIZE} ticks</b>
+                        <b>
+                            {signal.percentage}% of last {WINDOW_SIZE} ticks
+                        </b>
                         <span>Entry gate met · observed frequency</span>
                     </div>
                 </div>
@@ -399,7 +400,10 @@ const ScannerMarketCard = ({
                 </div>
             )}
 
-            <div className={`dt-scanner__digit-strip dt-scanner__digit-strip--${strategy}`} aria-label={`Latest ${recent_digits.length} digits`}>
+            <div
+                className={`dt-scanner__digit-strip dt-scanner__digit-strip--${strategy}`}
+                aria-label={`Latest ${recent_digits.length} digits`}
+            >
                 {recent_digits.slice(-12).map((digit, index) => (
                     <span
                         key={`${index}-${digit}`}
@@ -412,7 +416,7 @@ const ScannerMarketCard = ({
 
             {signal && (
                 <Button primary className='dt-scanner__use-signal' type='button' onClick={loadSignal}>
-                    <Localize i18n_default_text='Trade with Matech' /> <span aria-hidden='true'>→</span>
+                    <Localize i18n_default_text='Trade with Arrow Trader' /> <span aria-hidden='true'>→</span>
                 </Button>
             )}
 
@@ -438,12 +442,16 @@ const SignalScanner = () => {
         <div className='dt-scanner' data-testid='dt_signal_scanner'>
             <div className='dt-scanner__header'>
                 <div>
-                    <h1><Localize i18n_default_text='Signals Scanner' /></h1>
+                    <h1>
+                        <Localize i18n_default_text='Signals Scanner' />
+                    </h1>
                     <p>
                         <Localize i18n_default_text='Continuously scan live ticks across every Volatility market and watch for entry conditions.' />
                     </p>
                 </div>
-                <span className='dt-scanner__live-pill'><i /> <Localize i18n_default_text='Live ticks' /></span>
+                <span className='dt-scanner__live-pill'>
+                    <i /> <Localize i18n_default_text='Live ticks' />
+                </span>
             </div>
 
             <div className='dt-scanner__controls'>
@@ -462,7 +470,8 @@ const SignalScanner = () => {
                     ))}
                 </div>
                 <p className='dt-scanner__rule'>
-                    Entry gate: <strong>{selected_strategy.threshold}%</strong> observed in the latest {WINDOW_SIZE} ticks · scans update on every new tick
+                    Entry gate: <strong>{selected_strategy.threshold}%</strong> observed in the latest {WINDOW_SIZE}{' '}
+                    ticks · scans update on every new tick
                 </p>
             </div>
 

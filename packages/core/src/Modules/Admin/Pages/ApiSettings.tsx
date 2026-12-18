@@ -352,7 +352,7 @@ const ApiSettings = () => {
                         placeholder='www.example.com'
                         autoComplete='url'
                     />
-                    <small>Enter the host name only, such as matechtraders.site.</small>
+                    <small>Enter the host name only; do not include a protocol or path.</small>
                 </label>
                 <label className='api-settings__field'>
                     <span>OAuth redirect URI</span>

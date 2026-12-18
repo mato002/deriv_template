@@ -25,8 +25,9 @@ const initApp = async () => {
         });
         if (settings_response.ok) {
             const runtime_settings = await settings_response.json();
-            (window as Window & { __MATECH_DEPLOYMENT_SETTINGS__?: Record<string, string> })
-                .__MATECH_DEPLOYMENT_SETTINGS__ = runtime_settings;
+            (
+                window as Window & { __ARROW_TRADER_DEPLOYMENT_SETTINGS__?: Record<string, string> }
+            ).__ARROW_TRADER_DEPLOYMENT_SETTINGS__ = runtime_settings;
             const root_style = document.documentElement.style;
             if (runtime_settings.brand_primary_color) {
                 root_style.setProperty('--brand-primary', runtime_settings.brand_primary_color);
@@ -52,8 +53,8 @@ const initApp = async () => {
         root.render(<App root_store={root_store} />);
     }
 
-    if (window.MatechLaunchScreen?.complete) {
-        window.MatechLaunchScreen.complete();
+    if (window.ArrowTraderLaunchScreen?.complete) {
+        window.ArrowTraderLaunchScreen.complete();
     }
 };
 
@@ -63,8 +64,8 @@ if (captureLegacyOAuthCallback()) {
     initApp().catch(error => {
         // eslint-disable-next-line no-console
         console.error('[App] Failed to initialize:', error);
-        if (window.MatechLaunchScreen?.complete) {
-            window.MatechLaunchScreen.complete();
+        if (window.ArrowTraderLaunchScreen?.complete) {
+            window.ArrowTraderLaunchScreen.complete();
         }
     });
 }
