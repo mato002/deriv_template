@@ -17,6 +17,7 @@ import RiskDisclaimer from '../../Components/Layout/risk-disclaimer';
 import AccountLoginGate from '../../Components/Layout/account-login-gate';
 
 import '../../Components/Layout/bot-activity-panel.scss';
+import '../../Components/Layout/bot-activity-executions.scss';
 
 const AppContents = observer(({ children }) => {
     const [show_cookie_banner, setShowCookieBanner] = React.useState(false);

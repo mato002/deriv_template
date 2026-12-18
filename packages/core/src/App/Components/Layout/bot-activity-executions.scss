@@ -1,0 +1,149 @@
+.bot-activity-panel__market {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.8rem;
+}
+
+.bot-activity-panel__market strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.bot-activity-panel__contract-type {
+    flex-shrink: 0;
+    font-weight: 600;
+}
+
+.bot-activity-panel__currency {
+    display: inline-flex;
+    margin: 0.2rem 0 0.8rem;
+    padding: 0.4rem 0.7rem;
+    border-radius: 0.4rem;
+    background: #d9eeee;
+    color: #407579;
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.bot-activity-panel__settlement-flash {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0.8rem 1.2rem 0;
+    padding: 1rem 1.4rem;
+    border: 1px solid currentcolor;
+    border-radius: 0.7rem;
+    background: #fff;
+    animation: bot-activity-settlement-flash 3.6s ease both;
+}
+
+.bot-activity-panel__settlement-flash strong {
+    font-size: 1.4rem;
+}
+
+.bot-activity-panel__settlement-flash span {
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.bot-activity-panel__settlement-flash.is-profit {
+    border-color: #b9e3d6;
+    background: #e8f8f2;
+    color: #07815f;
+}
+
+.bot-activity-panel__settlement-flash.is-loss {
+    border-color: #f0c8cd;
+    background: #fff0f1;
+    color: #c93545;
+}
+
+.bot-activity-panel__executions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    margin-top: 1.8rem;
+}
+
+.bot-activity-panel__executions h3 {
+    margin: 0 0 0.2rem;
+    color: var(--color-text-primary, #18232b);
+    font-size: 1.5rem;
+}
+
+.bot-activity-panel__execution {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.1rem;
+    border: 1px solid #e5e8ea;
+    border-radius: 0.7rem;
+    background: #fff;
+}
+
+.bot-activity-panel__execution > div {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.bot-activity-panel__execution > div:last-child {
+    flex-shrink: 0;
+    align-items: flex-end;
+}
+
+.bot-activity-panel__execution strong {
+    overflow: hidden;
+    color: #303a40;
+    font-size: 1.3rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bot-activity-panel__execution span {
+    overflow: hidden;
+    color: #596871;
+    font-size: 1.1rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bot-activity-panel__execution small {
+    color: #7a858d;
+    font-size: 1rem;
+}
+
+.bot-activity-panel__execution .is-profit {
+    color: #07815f;
+}
+
+.bot-activity-panel__execution .is-loss {
+    color: #c93545;
+}
+
+.bot-activity-panel__waiting,
+.bot-activity-panel__empty {
+    min-height: 16rem;
+}
+
+@keyframes bot-activity-settlement-flash {
+    0% {
+        opacity: 0;
+        transform: translateY(-0.4rem);
+    }
+
+    12%,
+    82% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    100% {
+        opacity: 0;
+        transform: translateY(-0.4rem);
+    }
+}
