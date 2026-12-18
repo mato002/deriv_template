@@ -52,7 +52,8 @@ type TActivity = {
     journal: Array<{ id: string; time: number; type: string; message: string }>;
 };
 
-const storage_key = (account_id: string, key: string) => `deriv_bot_v1_${encodeURIComponent(account_id || 'guest')}_${key}`;
+const storage_key = (account_id: string, key: string) =>
+    `deriv_bot_v1_${encodeURIComponent(account_id || 'guest')}_${key}`;
 
 const empty_activity = (account_id: string): TActivity => ({
     account_id,
@@ -95,11 +96,18 @@ const TransactionDetailPopover = ({
             const popover_height = content.offsetHeight;
             setPosition({
                 left: Math.max(8, bounds.left - popover_width - 12),
-                top: Math.max(8, Math.min(window.innerHeight - popover_height - 8, bounds.top + bounds.height / 2 - popover_height / 2)),
+                top: Math.max(
+                    8,
+                    Math.min(
+                        window.innerHeight - popover_height - 8,
+                        bounds.top + bounds.height / 2 - popover_height / 2
+                    )
+                ),
             });
         };
         const onOutsidePointerDown = (event: PointerEvent) => {
-            if (!content_ref.current?.contains(event.target as Node) && !anchor_row.contains(event.target as Node)) onClose();
+            if (!content_ref.current?.contains(event.target as Node) && !anchor_row.contains(event.target as Node))
+                onClose();
         };
         updatePosition();
         document.addEventListener('scroll', updatePosition, true);
@@ -117,9 +125,14 @@ const TransactionDetailPopover = ({
     const started_at_ms = started_at && started_at < 1e12 ? started_at * 1000 : started_at;
     const duration_multiplier: Record<string, number> = { s: 1_000, m: 60_000, h: 3_600_000, d: 86_400_000 };
     const duration_ms = Number(transaction.duration || 0) * (duration_multiplier[transaction.duration_unit || ''] || 0);
-    const exit_time = transaction.expires_at || (started_at_ms && duration_ms ? started_at_ms + duration_ms : undefined);
+    const exit_time =
+        transaction.expires_at || (started_at_ms && duration_ms ? started_at_ms + duration_ms : undefined);
     const details = [
-        { label: localize('Reference IDs'), value: `${transaction.buy_reference || transaction.reference || transaction.contract_id || '—'} (Buy)\n${transaction.sell_reference || '—'} (Sell)`, is_multiline: true },
+        {
+            label: localize('Reference IDs'),
+            value: `${transaction.buy_reference || transaction.reference || transaction.contract_id || '—'} (Buy)\n${transaction.sell_reference || '—'} (Sell)`,
+            is_multiline: true,
+        },
         { label: localize('Duration'), value: transaction.duration ? `${transaction.duration} ${duration_unit}` : '—' },
         { label: localize('Barrier'), value: transaction.barrier || '—' },
         { label: localize('Start time'), value: formatUtcDateTime(started_at) },
@@ -131,7 +144,11 @@ const TransactionDetailPopover = ({
         <div
             ref={content_ref}
             className='bot-activity-panel__transaction-detail'
-            style={position ? { left: `${position.left}px`, top: `${position.top}px` } : { left: '-10000px', top: '-10000px' }}
+            style={
+                position
+                    ? { left: `${position.left}px`, top: `${position.top}px` }
+                    : { left: '-10000px', top: '-10000px' }
+            }
             onClick={event => event.stopPropagation()}
         >
             {details.map(detail => (
@@ -155,11 +172,17 @@ const readList = <T,>(key: string): T[] => {
 };
 
 const downloadCsv = (filename: string, rows: unknown[][]) => {
-    const csv = rows.map(row => row.map(value => {
-        const text = String(value ?? '');
-        const safe = /^[=+\-@]/.test(text) ? `'${text}` : text;
-        return `"${safe.replace(/"/g, '""')}"`;
-    }).join(',')).join('\n');
+    const csv = rows
+        .map(row =>
+            row
+                .map(value => {
+                    const text = String(value ?? '');
+                    const safe = /^[=+\-@]/.test(text) ? `'${text}` : text;
+                    return `"${safe.replace(/"/g, '""')}"`;
+                })
+                .join(',')
+        )
+        .join('\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
@@ -198,7 +221,10 @@ const BotActivityPanel = observer(() => {
         const refresh = () => {
             const next = empty_activity(account_id);
             try {
-                next.stats = { ...next.stats, ...JSON.parse(localStorage.getItem(storage_key(account_id, 'stats')) || '{}') };
+                next.stats = {
+                    ...next.stats,
+                    ...JSON.parse(localStorage.getItem(storage_key(account_id, 'stats')) || '{}'),
+                };
                 const persisted = JSON.parse(localStorage.getItem(storage_key(account_id, 'activity')) || '{}');
                 next.run_status = persisted.run_status || 'Ready';
                 next.run_error = persisted.run_error || '';
@@ -252,7 +278,19 @@ const BotActivityPanel = observer(() => {
 
     const requestRun = () => {
         if (!client.is_logged_in) {
-            void redirectToLogin(common.current_language);
+            redirectToLogin(common.current_language);
+            return;
+        }
+        if (pathname.startsWith(routes.speedbot)) {
+            window.dispatchEvent(new CustomEvent('deriv-speedbot-command', { detail: { command: 'run' } }));
+            return;
+        }
+        if (pathname.startsWith(routes.quickbot)) {
+            window.dispatchEvent(new CustomEvent('deriv-quickbot-command', { detail: { command: 'run' } }));
+            return;
+        }
+        if (pathname.startsWith(routes.double_double)) {
+            window.dispatchEvent(new CustomEvent('deriv-double-double-command', { detail: { command: 'run' } }));
             return;
         }
         if (pathname.startsWith(routes.bot)) {
@@ -272,6 +310,18 @@ const BotActivityPanel = observer(() => {
         runtime.contentWindow?.postMessage({ type: 'deriv-bot-command', command: 'run' }, window.location.origin);
     };
     const requestStop = () => {
+        if (pathname.startsWith(routes.speedbot)) {
+            window.dispatchEvent(new CustomEvent('deriv-speedbot-command', { detail: { command: 'stop' } }));
+            return;
+        }
+        if (pathname.startsWith(routes.quickbot)) {
+            window.dispatchEvent(new CustomEvent('deriv-quickbot-command', { detail: { command: 'stop' } }));
+            return;
+        }
+        if (pathname.startsWith(routes.double_double)) {
+            window.dispatchEvent(new CustomEvent('deriv-double-double-command', { detail: { command: 'stop' } }));
+            return;
+        }
         if (pathname.startsWith(routes.bot)) {
             window.dispatchEvent(new CustomEvent('deriv-bot-command', { detail: { command: 'stop' } }));
             return;
@@ -281,7 +331,12 @@ const BotActivityPanel = observer(() => {
     };
     const requestReset = () => {
         if (activity.is_running) return;
-        if (pathname.startsWith(routes.bot)) {
+        if (
+            pathname.startsWith(routes.bot) ||
+            pathname.startsWith(routes.speedbot) ||
+            pathname.startsWith(routes.quickbot) ||
+            pathname.startsWith(routes.double_double)
+        ) {
             window.dispatchEvent(new CustomEvent('deriv-bot-command', { detail: { command: 'reset' } }));
         }
         const runtime = document.getElementById('deriv-bot-runtime-frame') as HTMLIFrameElement | null;
@@ -298,7 +353,8 @@ const BotActivityPanel = observer(() => {
         }
         setActivity(empty_activity(account_id));
     };
-    const money = (value: number, source_currency = client.currency || 'USD') => formatAmount(Number(value || 0), source_currency);
+    const money = (value: number, source_currency = client.currency || 'USD') =>
+        formatAmount(Number(value || 0), source_currency);
     // Bot activity is persisted locally, while manual contracts arrive through
     // the live portfolio store. Merge them by contract ID so the shared panel
     // reflects trades opened from either flow without showing bot trades twice.
@@ -308,9 +364,12 @@ const BotActivityPanel = observer(() => {
         const buy_price = Number(contract.buy_price ?? position.purchase ?? 0);
         const profit_value = contract.profit ?? position.profit_loss;
         const profit = profit_value === undefined || profit_value === null ? undefined : Number(profit_value);
-        const status = contract.is_sold || position.is_sold
-            ? (contract.status === 'won' || position.result === 'won' ? 'won' : 'lost')
-            : 'open';
+        const status =
+            contract.is_sold || position.is_sold
+                ? contract.status === 'won' || position.result === 'won'
+                    ? 'won'
+                    : 'lost'
+                : 'open';
         const raw_time = Number(contract.date_start || contract.purchase_time || Date.now() / 1000);
 
         return {
@@ -346,14 +405,23 @@ const BotActivityPanel = observer(() => {
     const live_contract_ids = new Set(live_transactions.map(transaction => transaction.contract_id));
     const transactions = [
         ...live_transactions,
-        ...activity.transactions.filter(transaction => !transaction.contract_id || !live_contract_ids.has(transaction.contract_id)),
+        ...activity.transactions.filter(
+            transaction => !transaction.contract_id || !live_contract_ids.has(transaction.contract_id)
+        ),
     ].sort((first, second) => second.time - first.time);
-    const closed_transactions = transactions.filter(transaction => transaction.status === 'won' || transaction.status === 'lost');
+    const closed_transactions = transactions.filter(
+        transaction => transaction.status === 'won' || transaction.status === 'lost'
+    );
     const summary = {
         total_stake: transactions.reduce((total, transaction) => total + Number(transaction.buy_price || 0), 0),
-        total_payout: closed_transactions.reduce((total, transaction) => total + (transaction.status === 'won'
-            ? Number(transaction.buy_price || 0) + Number(transaction.profit || 0)
-            : 0), 0),
+        total_payout: closed_transactions.reduce(
+            (total, transaction) =>
+                total +
+                (transaction.status === 'won'
+                    ? Number(transaction.buy_price || 0) + Number(transaction.profit || 0)
+                    : 0),
+            0
+        ),
         number_of_runs: transactions.length,
         contracts_lost: closed_transactions.filter(transaction => transaction.status === 'lost').length,
         contracts_won: closed_transactions.filter(transaction => transaction.status === 'won').length,
@@ -413,7 +481,8 @@ const BotActivityPanel = observer(() => {
                         <span>{money(transaction.buy_price, transaction.currency || client.currency || 'USD')}</span>
                         {transaction.profit !== undefined ? (
                             <span className={transaction.profit >= 0 ? 'is-profit' : 'is-loss'}>
-                                {transaction.profit > 0 ? '+' : ''}{money(transaction.profit, transaction.currency || client.currency || 'USD')}
+                                {transaction.profit > 0 ? '+' : ''}
+                                {money(transaction.profit, transaction.currency || client.currency || 'USD')}
                             </span>
                         ) : (
                             <span>{localize('Open')}</span>
@@ -423,11 +492,20 @@ const BotActivityPanel = observer(() => {
             },
         },
     ];
-    const contract_progress = recent_tx?.duration && recent_tx.duration_unit === 't'
-        ? Math.min(100, Math.max(5, ((recent_tx.ticks_elapsed || 0) / recent_tx.duration) * 100))
-        : recent_tx?.started_at && recent_tx.expires_at
-          ? Math.min(100, Math.max(5, ((Date.now() - recent_tx.started_at) / Math.max((recent_tx.expires_at - recent_tx.started_at) * 1000, 1000)) * 100))
-          : 40;
+    const contract_progress =
+        recent_tx?.duration && recent_tx.duration_unit === 't'
+            ? Math.min(100, Math.max(5, ((recent_tx.ticks_elapsed || 0) / recent_tx.duration) * 100))
+            : recent_tx?.started_at && recent_tx.expires_at
+              ? Math.min(
+                    100,
+                    Math.max(
+                        5,
+                        ((Date.now() - recent_tx.started_at) /
+                            Math.max((recent_tx.expires_at - recent_tx.started_at) * 1000, 1000)) *
+                            100
+                    )
+                )
+              : 40;
     const filtered_journal = activity.journal.filter(entry => {
         const message = entry.message.toLowerCase();
         if (journal_filter === 'bought') return /purchased|bought/.test(message);
@@ -438,10 +516,17 @@ const BotActivityPanel = observer(() => {
     });
 
     return (
-        <aside className={`bot-activity-panel${is_collapsed ? ' bot-activity-panel--collapsed' : ''}`} aria-label={localize('Bot activity')}>
+        <aside
+            className={`bot-activity-panel${is_collapsed ? ' bot-activity-panel--collapsed' : ''}`}
+            aria-label={localize('Bot activity')}
+        >
             {!is_collapsed && pathname !== routes.bulk_trader && (
                 <div className='bot-activity-panel__runbar'>
-                    <button type='button' className={activity.is_running ? 'is-running' : ''} onClick={activity.is_running ? requestStop : requestRun}>
+                    <button
+                        type='button'
+                        className={activity.is_running ? 'is-running' : ''}
+                        onClick={activity.is_running ? requestStop : requestRun}
+                    >
                         {activity.is_running ? (
                             <Localize i18n_default_text='Stop' />
                         ) : (
@@ -449,62 +534,185 @@ const BotActivityPanel = observer(() => {
                         )}
                     </button>
                     <div role='status' aria-live='polite'>
-                        <strong className={activity.run_error ? 'is-error' : ''}>{activity.run_error || activity.run_status}</strong>
+                        <strong className={activity.run_error ? 'is-error' : ''}>
+                            {activity.run_error || activity.run_status}
+                        </strong>
                         <span className={activity.is_running ? 'is-running' : ''} />
                     </div>
                 </div>
             )}
             <div className='bot-activity-panel__tabs' role='tablist' aria-label={localize('Bot activity')}>
                 {(['summary', 'transactions', 'journal'] as const).map(item => (
-                    <button key={item} type='button' role='tab' aria-selected={tab === item} className={tab === item ? 'is-active' : ''} onClick={() => {
-                        setTab(item);
-                        bot_store.setTab(item);
-                    }}>
-                        {item === 'summary' ? localize('Summary') : item === 'transactions' ? localize('Transactions') : localize('Journal')}
+                    <button
+                        key={item}
+                        type='button'
+                        role='tab'
+                        aria-selected={tab === item}
+                        className={tab === item ? 'is-active' : ''}
+                        onClick={() => {
+                            setTab(item);
+                            bot_store.setTab(item);
+                        }}
+                    >
+                        {item === 'summary'
+                            ? localize('Summary')
+                            : item === 'transactions'
+                              ? localize('Transactions')
+                              : localize('Journal')}
                     </button>
                 ))}
-                <button type='button' className='bot-activity-panel__toggle' aria-label={localize('Toggle panel')} onClick={() => setIsCollapsed(value => !value)}>{is_collapsed ? '‹' : '›'}</button>
+                <button
+                    type='button'
+                    className='bot-activity-panel__toggle'
+                    aria-label={localize('Toggle panel')}
+                    onClick={() => setIsCollapsed(value => !value)}
+                >
+                    {is_collapsed ? '‹' : '›'}
+                </button>
             </div>
             {!is_collapsed && (
                 <>
                     <div className='bot-activity-panel__body'>
-                        {tab === 'summary' && (
-                            recent_tx ? (
-                                <article className={`bot-activity-panel__contract${recent_tx.status === 'open' ? ' is-open' : recent_tx.status === 'lost' || recent_tx.status === 'error' ? ' is-loss' : ' is-win'}`}>
+                        {tab === 'summary' &&
+                            (recent_tx ? (
+                                <article
+                                    className={`bot-activity-panel__contract${recent_tx.status === 'open' ? ' is-open' : recent_tx.status === 'lost' || recent_tx.status === 'error' ? ' is-loss' : ' is-win'}`}
+                                >
                                     <header>
-                                        <strong>{recent_tx.symbol || localize('Deriv market')} · {recent_tx.trade_type}</strong>
-                                        <span>{recent_tx.status === 'open' ? localize('In progress') : recent_tx.status === 'won' ? localize('Closed') : localize('Closed')}</span>
+                                        <strong>
+                                            {recent_tx.symbol || localize('Deriv market')} · {recent_tx.trade_type}
+                                        </strong>
+                                        <span>
+                                            {recent_tx.status === 'open'
+                                                ? localize('In progress')
+                                                : recent_tx.status === 'won'
+                                                  ? localize('Closed')
+                                                  : localize('Closed')}
+                                        </span>
                                     </header>
                                     {recent_tx.status === 'open' ? (
                                         <>
-                                            <div className='bot-activity-panel__contract-progress'><span>{recent_tx.duration ? `${recent_tx.duration} ${recent_tx.duration_unit === 't' ? localize('ticks') : recent_tx.duration_unit || localize('ticks')}` : localize('Contract')}</span><div><i style={{ width: `${contract_progress}%` }} /></div></div>
-                                            <div className='bot-activity-panel__contract-metrics'>
-                                                <span><Localize i18n_default_text='Total profit/loss' /><strong className={(recent_tx.profit || 0) >= 0 ? 'is-profit' : 'is-loss'}>{recent_tx.profit !== undefined ? money(recent_tx.profit) : '—'}</strong></span>
-                                                <span><Localize i18n_default_text='Contract value' /><strong>{recent_tx.current_value !== undefined ? money(recent_tx.current_value) : '—'}</strong></span>
-                                                <span><Localize i18n_default_text='Stake' /><strong>{money(recent_tx.buy_price)}</strong></span>
-                                                <span><Localize i18n_default_text='Potential payout' /><strong>{money(recent_tx.payout || 0)}</strong></span>
+                                            <div className='bot-activity-panel__contract-progress'>
+                                                <span>
+                                                    {recent_tx.duration
+                                                        ? `${recent_tx.duration} ${recent_tx.duration_unit === 't' ? localize('ticks') : recent_tx.duration_unit || localize('ticks')}`
+                                                        : localize('Contract')}
+                                                </span>
+                                                <div>
+                                                    <i style={{ width: `${contract_progress}%` }} />
+                                                </div>
                                             </div>
-                                            <small>{recent_tx.can_sell ? localize('Resale available') : localize('Resale not offered')}</small>
+                                            <div className='bot-activity-panel__contract-metrics'>
+                                                <span>
+                                                    <Localize i18n_default_text='Total profit/loss' />
+                                                    <strong
+                                                        className={
+                                                            (recent_tx.profit || 0) >= 0 ? 'is-profit' : 'is-loss'
+                                                        }
+                                                    >
+                                                        {recent_tx.profit !== undefined ? money(recent_tx.profit) : '—'}
+                                                    </strong>
+                                                </span>
+                                                <span>
+                                                    <Localize i18n_default_text='Contract value' />
+                                                    <strong>
+                                                        {recent_tx.current_value !== undefined
+                                                            ? money(recent_tx.current_value)
+                                                            : '—'}
+                                                    </strong>
+                                                </span>
+                                                <span>
+                                                    <Localize i18n_default_text='Stake' />
+                                                    <strong>{money(recent_tx.buy_price)}</strong>
+                                                </span>
+                                                <span>
+                                                    <Localize i18n_default_text='Potential payout' />
+                                                    <strong>{money(recent_tx.payout || 0)}</strong>
+                                                </span>
+                                            </div>
+                                            <small>
+                                                {recent_tx.can_sell
+                                                    ? localize('Resale available')
+                                                    : localize('Resale not offered')}
+                                            </small>
                                         </>
                                     ) : (
-                                        <div className={`bot-activity-panel__closed-result ${recent_tx.status === 'won' ? 'is-profit' : 'is-loss'}`}>
-                                            <strong>⚑ <Localize i18n_default_text='Closed' /></strong>
-                                            <b>{recent_tx.profit !== undefined ? money(recent_tx.profit) : localize('Not settled')}</b>
+                                        <div
+                                            className={`bot-activity-panel__closed-result ${recent_tx.status === 'won' ? 'is-profit' : 'is-loss'}`}
+                                        >
+                                            <strong>
+                                                ⚑ <Localize i18n_default_text='Closed' />
+                                            </strong>
+                                            <b>
+                                                {recent_tx.profit !== undefined
+                                                    ? money(recent_tx.profit)
+                                                    : localize('Not settled')}
+                                            </b>
                                         </div>
                                     )}
                                 </article>
                             ) : activity.is_running ? (
-                                <div className='bot-activity-panel__waiting'><i /><p><Localize i18n_default_text='Your bot is running and waiting for a signal to buy a contract.' /></p></div>
+                                <div className='bot-activity-panel__waiting'>
+                                    <i />
+                                    <p>
+                                        <Localize i18n_default_text='Your bot is running and waiting for a signal to buy a contract.' />
+                                    </p>
+                                </div>
                             ) : (
-                                <div className='bot-activity-panel__empty'><span aria-hidden='true'>▤</span><p><Localize i18n_default_text='When you’re ready to trade, hit Run. You’ll be able to track your bot’s performance here.' /></p></div>
-                            )
-                        )}
+                                <div className='bot-activity-panel__empty'>
+                                    <span aria-hidden='true'>▤</span>
+                                    <p>
+                                        <Localize i18n_default_text='When you’re ready to trade, hit Run. You’ll be able to track your bot’s performance here.' />
+                                    </p>
+                                </div>
+                            ))}
                         {tab === 'transactions' && (
                             <>
                                 <div className='bot-activity-panel__table-actions'>
-                                    <button type='button' disabled={!transactions.length} onClick={() => downloadCsv('trades.csv', [['Time', 'Reference', 'Market', 'Trade type', 'Entry', 'Exit', 'Buy price', 'Payout', 'Profit', 'Status'], ...transactions.map(tx => [new Date(tx.time).toISOString(), tx.reference || tx.id, tx.symbol, tx.trade_type, tx.entry_spot, tx.exit_spot, tx.buy_price, tx.payout, tx.profit, tx.status])])}>Download</button>
-                                    <button type='button' disabled={!transactions.length} onClick={() => setIsDetailOpen(true)}>View Detail</button>
-                                    <button type='button' disabled={activity.is_running} onClick={requestReset}>Reset</button>
+                                    <button
+                                        type='button'
+                                        disabled={!transactions.length}
+                                        onClick={() =>
+                                            downloadCsv('trades.csv', [
+                                                [
+                                                    'Time',
+                                                    'Reference',
+                                                    'Market',
+                                                    'Trade type',
+                                                    'Entry',
+                                                    'Exit',
+                                                    'Buy price',
+                                                    'Payout',
+                                                    'Profit',
+                                                    'Status',
+                                                ],
+                                                ...transactions.map(tx => [
+                                                    new Date(tx.time).toISOString(),
+                                                    tx.reference || tx.id,
+                                                    tx.symbol,
+                                                    tx.trade_type,
+                                                    tx.entry_spot,
+                                                    tx.exit_spot,
+                                                    tx.buy_price,
+                                                    tx.payout,
+                                                    tx.profit,
+                                                    tx.status,
+                                                ]),
+                                            ])
+                                        }
+                                    >
+                                        Download
+                                    </button>
+                                    <button
+                                        type='button'
+                                        disabled={!transactions.length}
+                                        onClick={() => setIsDetailOpen(true)}
+                                    >
+                                        View Detail
+                                    </button>
+                                    <button type='button' disabled={activity.is_running} onClick={requestReset}>
+                                        Reset
+                                    </button>
                                 </div>
                                 {transactions.length ? (
                                     <DataTable
@@ -515,28 +723,87 @@ const BotActivityPanel = observer(() => {
                                         getRowSize={() => 62}
                                         keyMapper={row => (row as TActivity['transactions'][number]).id}
                                     />
-                                ) : <p className='bot-activity-panel__empty-copy'><Localize i18n_default_text='Your bot transactions will appear here when it runs.' /></p>}
+                                ) : (
+                                    <p className='bot-activity-panel__empty-copy'>
+                                        <Localize i18n_default_text='Your bot transactions will appear here when it runs.' />
+                                    </p>
+                                )}
                             </>
                         )}
-                        {tab === 'journal' && (
-                            activity.journal.length ? (
+                        {tab === 'journal' &&
+                            (activity.journal.length ? (
                                 <>
                                     <div className='bot-activity-panel__table-actions'>
-                                        <label>Filter<select value={journal_filter} onChange={event => setJournalFilter(event.target.value)}><option value='all'>All events</option><option value='bought'>Bought</option><option value='wins'>Wins</option><option value='losses'>Losses</option><option value='errors'>Errors</option></select></label>
-                                        <button type='button' disabled={!filtered_journal.length} onClick={() => downloadCsv('bot-journal.csv', [['Time', 'Type', 'Message'], ...filtered_journal.map(entry => [new Date(entry.time).toISOString(), entry.type, entry.message])])}>Download</button>
+                                        <label>
+                                            Filter
+                                            <select
+                                                value={journal_filter}
+                                                onChange={event => setJournalFilter(event.target.value)}
+                                            >
+                                                <option value='all'>All events</option>
+                                                <option value='bought'>Bought</option>
+                                                <option value='wins'>Wins</option>
+                                                <option value='losses'>Losses</option>
+                                                <option value='errors'>Errors</option>
+                                            </select>
+                                        </label>
+                                        <button
+                                            type='button'
+                                            disabled={!filtered_journal.length}
+                                            onClick={() =>
+                                                downloadCsv('bot-journal.csv', [
+                                                    ['Time', 'Type', 'Message'],
+                                                    ...filtered_journal.map(entry => [
+                                                        new Date(entry.time).toISOString(),
+                                                        entry.type,
+                                                        entry.message,
+                                                    ]),
+                                                ])
+                                            }
+                                        >
+                                            Download
+                                        </button>
                                     </div>
-                                    <ul className='bot-activity-panel__list'>{filtered_journal.map(entry => <li key={entry.id}><div><strong>{entry.message}</strong><small>{new Date(entry.time).toLocaleString()}</small></div><span>{entry.type}</span></li>)}</ul>
+                                    <ul className='bot-activity-panel__list'>
+                                        {filtered_journal.map(entry => (
+                                            <li key={entry.id}>
+                                                <div>
+                                                    <strong>{entry.message}</strong>
+                                                    <small>{new Date(entry.time).toLocaleString()}</small>
+                                                </div>
+                                                <span>{entry.type}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
                                 </>
-                            ) : <p className='bot-activity-panel__empty-copy'><Localize i18n_default_text='Bot events and messages will appear here.' /></p>
-                        )}
+                            ) : (
+                                <p className='bot-activity-panel__empty-copy'>
+                                    <Localize i18n_default_text='Bot events and messages will appear here.' />
+                                </p>
+                            ))}
                     </div>
                     <footer className='bot-activity-panel__footer'>
-                        <span><Localize i18n_default_text='Total stake' /> <strong>{money(summary.total_stake)}</strong></span>
-                        <span><Localize i18n_default_text='Total payout' /> <strong>{money(summary.total_payout)}</strong></span>
-                        <span><Localize i18n_default_text='Runs' /> <strong>{summary.number_of_runs}</strong></span>
-                        <span><Localize i18n_default_text='Contracts lost' /> <strong>{summary.contracts_lost}</strong></span>
-                        <span><Localize i18n_default_text='Contracts won' /> <strong>{summary.contracts_won}</strong></span>
-                        <span><Localize i18n_default_text='Total profit/loss' /> <strong className={summary.profit >= 0 ? 'is-profit' : 'is-loss'}>{money(summary.profit)}</strong></span>
+                        <span>
+                            <Localize i18n_default_text='Total stake' /> <strong>{money(summary.total_stake)}</strong>
+                        </span>
+                        <span>
+                            <Localize i18n_default_text='Total payout' /> <strong>{money(summary.total_payout)}</strong>
+                        </span>
+                        <span>
+                            <Localize i18n_default_text='Runs' /> <strong>{summary.number_of_runs}</strong>
+                        </span>
+                        <span>
+                            <Localize i18n_default_text='Contracts lost' /> <strong>{summary.contracts_lost}</strong>
+                        </span>
+                        <span>
+                            <Localize i18n_default_text='Contracts won' /> <strong>{summary.contracts_won}</strong>
+                        </span>
+                        <span>
+                            <Localize i18n_default_text='Total profit/loss' />{' '}
+                            <strong className={summary.profit >= 0 ? 'is-profit' : 'is-loss'}>
+                                {money(summary.profit)}
+                            </strong>
+                        </span>
                     </footer>
                 </>
             )}
@@ -547,53 +814,149 @@ const BotActivityPanel = observer(() => {
                     onClose={closeSelectedDetail}
                 />
             )}
-            {is_detail_open && tab === 'transactions' && createPortal(
-                <div className='bot-activity-panel__detail-backdrop' role='presentation' onMouseDown={event => {
-                    if (event.target === event.currentTarget) setIsDetailOpen(false);
-                }}>
-                    <section className='bot-activity-panel__detail-modal' role='dialog' aria-modal='true' aria-labelledby='bot-transactions-detail-title'>
-                        <header>
-                            <h2 id='bot-transactions-detail-title'><Localize i18n_default_text='Transactions detailed summary' /></h2>
-                            <button type='button' aria-label={localize('Close')} onClick={() => setIsDetailOpen(false)}>×</button>
-                        </header>
-                        <div className='bot-activity-panel__detail-table-wrap'>
-                            <table>
-                                <thead><tr>
-                                    <th><Localize i18n_default_text='Timestamp' /></th><th><Localize i18n_default_text='Reference' /></th>
-                                    <th><Localize i18n_default_text='Market' /></th><th><Localize i18n_default_text='Trade type' /></th>
-                                    <th><Localize i18n_default_text='Entry spot' /></th><th><Localize i18n_default_text='Exit spot' /></th>
-                                    <th><Localize i18n_default_text='Buy price' /></th><th><Localize i18n_default_text='Profit/Loss' /></th>
-                                </tr></thead>
-                                <tbody>{transactions.map(transaction => (
-                                    <tr key={transaction.id}>
-                                        <td>{formatUtcDateTime(transaction.time)}</td>
-                                        <td>{transaction.reference || transaction.contract_id || transaction.id}</td>
-                                        <td>{transaction.symbol || '—'}</td>
-                                        <td>{transaction.contract_type || transaction.trade_type}</td>
-                                        <td>{transaction.entry_spot ?? '—'}</td>
-                                        <td>{transaction.exit_spot ?? (transaction.status === 'open' ? localize('Open') : '—')}</td>
-                                        <td>{money(transaction.buy_price, transaction.currency || client.currency || 'USD')}</td>
-                                        <td className={(transaction.profit || 0) >= 0 ? 'is-profit' : 'is-loss'}>{transaction.profit === undefined ? '—' : money(transaction.profit, transaction.currency || client.currency || 'USD')}</td>
-                                    </tr>
-                                ))}</tbody>
-                            </table>
-                        </div>
-                        <div className='bot-activity-panel__detail-summary'>
-                            <table><thead><tr>
-                                <th><Localize i18n_default_text='Account' /></th><th><Localize i18n_default_text='No. of runs' /></th>
-                                <th><Localize i18n_default_text='Total stake' /></th><th><Localize i18n_default_text='Total payout' /></th>
-                                <th><Localize i18n_default_text='Win' /></th><th><Localize i18n_default_text='Loss' /></th>
-                                <th><Localize i18n_default_text='Total profit/loss' /></th><th><Localize i18n_default_text='Balance' /></th>
-                            </tr></thead><tbody><tr>
-                                <td>{client.loginid || account_id}</td><td>{summary.number_of_runs}</td><td>{money(summary.total_stake)}</td>
-                                <td>{money(summary.total_payout)}</td><td>{summary.contracts_won}</td><td>{summary.contracts_lost}</td>
-                                <td className={summary.profit >= 0 ? 'is-profit' : 'is-loss'}>{money(summary.profit)}</td><td>{money(Number(client.balance || 0))}</td>
-                            </tr></tbody></table>
-                        </div>
-                    </section>
-                </div>,
-                document.body
-            )}
+            {is_detail_open &&
+                tab === 'transactions' &&
+                createPortal(
+                    <div
+                        className='bot-activity-panel__detail-backdrop'
+                        role='presentation'
+                        onMouseDown={event => {
+                            if (event.target === event.currentTarget) setIsDetailOpen(false);
+                        }}
+                    >
+                        <section
+                            className='bot-activity-panel__detail-modal'
+                            role='dialog'
+                            aria-modal='true'
+                            aria-labelledby='bot-transactions-detail-title'
+                        >
+                            <header>
+                                <h2 id='bot-transactions-detail-title'>
+                                    <Localize i18n_default_text='Transactions detailed summary' />
+                                </h2>
+                                <button
+                                    type='button'
+                                    aria-label={localize('Close')}
+                                    onClick={() => setIsDetailOpen(false)}
+                                >
+                                    ×
+                                </button>
+                            </header>
+                            <div className='bot-activity-panel__detail-table-wrap'>
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>
+                                                <Localize i18n_default_text='Timestamp' />
+                                            </th>
+                                            <th>
+                                                <Localize i18n_default_text='Reference' />
+                                            </th>
+                                            <th>
+                                                <Localize i18n_default_text='Market' />
+                                            </th>
+                                            <th>
+                                                <Localize i18n_default_text='Trade type' />
+                                            </th>
+                                            <th>
+                                                <Localize i18n_default_text='Entry spot' />
+                                            </th>
+                                            <th>
+                                                <Localize i18n_default_text='Exit spot' />
+                                            </th>
+                                            <th>
+                                                <Localize i18n_default_text='Buy price' />
+                                            </th>
+                                            <th>
+                                                <Localize i18n_default_text='Profit/Loss' />
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {transactions.map(transaction => (
+                                            <tr key={transaction.id}>
+                                                <td>{formatUtcDateTime(transaction.time)}</td>
+                                                <td>
+                                                    {transaction.reference || transaction.contract_id || transaction.id}
+                                                </td>
+                                                <td>{transaction.symbol || '—'}</td>
+                                                <td>{transaction.contract_type || transaction.trade_type}</td>
+                                                <td>{transaction.entry_spot ?? '—'}</td>
+                                                <td>
+                                                    {transaction.exit_spot ??
+                                                        (transaction.status === 'open' ? localize('Open') : '—')}
+                                                </td>
+                                                <td>
+                                                    {money(
+                                                        transaction.buy_price,
+                                                        transaction.currency || client.currency || 'USD'
+                                                    )}
+                                                </td>
+                                                <td
+                                                    className={(transaction.profit || 0) >= 0 ? 'is-profit' : 'is-loss'}
+                                                >
+                                                    {transaction.profit === undefined
+                                                        ? '—'
+                                                        : money(
+                                                              transaction.profit,
+                                                              transaction.currency || client.currency || 'USD'
+                                                          )}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div className='bot-activity-panel__detail-summary'>
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>
+                                                <Localize i18n_default_text='Account' />
+                                            </th>
+                                            <th>
+                                                <Localize i18n_default_text='No. of runs' />
+                                            </th>
+                                            <th>
+                                                <Localize i18n_default_text='Total stake' />
+                                            </th>
+                                            <th>
+                                                <Localize i18n_default_text='Total payout' />
+                                            </th>
+                                            <th>
+                                                <Localize i18n_default_text='Win' />
+                                            </th>
+                                            <th>
+                                                <Localize i18n_default_text='Loss' />
+                                            </th>
+                                            <th>
+                                                <Localize i18n_default_text='Total profit/loss' />
+                                            </th>
+                                            <th>
+                                                <Localize i18n_default_text='Balance' />
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>{client.loginid || account_id}</td>
+                                            <td>{summary.number_of_runs}</td>
+                                            <td>{money(summary.total_stake)}</td>
+                                            <td>{money(summary.total_payout)}</td>
+                                            <td>{summary.contracts_won}</td>
+                                            <td>{summary.contracts_lost}</td>
+                                            <td className={summary.profit >= 0 ? 'is-profit' : 'is-loss'}>
+                                                {money(summary.profit)}
+                                            </td>
+                                            <td>{money(Number(client.balance || 0))}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+                    </div>,
+                    document.body
+                )}
         </aside>
     );
 });

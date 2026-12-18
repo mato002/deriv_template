@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import classNames from 'classnames';
 import { observer } from 'mobx-react-lite';
-import { useHistory, useLocation } from 'react-router-dom';
 
 import { Button, DataTable, IconTradeTypes, Modal, Money, SymbolIconsMapper, Text } from '@deriv/components';
 import {
@@ -9,7 +8,7 @@ import {
     StandaloneFlagCheckeredFillIcon,
     StandaloneShieldCheckRegularIcon,
 } from '@deriv/quill-icons';
-import { formatMoney, getContractPath, redirectToLogin, routes } from '@deriv/shared';
+import { formatMoney, getContractPath } from '@deriv/shared';
 import { useStore } from '@deriv/stores';
 import { Localize, localize } from '@deriv-com/translations';
 
@@ -76,13 +75,7 @@ const PerformanceFooter = observer(() => {
     );
 });
 
-const ContractCard = ({
-    tx,
-    closed = false,
-}: {
-    tx: TBotTransaction;
-    closed?: boolean;
-}) => {
+const ContractCard = ({ tx, closed = false }: { tx: TBotTransaction; closed?: boolean }) => {
     const { client } = useStore();
     const duration = tx.duration
         ? `${tx.duration} ${tx.duration_unit === 't' ? 'ticks' : tx.duration_unit || 'ticks'}`
@@ -115,7 +108,10 @@ const ContractCard = ({
                 <div className='run-panel__contract-market'>
                     <SymbolIconsMapper symbol={tx.symbol || ''} iconSize='sm' />
                     <IconTradeTypes type={tx.contract_type || tx.trade_type} iconSize='sm' />
-                    <span><strong>{tx.trade_type}</strong><small>{tx.symbol || localize('Deriv market')}</small></span>
+                    <span>
+                        <strong>{tx.trade_type}</strong>
+                        <small>{tx.symbol || localize('Deriv market')}</small>
+                    </span>
                 </div>
                 <span className='run-panel__contract-state'>
                     {closed
@@ -242,8 +238,16 @@ const TransactionsTab = observer(() => {
                     <div className='run-panel__transaction-type'>
                         <SymbolIconsMapper symbol={transaction.symbol || ''} iconSize='sm' />
                         <IconTradeTypes type={transaction.contract_type || transaction.trade_type} iconSize='sm' />
-                        <span className={`run-panel__transaction-state run-panel__transaction-state--${transaction.status}`}>
-                            {transaction.status === 'open' ? localize('Open') : transaction.status === 'won' ? localize('Won') : transaction.status === 'lost' ? localize('Lost') : localize('Error')}
+                        <span
+                            className={`run-panel__transaction-state run-panel__transaction-state--${transaction.status}`}
+                        >
+                            {transaction.status === 'open'
+                                ? localize('Open')
+                                : transaction.status === 'won'
+                                  ? localize('Won')
+                                  : transaction.status === 'lost'
+                                    ? localize('Lost')
+                                    : localize('Error')}
                         </span>
                     </div>
                 );
@@ -269,12 +273,28 @@ const TransactionsTab = observer(() => {
                 const transaction = row_obj as TBotTransaction;
                 return (
                     <div className='run-panel__transaction-values'>
-                        <Money amount={transaction.buy_price} currency={transaction.currency || client.currency || 'USD'} show_currency />
+                        <Money
+                            amount={transaction.buy_price}
+                            currency={transaction.currency || client.currency || 'USD'}
+                            show_currency
+                        />
                         {transaction.profit !== undefined ? (
-                            <span className={classNames({ 'run-panel__stat--profit': transaction.profit > 0, 'run-panel__stat--loss': transaction.profit < 0 })}>
-                                <Money amount={transaction.profit} currency={transaction.currency || client.currency || 'USD'} has_sign show_currency />
+                            <span
+                                className={classNames({
+                                    'run-panel__stat--profit': transaction.profit > 0,
+                                    'run-panel__stat--loss': transaction.profit < 0,
+                                })}
+                            >
+                                <Money
+                                    amount={transaction.profit}
+                                    currency={transaction.currency || client.currency || 'USD'}
+                                    has_sign
+                                    show_currency
+                                />
                             </span>
-                        ) : <span>{localize('Open')}</span>}
+                        ) : (
+                            <span>{localize('Open')}</span>
+                        )}
                     </div>
                 );
             },
@@ -326,7 +346,12 @@ const TransactionsTab = observer(() => {
                 >
                     {localize('View Detail')}
                 </button>
-                <button type='button' className='run-panel__export' disabled={bot.is_running} onClick={() => bot.resetSession()}>
+                <button
+                    type='button'
+                    className='run-panel__export'
+                    disabled={bot.is_running}
+                    onClick={() => bot.resetSession()}
+                >
                     {localize('Reset')}
                 </button>
             </div>
@@ -362,75 +387,113 @@ const TransactionsTab = observer(() => {
                         <DataTable
                             className='run-panel__details-table'
                             columns={[
-                            {
-                                title: localize('Timestamp'),
-                                col_index: 'time',
-                                renderCellContent: ({ row_obj }) => {
-                                    const transaction = row_obj as TBotTransaction;
-                                    return `${new Date(transaction.time).toISOString().replace('T', ' ').slice(0, 19)} GMT`;
+                                {
+                                    title: localize('Timestamp'),
+                                    col_index: 'time',
+                                    renderCellContent: ({ row_obj }) => {
+                                        const transaction = row_obj as TBotTransaction;
+                                        return `${new Date(transaction.time).toISOString().replace('T', ' ').slice(0, 19)} GMT`;
+                                    },
                                 },
-                            },
-                            {
-                                title: localize('Reference'),
-                                col_index: 'reference',
-                                renderCellContent: ({ row_obj }) => {
-                                    const transaction = row_obj as TBotTransaction;
-                                    return transaction.reference || transaction.contract_id || transaction.id;
+                                {
+                                    title: localize('Reference'),
+                                    col_index: 'reference',
+                                    renderCellContent: ({ row_obj }) => {
+                                        const transaction = row_obj as TBotTransaction;
+                                        return transaction.reference || transaction.contract_id || transaction.id;
+                                    },
                                 },
-                            },
-                            {
-                                title: localize('Market'),
-                                col_index: 'symbol',
-                                renderCellContent: ({ row_obj }) => {
-                                    const transaction = row_obj as TBotTransaction;
-                                    return <span className='run-panel__details-market'><SymbolIconsMapper symbol={transaction.symbol || ''} iconSize='sm' />{transaction.symbol || '—'}</span>;
+                                {
+                                    title: localize('Market'),
+                                    col_index: 'symbol',
+                                    renderCellContent: ({ row_obj }) => {
+                                        const transaction = row_obj as TBotTransaction;
+                                        return (
+                                            <span className='run-panel__details-market'>
+                                                <SymbolIconsMapper symbol={transaction.symbol || ''} iconSize='sm' />
+                                                {transaction.symbol || '—'}
+                                            </span>
+                                        );
+                                    },
                                 },
-                            },
-                            {
-                                title: localize('Trade type'),
-                                col_index: 'trade_type',
-                                renderCellContent: ({ row_obj }) => {
-                                    const transaction = row_obj as TBotTransaction;
-                                    return <span className='run-panel__details-market'><IconTradeTypes type={transaction.contract_type || transaction.trade_type} iconSize='sm' />{transaction.trade_type}</span>;
+                                {
+                                    title: localize('Trade type'),
+                                    col_index: 'trade_type',
+                                    renderCellContent: ({ row_obj }) => {
+                                        const transaction = row_obj as TBotTransaction;
+                                        return (
+                                            <span className='run-panel__details-market'>
+                                                <IconTradeTypes
+                                                    type={transaction.contract_type || transaction.trade_type}
+                                                    iconSize='sm'
+                                                />
+                                                {transaction.trade_type}
+                                            </span>
+                                        );
+                                    },
                                 },
-                            },
-                            {
-                                title: localize('Entry spot'),
-                                col_index: 'entry_spot',
-                                renderCellContent: ({ row_obj }) => (row_obj as TBotTransaction).entry_spot ?? '—',
-                            },
-                            {
-                                title: localize('Exit spot'),
-                                col_index: 'exit_spot',
-                                renderCellContent: ({ row_obj }) => {
-                                    const transaction = row_obj as TBotTransaction;
-                                    return transaction.exit_spot ?? (transaction.status === 'open' ? localize('Open') : '—');
+                                {
+                                    title: localize('Entry spot'),
+                                    col_index: 'entry_spot',
+                                    renderCellContent: ({ row_obj }) => (row_obj as TBotTransaction).entry_spot ?? '—',
                                 },
-                            },
-                            {
-                                title: localize('Buy price'),
-                                col_index: 'buy_price',
-                                renderCellContent: ({ row_obj }) => {
-                                    const transaction = row_obj as TBotTransaction;
-                                    return <Money amount={transaction.buy_price} currency={transaction.currency || client.currency || 'USD'} show_currency />;
+                                {
+                                    title: localize('Exit spot'),
+                                    col_index: 'exit_spot',
+                                    renderCellContent: ({ row_obj }) => {
+                                        const transaction = row_obj as TBotTransaction;
+                                        return (
+                                            transaction.exit_spot ??
+                                            (transaction.status === 'open' ? localize('Open') : '—')
+                                        );
+                                    },
                                 },
-                            },
-                            {
-                                title: localize('Profit/Loss'),
-                                col_index: 'profit',
-                                renderCellContent: ({ row_obj }) => {
-                                    const transaction = row_obj as TBotTransaction;
-                                    return transaction.profit !== undefined
-                                        ? <span className={classNames({ 'run-panel__stat--profit': transaction.profit > 0, 'run-panel__stat--loss': transaction.profit < 0 })}><Money amount={transaction.profit} currency={transaction.currency || client.currency || 'USD'} has_sign show_currency /></span>
-                                        : localize('Open');
+                                {
+                                    title: localize('Buy price'),
+                                    col_index: 'buy_price',
+                                    renderCellContent: ({ row_obj }) => {
+                                        const transaction = row_obj as TBotTransaction;
+                                        return (
+                                            <Money
+                                                amount={transaction.buy_price}
+                                                currency={transaction.currency || client.currency || 'USD'}
+                                                show_currency
+                                            />
+                                        );
+                                    },
                                 },
-                            },
+                                {
+                                    title: localize('Profit/Loss'),
+                                    col_index: 'profit',
+                                    renderCellContent: ({ row_obj }) => {
+                                        const transaction = row_obj as TBotTransaction;
+                                        return transaction.profit !== undefined ? (
+                                            <span
+                                                className={classNames({
+                                                    'run-panel__stat--profit': transaction.profit > 0,
+                                                    'run-panel__stat--loss': transaction.profit < 0,
+                                                })}
+                                            >
+                                                <Money
+                                                    amount={transaction.profit}
+                                                    currency={transaction.currency || client.currency || 'USD'}
+                                                    has_sign
+                                                    show_currency
+                                                />
+                                            </span>
+                                        ) : (
+                                            localize('Open')
+                                        );
+                                    },
+                                },
                             ]}
                             content_loader={EmptyDataTableLoader}
                             data_source={transactions}
                             getRowAction={row => {
                                 const transaction = row as TBotTransaction;
-                                return transaction.contract_id ? getContractPath(String(transaction.contract_id)) : undefined;
+                                return transaction.contract_id
+                                    ? getContractPath(String(transaction.contract_id))
+                                    : undefined;
                             }}
                             getRowSize={() => 56}
                             keyMapper={row => (row as TBotTransaction).id}
@@ -438,14 +501,68 @@ const TransactionsTab = observer(() => {
                     </div>
                     <div className='run-panel__detail-totals-scroll'>
                         <div className='run-panel__detail-totals'>
-                            <div><span>{localize('Account')}</span><strong>{client.loginid || '—'}</strong></div>
-                            <div><span>{localize('No. of runs')}</span><strong>{bot.stats.number_of_runs}</strong></div>
-                            <div><span>{localize('Total stake')}</span><strong><Money amount={bot.stats.total_stake} currency={client.currency || 'USD'} show_currency /></strong></div>
-                            <div><span>{localize('Total payout')}</span><strong><Money amount={bot.stats.total_payout} currency={client.currency || 'USD'} show_currency /></strong></div>
-                            <div><span>{localize('Win')}</span><strong>{bot.stats.contracts_won}</strong></div>
-                            <div><span>{localize('Loss')}</span><strong>{bot.stats.contracts_lost}</strong></div>
-                            <div><span>{localize('Total profit/loss')}</span><strong className={classNames({ 'run-panel__stat--profit': bot.stats.profit > 0, 'run-panel__stat--loss': bot.stats.profit < 0 })}><Money amount={bot.stats.profit} currency={client.currency || 'USD'} has_sign show_currency /></strong></div>
-                            <div><span>{localize('Balance')}</span><strong><Money amount={Number(client.balance || 0)} currency={client.currency || 'USD'} show_currency /></strong></div>
+                            <div>
+                                <span>{localize('Account')}</span>
+                                <strong>{client.loginid || '—'}</strong>
+                            </div>
+                            <div>
+                                <span>{localize('No. of runs')}</span>
+                                <strong>{bot.stats.number_of_runs}</strong>
+                            </div>
+                            <div>
+                                <span>{localize('Total stake')}</span>
+                                <strong>
+                                    <Money
+                                        amount={bot.stats.total_stake}
+                                        currency={client.currency || 'USD'}
+                                        show_currency
+                                    />
+                                </strong>
+                            </div>
+                            <div>
+                                <span>{localize('Total payout')}</span>
+                                <strong>
+                                    <Money
+                                        amount={bot.stats.total_payout}
+                                        currency={client.currency || 'USD'}
+                                        show_currency
+                                    />
+                                </strong>
+                            </div>
+                            <div>
+                                <span>{localize('Win')}</span>
+                                <strong>{bot.stats.contracts_won}</strong>
+                            </div>
+                            <div>
+                                <span>{localize('Loss')}</span>
+                                <strong>{bot.stats.contracts_lost}</strong>
+                            </div>
+                            <div>
+                                <span>{localize('Total profit/loss')}</span>
+                                <strong
+                                    className={classNames({
+                                        'run-panel__stat--profit': bot.stats.profit > 0,
+                                        'run-panel__stat--loss': bot.stats.profit < 0,
+                                    })}
+                                >
+                                    <Money
+                                        amount={bot.stats.profit}
+                                        currency={client.currency || 'USD'}
+                                        has_sign
+                                        show_currency
+                                    />
+                                </strong>
+                            </div>
+                            <div>
+                                <span>{localize('Balance')}</span>
+                                <strong>
+                                    <Money
+                                        amount={Number(client.balance || 0)}
+                                        currency={client.currency || 'USD'}
+                                        show_currency
+                                    />
+                                </strong>
+                            </div>
                         </div>
                     </div>
                 </Modal.Body>
@@ -499,7 +616,13 @@ const JournalTab = observer(() => {
             ) : (
                 <ul className='run-panel__journal'>
                     {filtered.map((entry: TJournalEntry) => (
-                        <li key={entry.id} className={classNames('run-panel__journal-item', `run-panel__journal-item--${entry.color || entry.type}`)}>
+                        <li
+                            key={entry.id}
+                            className={classNames(
+                                'run-panel__journal-item',
+                                `run-panel__journal-item--${entry.color || entry.type}`
+                            )}
+                        >
                             <span className='run-panel__journal-icon' aria-hidden='true'>
                                 {entry.type === 'error' || /lost|loss/i.test(entry.message) ? (
                                     <StandaloneCircleExclamationRegularIcon iconSize='sm' />
@@ -524,9 +647,13 @@ const JournalTab = observer(() => {
                                                   ? localize('Loss')
                                                   : entry.type === 'success'
                                                     ? localize('Success')
-                                                    : entry.type === 'notify' ? localize('Notice') : localize('Info')}
+                                                    : entry.type === 'notify'
+                                                      ? localize('Notice')
+                                                      : localize('Info')}
                                     </span>
-                                    <time dateTime={new Date(entry.time).toISOString()}>{new Date(entry.time).toLocaleString()}</time>
+                                    <time dateTime={new Date(entry.time).toISOString()}>
+                                        {new Date(entry.time).toLocaleString()}
+                                    </time>
                                 </header>
                                 <strong>{entry.message}</strong>
                             </div>
@@ -540,57 +667,13 @@ const JournalTab = observer(() => {
 
 const RunPanel = observer(({ mobile = false }: { mobile?: boolean }) => {
     const bot = useBotStore();
-    const { client, common } = useStore();
-    const history = useHistory();
-    const { pathname } = useLocation();
-    const is_bot_builder = pathname.startsWith(routes.bot);
-    const open_contracts = bot.transactions.filter(tx => tx.status === 'open').length;
-    const run_progress = bot.run_error ? 100 : open_contracts > 0 ? 50 : 0;
-    const run_progress_state = bot.run_error ? 'error' : open_contracts > 0 ? 'bought' : 'idle';
-    const run_status_label = bot.run_error
-        ? bot.run_error
-        : open_contracts > 0
-          ? localize('Contract bought')
-          : bot.run_status;
-    const handleRun = () => {
-        if (bot.is_running) {
-            bot.stop();
-            return;
-        }
-        if (!is_bot_builder) {
-            history.push(routes.bot);
-            return;
-        }
-        if (!client.is_logged_in) {
-            redirectToLogin(common.current_language);
-            return;
-        }
-        if (
-            bot.run_mode !== 'live' ||
-            window.confirm('Start LIVE trading? This can place real trades and lose money.')
-        )
-            bot.start();
-    };
     return (
-        <aside className={classNames('run-panel', { 'run-panel--collapsed': !bot.is_drawer_open, 'run-panel--mobile': mobile })}>
-            {mobile && (
-                <div className='run-panel__runbar'>
-                    <Button
-                        primary={!bot.is_running}
-                        secondary={bot.is_running}
-                        onClick={handleRun}
-                        className='run-panel__run'
-                    >
-                        {bot.is_running ? localize('Stop') : localize('Run')}
-                    </Button>
-                    <div className='run-panel__run-status' role='status' aria-live='polite'>
-                        <strong>{run_status_label}</strong>
-                        <div className={`run-panel__progress run-panel__progress--${run_progress_state}`}>
-                            <i style={{ width: `${run_progress}%` }} />
-                        </div>
-                    </div>
-                </div>
-            )}
+        <aside
+            className={classNames('run-panel', {
+                'run-panel--collapsed': !bot.is_drawer_open,
+                'run-panel--mobile': mobile,
+            })}
+        >
             <div className='run-panel__tabs' role='tablist' aria-label={localize('Bot activity')}>
                 {(['summary', 'transactions', 'journal'] as const).map(tab => (
                     <button

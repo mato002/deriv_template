@@ -1,0 +1,385 @@
+.double-double {
+    min-height: 100%;
+    padding: 2rem 2.4rem 8rem;
+    color: #102a43;
+    background: linear-gradient(135deg, #edf4ff, #e1e8f5);
+    font-size: 1.4rem;
+
+    &__intro {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 2rem;
+        margin: 0 auto 1.8rem;
+        max-width: 150rem;
+    }
+    &__intro > div > span {
+        color: #08789b;
+        font-size: 1.1rem;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+    }
+    &__intro h1 {
+        margin: 0.45rem 0;
+        color: #10213e;
+        font-size: 2.6rem;
+    }
+    &__intro p {
+        margin: 0;
+        color: #60758d;
+    }
+    &__intro label {
+        display: grid;
+        min-width: 25rem;
+        gap: 0.6rem;
+        color: #244361;
+        font-weight: 700;
+    }
+    &__intro select,
+    &__fields input,
+    &__fields select,
+    &__risk input,
+    &__trade-pair input,
+    &__trade-pair select {
+        min-height: 4.2rem;
+        padding: 0.8rem 1.2rem;
+        border: 1px solid #c8d8ef;
+        border-radius: 1.2rem;
+        outline: none;
+        background: #f8faff;
+        color: #102a43;
+        font: inherit;
+    }
+    &__workspace {
+        display: grid;
+        grid-template-columns: minmax(30rem, 42rem) minmax(0, 1fr);
+        align-items: start;
+        gap: 2.4rem;
+        max-width: 150rem;
+        margin: 0 auto;
+    }
+    &__strategy-list {
+        display: grid;
+        gap: 1rem;
+        padding: 1.8rem;
+        border-radius: 2.4rem;
+        background: #111e38;
+        box-shadow: 0 1.4rem 3rem #15294a24;
+    }
+    &__strategy-list h2 {
+        margin: 0.3rem 0.4rem 0.7rem;
+        color: #e7f3ff;
+        font-size: 1.25rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+    }
+    &__strategy {
+        display: flex;
+        min-height: 8.1rem;
+        align-items: center;
+        gap: 1.2rem;
+        padding: 1.2rem;
+        border: 1px solid transparent;
+        border-radius: 1.8rem;
+        background: #202f4b;
+        color: #f4f8ff;
+        text-align: left;
+        cursor: pointer;
+    }
+    &__strategy:hover,
+    &__strategy.is-active {
+        border-color: #198caa;
+        background: #18374c;
+    }
+    &__strategy-icon {
+        display: grid;
+        width: 5.2rem;
+        height: 5.2rem;
+        flex: 0 0 auto;
+        place-items: center;
+        border-radius: 1.4rem;
+        background: #24435a;
+        color: #74d8ff;
+        font-size: 2.6rem;
+    }
+    &__strategy > span:nth-child(2) {
+        display: grid;
+        gap: 0.7rem;
+    }
+    &__strategy strong {
+        font-size: 1.4rem;
+    }
+    &__strategy small {
+        color: #a7c9ee;
+        font-size: 1.15rem;
+    }
+    &__strategy > i {
+        margin-left: auto;
+        color: #65d6ff;
+        font-size: 1.8rem;
+        font-style: normal;
+    }
+    &__config {
+        padding: 2.6rem;
+        border-radius: 2.8rem;
+        background: #fff;
+        box-shadow: 0 1.5rem 4rem #243e651c;
+    }
+    &__config-heading {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        padding-bottom: 2rem;
+        border-bottom: 1px solid #d5e1f1;
+    }
+    &__lane-icon {
+        display: grid;
+        width: 6.4rem;
+        height: 6.4rem;
+        flex: 0 0 auto;
+        place-items: center;
+        border-radius: 1.8rem;
+        background: #08729a;
+        color: #fff;
+        font-size: 3rem;
+    }
+    &__config-heading h2 {
+        margin: 0 0 0.6rem;
+        font-size: 1.8rem;
+    }
+    &__config-heading p {
+        margin: 0;
+        color: #66819c;
+    }
+    &__config-heading > button {
+        min-width: 9rem;
+        min-height: 4.8rem;
+        margin-left: auto;
+        border: 0;
+        border-radius: 0.8rem;
+        background: #07658a;
+        color: #fff;
+        font: inherit;
+        font-weight: 750;
+        cursor: pointer;
+    }
+    &__config-heading > button:disabled {
+        opacity: 0.6;
+        cursor: wait;
+    }
+    &__fields {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.5rem;
+        padding: 2rem 0;
+    }
+    &__fields > label {
+        display: grid;
+        gap: 0.8rem;
+        padding: 1.5rem;
+        border: 1px solid #d8e4f3;
+        border-radius: 1.8rem;
+        background: #f7f9fd;
+        color: #193451;
+    }
+    &__fields .double-double__toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    &__risk {
+        display: flex;
+        gap: 1.2rem;
+        margin: 0 0 1.6rem;
+        padding: 1.4rem 1.6rem 1.6rem;
+        border: 1px solid #d8e4f3;
+        border-radius: 1.8rem;
+        background: #f7f9fd;
+    }
+    &__risk legend {
+        padding: 0 0.6rem;
+        color: #607c9d;
+        font-size: 1.15rem;
+        letter-spacing: 0.1em;
+    }
+    &__risk label {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        gap: 0.7rem;
+        font-weight: 700;
+    }
+    &__risk input {
+        flex: 1;
+        min-width: 0;
+    }
+    &__trade-pair {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.5rem;
+    }
+    &__trade-pair label {
+        display: grid;
+        gap: 0.8rem;
+        padding: 1.5rem;
+        border: 1px solid #d8e4f3;
+        border-radius: 1.8rem;
+        background: #f7f9fd;
+    }
+    &__trade-pair label > div {
+        display: flex;
+    }
+    &__trade-pair select {
+        width: 12rem;
+        border-radius: 1.2rem 0 0 1.2rem;
+    }
+    &__trade-pair input {
+        flex: 1;
+        min-width: 0;
+        border-radius: 0 1.2rem 1.2rem 0;
+    }
+    &__market {
+        display: grid;
+        gap: 0.5rem;
+        margin-top: 1.6rem;
+        padding: 1.4rem;
+        border: 1px solid #d8e4f3;
+        border-radius: 1.2rem;
+        background: #f7f9fd;
+    }
+    &__market span {
+        color: #637e99;
+        font-size: 1.15rem;
+    }
+    &__message {
+        margin: 1.2rem 0 0;
+        padding: 1.2rem;
+        border: 1px solid #b7e8db;
+        border-radius: 0.7rem;
+        background: #f0fcf8;
+        color: #168d78;
+    }
+    &__results {
+        max-width: 150rem;
+        margin: 2.4rem auto 0;
+        padding: 2rem;
+        border-radius: 2.2rem;
+        background: #fff;
+        box-shadow: 0 1.5rem 4rem #243e6512;
+    }
+    &__stats {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 1rem;
+        padding: 1.7rem;
+        border-radius: 1.1rem;
+        background: #f6f8fb;
+        text-align: center;
+    }
+    &__stats > div {
+        display: grid;
+        gap: 0.6rem;
+    }
+    &__stats small {
+        color: #69829d;
+        font-size: 1.05rem;
+        text-transform: uppercase;
+    }
+    &__stats strong {
+        color: #102a43;
+        font-size: 1.8rem;
+    }
+    &__stats > div:last-child strong {
+        color: #04ad87;
+    }
+    &__results h2 {
+        margin: 1.6rem 0;
+        font-size: 1.5rem;
+    }
+    &__results > p {
+        color: #7388a0;
+    }
+    &__history > div {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1rem 0.3rem;
+        border-top: 1px solid #e2eaf4;
+    }
+    &__switch {
+        position: relative;
+        width: 5.2rem;
+        height: 3rem;
+        border: 0;
+        border-radius: 2rem;
+        background: #9aabb0;
+        cursor: pointer;
+    }
+    &__switch i {
+        position: absolute;
+        top: 0.3rem;
+        left: 0.3rem;
+        width: 2.4rem;
+        height: 2.4rem;
+        border-radius: 50%;
+        background: #fff;
+        transition: transform 0.15s;
+    }
+    &__switch.is-on {
+        background: #00b9ad;
+    }
+    &__switch.is-on i {
+        transform: translateX(2.2rem);
+    }
+
+    @media (max-width: 1050px) {
+        &__workspace {
+            grid-template-columns: minmax(25rem, 0.8fr) minmax(0, 1.5fr);
+        }
+        &__fields {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    @media (max-width: 700px) {
+        padding: 1.2rem 1rem 9rem;
+        &__intro {
+            align-items: stretch;
+            flex-direction: column;
+        }
+        &__intro h1 {
+            font-size: 2rem;
+        }
+        &__intro label {
+            min-width: 0;
+        }
+        &__workspace {
+            grid-template-columns: 1fr;
+        }
+        &__strategy-list {
+            grid-template-columns: 1fr;
+            padding: 1.2rem;
+        }
+        &__config {
+            padding: 1.4rem;
+        }
+        &__config-heading {
+            flex-wrap: wrap;
+        }
+        &__config-heading > button {
+            margin-left: 0;
+        }
+        &__fields,
+        &__trade-pair {
+            grid-template-columns: 1fr;
+        }
+        &__risk {
+            flex-direction: column;
+        }
+        &__stats {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        &__history > div {
+            flex-wrap: wrap;
+        }
+    }
+}

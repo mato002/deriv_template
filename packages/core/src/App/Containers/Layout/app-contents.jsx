@@ -33,16 +33,28 @@ const AppContents = observer(({ children }) => {
     const is_charts = location.pathname === routes.charts;
     const is_mobile_bot_builder = isMobile && is_bot_builder;
     const show_platform_header = !location.pathname.startsWith('/endpoint');
-    const show_shared_bot_activity =
-        show_platform_header &&
-        !is_dashboard &&
-        !is_charts &&
-        !is_dtrader;
+    const show_shared_bot_activity = show_platform_header && !is_dashboard && !is_charts && !is_dtrader;
     const is_mobile_scrollable_page =
         isMobile &&
-        [routes.dashboard, routes.free_bots, routes.copy_trading, routes.analyser, routes.scanner, routes.matches, routes.bulk_trader, routes.risk_calculator, routes.hedging_tool, routes.reports, routes.menu, routes.trader_positions].some(
-            route => location.pathname.startsWith(route)
-        );
+        [
+            routes.dashboard,
+            routes.free_bots,
+            routes.copy_trading,
+            routes.analyser,
+            routes.scanner,
+            routes.auto_strategy,
+            routes.manual_digit_trader,
+            routes.matches,
+            routes.bulk_trader,
+            routes.speedbot,
+            routes.quickbot,
+            routes.double_double,
+            routes.risk_calculator,
+            routes.hedging_tool,
+            routes.reports,
+            routes.menu,
+            routes.trader_positions,
+        ].some(route => location.pathname.startsWith(route));
 
     const { is_logged_in, is_logging_in, should_redirect_user_to_login, setShouldRedirectToLogin } = client;
     const requires_account = [
@@ -52,13 +64,19 @@ const AppContents = observer(({ children }) => {
         routes.scanner,
         routes.matches,
         routes.bulk_trader,
+        routes.speedbot,
+        routes.quickbot,
+        routes.double_double,
         routes.risk_calculator,
         routes.hedging_tool,
         routes.reports,
     ].some(route => location.pathname === route || location.pathname.startsWith(`${route}/`));
-    const page_content = !is_logged_in && requires_account ? (
-        <AccountLoginGate onLogin={() => void redirectToLogin(common.current_language)} />
-    ) : children;
+    const page_content =
+        !is_logged_in && requires_account ? (
+            <AccountLoginGate onLogin={() => redirectToLogin(common.current_language)} />
+        ) : (
+            children
+        );
     const {
         is_app_disabled,
         active_sidebar_flyout,
@@ -140,11 +158,22 @@ const AppContents = observer(({ children }) => {
         >
             {show_platform_header && <PlatformNavHeader />}
             {isMobile && page_content}
-            {isMobile && !is_bot_builder && location.pathname !== routes.free_bots && <MobileQuickRunBar />}
+            {isMobile &&
+                !is_bot_builder &&
+                location.pathname !== routes.free_bots &&
+                location.pathname !== routes.speedbot &&
+                location.pathname !== routes.quickbot &&
+                location.pathname !== routes.double_double && <MobileQuickRunBar />}
             {!isMobile && (
                 <div className='app-contents__main'>
                     <ThemedScrollbars
-                        height={isDesktop ? (show_platform_header ? 'calc(100vh - var(--platform-nav-header-height, 10rem) - var(--platform-statusbar-height, 4.4rem))' : '100vh') : undefined}
+                        height={
+                            isDesktop
+                                ? show_platform_header
+                                    ? 'calc(100vh - var(--platform-nav-header-height, 10rem) - var(--platform-statusbar-height, 4.4rem))'
+                                    : '100vh'
+                                : undefined
+                        }
                         has_horizontal
                         refSetter={child_ref}
                     >

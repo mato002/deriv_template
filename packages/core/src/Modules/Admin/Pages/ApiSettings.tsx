@@ -21,6 +21,7 @@ type DeploymentSettings = {
     seo_title: string;
     seo_description: string;
 };
+type LogoField = 'brand_logo' | 'brand_logo_dark' | 'platform_logo';
 
 const SETTINGS_URL = `${window.location.origin}/api/deployment-settings.php`;
 
@@ -45,6 +46,7 @@ const ApiSettings = () => {
     const [saving, setSaving] = useState(false);
     const [message, setMessage] = useState('');
     const [isOwner, setIsOwner] = useState(false);
+    const [uploadingLogo, setUploadingLogo] = useState<LogoField | null>(null);
 
     useEffect(() => {
         fetch(SETTINGS_URL, { cache: 'no-store' })
@@ -74,7 +76,11 @@ const ApiSettings = () => {
     }, []);
 
     const updateHostname = (hostname: string) => {
-        const normalized = hostname.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, '');
+        const normalized = hostname
+            .trim()
+            .toLowerCase()
+            .replace(/^https?:\/\//, '')
+            .replace(/\/$/, '');
         setSettings(current => ({
             ...current,
             production_hostname: normalized,
@@ -108,6 +114,40 @@ const ApiSettings = () => {
         }
     };
 
+    const uploadLogo = async (field: LogoField, file?: File) => {
+        if (!file) return;
+        const token = getStoredToken();
+        if (!token) {
+            setMessage('Sign in to the owner Deriv account before uploading a logo.');
+            return;
+        }
+
+        setMessage('');
+        setUploadingLogo(field);
+        try {
+            const formData = new FormData();
+            formData.append('logo', file);
+            const response = await fetch(SETTINGS_URL, {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${token}` },
+                body: formData,
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Logo upload failed.');
+            setSettings(current => ({ ...current, [field]: data.path }));
+            setMessage('Logo uploaded. Save branding and deployment settings to apply it.');
+        } catch (error) {
+            setMessage(error instanceof Error ? error.message : 'Logo upload failed.');
+        } finally {
+            setUploadingLogo(null);
+        }
+    };
+
+    const logoPreviewUrl = (path: string) => {
+        if (!path) return '';
+        return /^https:\/\//i.test(path) ? path : `${window.location.origin}/${path.replace(/^\/+/, '')}`;
+    };
+
     if (!isOwner) {
         return (
             <section className='api-settings'>
@@ -127,44 +167,152 @@ const ApiSettings = () => {
                 <h3 className='api-settings__section-title'>Brand identity</h3>
                 <label className='api-settings__field'>
                     <span>Brand name</span>
-                    <input required maxLength={100} value={settings.brand_name} onChange={event => setSettings(current => ({ ...current, brand_name: event.target.value }))} placeholder='Your company name' />
+                    <input
+                        required
+                        maxLength={100}
+                        value={settings.brand_name}
+                        onChange={event => setSettings(current => ({ ...current, brand_name: event.target.value }))}
+                        placeholder='Your company name'
+                    />
                 </label>
                 <label className='api-settings__field'>
                     <span>Platform name</span>
-                    <input required maxLength={100} value={settings.platform_name} onChange={event => setSettings(current => ({ ...current, platform_name: event.target.value }))} placeholder='Your platform name' />
+                    <input
+                        required
+                        maxLength={100}
+                        value={settings.platform_name}
+                        onChange={event => setSettings(current => ({ ...current, platform_name: event.target.value }))}
+                        placeholder='Your platform name'
+                    />
                 </label>
                 <label className='api-settings__field api-settings__field--wide'>
                     <span>Platform description</span>
-                    <textarea maxLength={500} rows={3} value={settings.platform_description} onChange={event => setSettings(current => ({ ...current, platform_description: event.target.value }))} placeholder='Short description shown by the platform' />
+                    <textarea
+                        maxLength={500}
+                        rows={3}
+                        value={settings.platform_description}
+                        onChange={event =>
+                            setSettings(current => ({ ...current, platform_description: event.target.value }))
+                        }
+                        placeholder='Short description shown by the platform'
+                    />
                 </label>
                 <label className='api-settings__field'>
                     <span>Browser and search title</span>
-                    <input maxLength={160} value={settings.seo_title} onChange={event => setSettings(current => ({ ...current, seo_title: event.target.value }))} placeholder='Your trading platform' />
+                    <input
+                        maxLength={160}
+                        value={settings.seo_title}
+                        onChange={event => setSettings(current => ({ ...current, seo_title: event.target.value }))}
+                        placeholder='Your trading platform'
+                    />
                 </label>
                 <label className='api-settings__field api-settings__field--wide'>
                     <span>Search description</span>
-                    <textarea maxLength={500} rows={3} value={settings.seo_description} onChange={event => setSettings(current => ({ ...current, seo_description: event.target.value }))} placeholder='Short description for search results' />
+                    <textarea
+                        maxLength={500}
+                        rows={3}
+                        value={settings.seo_description}
+                        onChange={event =>
+                            setSettings(current => ({ ...current, seo_description: event.target.value }))
+                        }
+                        placeholder='Short description for search results'
+                    />
                 </label>
                 <label className='api-settings__field api-settings__field--wide'>
-                    <span>Main logo path or HTTPS URL</span>
-                    <input required value={settings.brand_logo} onChange={event => setSettings(current => ({ ...current, brand_logo: event.target.value }))} placeholder='brand/logo.svg or https://…' />
+                    <span>Main logo</span>
+                    <input
+                        required
+                        value={settings.brand_logo}
+                        onChange={event => setSettings(current => ({ ...current, brand_logo: event.target.value }))}
+                        placeholder='brand/logo.svg or https://…'
+                    />
+                    <input
+                        type='file'
+                        accept='image/png,image/jpeg,image/webp'
+                        aria-label='Upload main logo image'
+                        onChange={event => uploadLogo('brand_logo', event.target.files?.[0])}
+                    />
+                    <small>Choose a PNG, JPG, or WebP image up to 2 MB, or enter a path or HTTPS URL above.</small>
+                    {settings.brand_logo && (
+                        <img
+                            className='api-settings__logo-preview'
+                            src={logoPreviewUrl(settings.brand_logo)}
+                            alt='Main logo preview'
+                        />
+                    )}
                 </label>
                 <label className='api-settings__field api-settings__field--wide'>
-                    <span>Dark mode logo path or HTTPS URL</span>
-                    <input required value={settings.brand_logo_dark} onChange={event => setSettings(current => ({ ...current, brand_logo_dark: event.target.value }))} placeholder='brand/logo-dark.svg or https://…' />
+                    <span>Dark mode logo</span>
+                    <input
+                        required
+                        value={settings.brand_logo_dark}
+                        onChange={event =>
+                            setSettings(current => ({ ...current, brand_logo_dark: event.target.value }))
+                        }
+                        placeholder='brand/logo-dark.svg or https://…'
+                    />
+                    <input
+                        type='file'
+                        accept='image/png,image/jpeg,image/webp'
+                        aria-label='Upload dark mode logo image'
+                        onChange={event => uploadLogo('brand_logo_dark', event.target.files?.[0])}
+                    />
+                    {settings.brand_logo_dark && (
+                        <img
+                            className='api-settings__logo-preview'
+                            src={logoPreviewUrl(settings.brand_logo_dark)}
+                            alt='Dark mode logo preview'
+                        />
+                    )}
                 </label>
                 <label className='api-settings__field api-settings__field--wide'>
-                    <span>Header logo path or HTTPS URL</span>
-                    <input required value={settings.platform_logo} onChange={event => setSettings(current => ({ ...current, platform_logo: event.target.value }))} placeholder='brand/platform-logo.svg or https://…' />
+                    <span>Header logo</span>
+                    <input
+                        required
+                        value={settings.platform_logo}
+                        onChange={event => setSettings(current => ({ ...current, platform_logo: event.target.value }))}
+                        placeholder='brand/platform-logo.svg or https://…'
+                    />
+                    <input
+                        type='file'
+                        accept='image/png,image/jpeg,image/webp'
+                        aria-label='Upload header logo image'
+                        onChange={event => uploadLogo('platform_logo', event.target.files?.[0])}
+                    />
+                    {settings.platform_logo && (
+                        <img
+                            className='api-settings__logo-preview'
+                            src={logoPreviewUrl(settings.platform_logo)}
+                            alt='Header logo preview'
+                        />
+                    )}
                 </label>
                 <div className='api-settings__color-fields'>
                     <label className='api-settings__field'>
                         <span>Primary color</span>
-                        <input type='color' value={settings.brand_primary_color} onChange={event => setSettings(current => ({ ...current, brand_primary_color: event.target.value.toUpperCase() }))} />
+                        <input
+                            type='color'
+                            value={settings.brand_primary_color}
+                            onChange={event =>
+                                setSettings(current => ({
+                                    ...current,
+                                    brand_primary_color: event.target.value.toUpperCase(),
+                                }))
+                            }
+                        />
                     </label>
                     <label className='api-settings__field'>
                         <span>Accent color</span>
-                        <input type='color' value={settings.brand_accent_color} onChange={event => setSettings(current => ({ ...current, brand_accent_color: event.target.value.toUpperCase() }))} />
+                        <input
+                            type='color'
+                            value={settings.brand_accent_color}
+                            onChange={event =>
+                                setSettings(current => ({
+                                    ...current,
+                                    brand_accent_color: event.target.value.toUpperCase(),
+                                }))
+                            }
+                        />
                     </label>
                 </div>
                 <h3 className='api-settings__section-title'>Domain and Deriv connection</h3>
@@ -211,9 +359,23 @@ const ApiSettings = () => {
                     <input readOnly value={settings.oauth_redirect_uri} />
                     <small>This exact URL must also be registered in the Deriv app settings.</small>
                 </label>
-                {message && <p className='api-settings__message' role='status'>{message}</p>}
-                <button className='api-settings__save' type='submit' disabled={loading || saving}>
-                    {loading ? 'Loading settings…' : saving ? 'Saving…' : 'Save branding and deployment settings'}
+                {message && (
+                    <p className='api-settings__message' role='status'>
+                        {message}
+                    </p>
+                )}
+                <button
+                    className='api-settings__save'
+                    type='submit'
+                    disabled={loading || saving || uploadingLogo !== null}
+                >
+                    {loading
+                        ? 'Loading settings…'
+                        : saving
+                          ? 'Saving…'
+                          : uploadingLogo
+                            ? 'Uploading logo…'
+                            : 'Save branding and deployment settings'}
                 </button>
             </form>
         </section>

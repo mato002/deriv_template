@@ -100,10 +100,24 @@ const MenuPage = observer(() => {
                                 suffix_icon={<StandaloneChevronRightRegularIcon iconSize='sm' />}
                             />
                         </div>
+                        <div className='menu-page__item' onClick={() => history.push(routes.auto_strategy)}>
+                            <MenuLink
+                                icon={<StandaloneFileChartColumnRegularIcon iconSize='sm' />}
+                                text={localize('Auto Strategy')}
+                                suffix_icon={<StandaloneChevronRightRegularIcon iconSize='sm' />}
+                            />
+                        </div>
+                        <div className='menu-page__item' onClick={() => history.push(routes.manual_digit_trader)}>
+                            <MenuLink
+                                icon={<StandaloneFileChartColumnRegularIcon iconSize='sm' />}
+                                text={localize('Manual Digit Trader')}
+                                suffix_icon={<StandaloneChevronRightRegularIcon iconSize='sm' />}
+                            />
+                        </div>
                         <div className='menu-page__item' onClick={() => history.push(routes.risk_calculator)}>
                             <MenuLink
                                 icon={<StandaloneShieldCheckRegularIcon iconSize='sm' />}
-                                text={localize('Risk Calculator')}
+                                text={localize('Risk Management')}
                                 suffix_icon={<StandaloneChevronRightRegularIcon iconSize='sm' />}
                             />
                         </div>

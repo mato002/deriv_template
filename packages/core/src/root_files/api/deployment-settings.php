@@ -59,6 +59,27 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $owner_login_id = (string) ($settings['admin_login_id'] ?? '');
 if (!is_owner(bearer_token(), $owner_login_id)) respond(403, ['error' => 'Only the configured owner Deriv account can update deployment settings.']);
 
+if (isset($_FILES['logo'])) {
+    $file = $_FILES['logo'];
+    if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) respond(400, ['error' => 'Choose a logo image and try again.']);
+    if (($file['size'] ?? 0) > 2 * 1024 * 1024) respond(400, ['error' => 'Logo images must be 2 MB or smaller.']);
+    if (!is_uploaded_file((string) ($file['tmp_name'] ?? ''))) respond(400, ['error' => 'The uploaded file could not be verified.']);
+
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file((string) $file['tmp_name']);
+    $extensions = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/webp' => 'webp'];
+    if (!isset($extensions[$mime])) respond(400, ['error' => 'Use a PNG, JPG, or WebP logo image.']);
+
+    $upload_directory = dirname(__DIR__) . '/brand/uploads';
+    if (!is_dir($upload_directory) && !mkdir($upload_directory, 0755, true) && !is_dir($upload_directory)) {
+        respond(500, ['error' => 'Unable to create the logo upload folder.']);
+    }
+    $filename = 'logo-' . bin2hex(random_bytes(12)) . '.' . $extensions[$mime];
+    if (!move_uploaded_file((string) $file['tmp_name'], $upload_directory . '/' . $filename)) {
+        respond(500, ['error' => 'Unable to save the uploaded logo. Check folder permissions.']);
+    }
+    respond(200, ['success' => true, 'path' => 'brand/uploads/' . $filename]);
+}
+
 $input = json_decode((string) file_get_contents('php://input'), true);
 if (!is_array($input)) respond(400, ['error' => 'Invalid JSON body']);
 $app_id = trim((string) ($input['app_id'] ?? ''));

@@ -20,10 +20,20 @@ const CopyTrading = React.lazy(() => import(/* webpackChunkName: "copy-trading" 
 const Analyser = React.lazy(() => import(/* webpackChunkName: "analyser" */ 'Modules/Analyser'));
 
 const SignalScanner = React.lazy(() => import(/* webpackChunkName: "scanner" */ 'Modules/Scanner'));
+const AutoStrategy = React.lazy(() => import(/* webpackChunkName: "auto-strategy" */ 'Modules/AutoStrategy'));
+const ManualDigitTrader = React.lazy(
+    () => import(/* webpackChunkName: "manual-digit-trader" */ 'Modules/ManualDigitTrader')
+);
 
 const Matches = React.lazy(() => import(/* webpackChunkName: "matches" */ 'Modules/Matches'));
 
 const BulkTrader = React.lazy(() => import(/* webpackChunkName: "bulk-trader" */ 'Modules/BulkTrader'));
+
+const Speedbot = React.lazy(() => import(/* webpackChunkName: "speedbot" */ 'Modules/Speedbot'));
+
+const QuickBot = React.lazy(() => import(/* webpackChunkName: "quickbot" */ 'Modules/QuickBot'));
+
+const DoubleDouble = React.lazy(() => import(/* webpackChunkName: "double-double" */ 'Modules/DoubleDouble'));
 
 const RiskCalculator = React.lazy(() => import(/* webpackChunkName: "risk-calculator" */ 'Modules/RiskCalculator'));
 
@@ -94,14 +104,16 @@ const getModules = () => {
             path: routes.menu,
             component: MenuPage,
             getTitle: () => localize('Menu'),
-            getDescription: () => `Navigate ${getBrandName()} tools, including trading, bot builder, analyser, and reports.`,
+            getDescription: () =>
+                `Navigate ${getBrandName()} tools, including trading, bot builder, analyser, and reports.`,
             protected: false,
         },
         {
             path: routes.dashboard,
             component: Dashboard,
             getTitle: () => localize('Trading Hub'),
-            getDescription: () => `Open ${getBrandName()} to load bots, build strategies, scan last digits, or trade manually.`,
+            getDescription: () =>
+                `Open ${getBrandName()} to load bots, build strategies, scan last digits, or trade manually.`,
             protected: false,
         },
         {
@@ -115,7 +127,8 @@ const getModules = () => {
             path: routes.copy_trading,
             component: CopyTrading,
             getTitle: () => localize('Copy Trading'),
-            getDescription: () => localize('Choose a strategy template and copy it into your own Bot Builder workspace.'),
+            getDescription: () =>
+                localize('Choose a strategy template and copy it into your own Bot Builder workspace.'),
             protected: false,
         },
         {
@@ -129,14 +142,30 @@ const getModules = () => {
             path: routes.scanner,
             component: SignalScanner,
             getTitle: () => localize('Signal Scanner'),
-            getDescription: () => `Scan the latest Volatility tick and compare Matches, Even/Odd, or Over/Under on ${getBrandName()}.`,
+            getDescription: () =>
+                `Scan the latest Volatility tick and compare Matches, Even/Odd, or Over/Under on ${getBrandName()}.`,
+            protected: false,
+        },
+        {
+            path: routes.auto_strategy,
+            component: AutoStrategy,
+            getTitle: () => localize('Auto Strategy'),
+            getDescription: () => localize('Configure a digit strategy and scan live volatility markets.'),
+            protected: false,
+        },
+        {
+            path: routes.manual_digit_trader,
+            component: ManualDigitTrader,
+            getTitle: () => localize('Manual Digit Trader'),
+            getDescription: () => localize('Review live digit probabilities and place manual digit trades.'),
             protected: false,
         },
         {
             path: routes.analyser,
             component: Analyser,
             getTitle: () => localize('Digit Analyser'),
-            getDescription: () => `Scan last digits on Volatility markets and add matching strategies on ${getBrandName()}.`,
+            getDescription: () =>
+                `Scan last digits on Volatility markets and add matching strategies on ${getBrandName()}.`,
             protected: false,
         },
         {
@@ -150,14 +179,38 @@ const getModules = () => {
             path: routes.bulk_trader,
             component: BulkTrader,
             getTitle: () => localize('Bulk Trader'),
-            getDescription: () => localize('Run an Over/Under strategy across a selected number of trades and review session results.'),
+            getDescription: () =>
+                localize('Run an Over/Under strategy across a selected number of trades and review session results.'),
+            protected: false,
+        },
+        {
+            path: routes.speedbot,
+            component: Speedbot,
+            getTitle: () => localize('Speedbot'),
+            getDescription: () => localize('Configure and run a digit trading strategy with session controls.'),
+            protected: false,
+        },
+        {
+            path: routes.quickbot,
+            component: QuickBot,
+            getTitle: () => localize('QuickBot'),
+            getDescription: () => localize('Configure and run a QuickBot trading strategy.'),
+            protected: false,
+        },
+        {
+            path: routes.double_double,
+            component: DoubleDouble,
+            getTitle: () => localize('Double Double'),
+            getDescription: () =>
+                localize('Run two complementary strategies with shared session limits and trade history.'),
             protected: false,
         },
         {
             path: routes.risk_calculator,
             component: RiskCalculator,
-            getTitle: () => localize('Risk Calculator'),
-            getDescription: () => localize('Plan your trades, size your stake, and understand your potential exposure.'),
+            getTitle: () => localize('Risk Management'),
+            getDescription: () =>
+                localize('Plan your trades, size your stake, and understand your potential exposure.'),
             protected: false,
         },
         {
@@ -192,7 +245,8 @@ const getModules = () => {
             path: routes.index,
             component: Trader,
             getTitle: () => localize('Online Trading'),
-            getDescription: () => `Trade forex, synthetic indices, and digital options from live charts on ${getBrandName()}.`,
+            getDescription: () =>
+                `Trade forex, synthetic indices, and digital options from live charts on ${getBrandName()}.`,
             protected: false,
             exact: true,
         },

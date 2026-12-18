@@ -56,7 +56,11 @@ const PlatformNavHeader = observer(() => {
     );
 
     const lock_badge = (requires_account: boolean) =>
-        requires_account && !is_logged_in ? <span className='platform-nav-header__lock' aria-hidden='true'>🔒</span> : null;
+        requires_account && !is_logged_in ? (
+            <span className='platform-nav-header__lock' aria-hidden='true'>
+                🔒
+            </span>
+        ) : null;
 
     return (
         <header className='platform-nav-header'>
@@ -73,11 +77,26 @@ const PlatformNavHeader = observer(() => {
                 >
                     <StandaloneChartAreaRegularIcon iconSize='sm' fill='currentColor' />
                 </button>
-                <div className='platform-nav-header__currency' aria-label='Balance display currency' title='Display conversion only. Trades remain in your account currency.'>
-                    <button type='button' className={currency === 'KES' ? 'is-active' : ''} onClick={() => setCurrency('KES')} disabled={!usd_kes_rate} aria-pressed={currency === 'KES'}>
+                <div
+                    className='platform-nav-header__currency'
+                    aria-label='Balance display currency'
+                    title='Display conversion only. Trades remain in your account currency.'
+                >
+                    <button
+                        type='button'
+                        className={currency === 'KES' ? 'is-active' : ''}
+                        onClick={() => setCurrency('KES')}
+                        disabled={!usd_kes_rate}
+                        aria-pressed={currency === 'KES'}
+                    >
                         KES
                     </button>
-                    <button type='button' className={currency === 'USD' ? 'is-active' : ''} onClick={() => setCurrency('USD')} aria-pressed={currency === 'USD'}>
+                    <button
+                        type='button'
+                        className={currency === 'USD' ? 'is-active' : ''}
+                        onClick={() => setCurrency('USD')}
+                        aria-pressed={currency === 'USD'}
+                    >
                         USD
                     </button>
                 </div>
@@ -152,7 +171,7 @@ const PlatformNavHeader = observer(() => {
                     onClick={() => history.push(routes.risk_calculator)}
                 >
                     {nav_icon(<StandaloneFileChartColumnRegularIcon iconSize='sm' fill='currentColor' />)}
-                    <Localize i18n_default_text='Risk Calculator' />
+                    <Localize i18n_default_text='Risk Management' />
                     {lock_badge(true)}
                 </Button>
                 <Button
@@ -165,12 +184,55 @@ const PlatformNavHeader = observer(() => {
                     {lock_badge(true)}
                 </Button>
                 <Button
+                    className={nav_item(pathname.startsWith(routes.auto_strategy))}
+                    type='button'
+                    onClick={() => history.push(routes.auto_strategy)}
+                >
+                    {nav_icon(<StandaloneFileChartColumnRegularIcon iconSize='sm' fill='currentColor' />)}
+                    <Localize i18n_default_text='Auto Strategy' />
+                </Button>
+                <Button
+                    className={nav_item(pathname.startsWith(routes.manual_digit_trader))}
+                    type='button'
+                    onClick={() => history.push(routes.manual_digit_trader)}
+                >
+                    {nav_icon(<StandaloneFileChartColumnRegularIcon iconSize='sm' fill='currentColor' />)}
+                    <Localize i18n_default_text='Manual Digit Trader' />
+                </Button>
+                <Button
                     className={nav_item(pathname.startsWith(routes.bulk_trader), true)}
                     type='button'
                     onClick={() => history.push(routes.bulk_trader)}
                 >
                     {nav_icon(<StandaloneShieldCheckRegularIcon iconSize='sm' fill='currentColor' />)}
                     <Localize i18n_default_text='Bulk Trader' />
+                    {lock_badge(true)}
+                </Button>
+                <Button
+                    className={nav_item(pathname.startsWith(routes.speedbot), true)}
+                    type='button'
+                    onClick={() => history.push(routes.speedbot)}
+                >
+                    {nav_icon(<span>⚡</span>)}
+                    <Localize i18n_default_text='Speedbot' />
+                    {lock_badge(true)}
+                </Button>
+                <Button
+                    className={nav_item(pathname.startsWith(routes.quickbot), true)}
+                    type='button'
+                    onClick={() => history.push(routes.quickbot)}
+                >
+                    {nav_icon(<span>🚀</span>)}
+                    <Localize i18n_default_text='QuickBot' />
+                    {lock_badge(true)}
+                </Button>
+                <Button
+                    className={nav_item(pathname.startsWith(routes.double_double), true)}
+                    type='button'
+                    onClick={() => history.push(routes.double_double)}
+                >
+                    {nav_icon(<span>▥</span>)}
+                    <Localize i18n_default_text='Double Double' />
                     {lock_badge(true)}
                 </Button>
                 <Button
@@ -201,18 +263,35 @@ const PlatformNavHeader = observer(() => {
                 </Button>
             </nav>
             {is_community_modal_open && (
-                <div className='community-modal' onMouseDown={event => {
-                    if (event.target === event.currentTarget) setCommunityModalOpen(false);
-                }}>
-                    <section className='community-modal__dialog' role='dialog' aria-modal='true' aria-labelledby='community-modal-title'>
-                        <button type='button' className='community-modal__close' aria-label='Close' onClick={() => setCommunityModalOpen(false)}>×</button>
+                <div
+                    className='community-modal'
+                    onMouseDown={event => {
+                        if (event.target === event.currentTarget) setCommunityModalOpen(false);
+                    }}
+                >
+                    <section
+                        className='community-modal__dialog'
+                        role='dialog'
+                        aria-modal='true'
+                        aria-labelledby='community-modal-title'
+                    >
+                        <button
+                            type='button'
+                            className='community-modal__close'
+                            aria-label='Close'
+                            onClick={() => setCommunityModalOpen(false)}
+                        >
+                            ×
+                        </button>
                         <h2 id='community-modal-title'>FOLLOW US</h2>
                         <p>Stay connected with our community</p>
                         <div className='community-modal__links'>
-                            {([
-                                ['whatsapp', 'WhatsApp', '◉'],
-                                ['telegram', 'Telegram', '➤'],
-                            ] as const).map(([key, label, icon]) => (
+                            {(
+                                [
+                                    ['whatsapp', 'WhatsApp', '◉'],
+                                    ['telegram', 'Telegram', '➤'],
+                                ] as const
+                            ).map(([key, label, icon]) => (
                                 <a
                                     key={key}
                                     className={`community-modal__link community-modal__link--${key}`}
@@ -220,7 +299,9 @@ const PlatformNavHeader = observer(() => {
                                     target='_blank'
                                     rel='noopener noreferrer'
                                     aria-disabled={!COMMUNITY_LINKS[key]}
-                                    onClick={event => { if (!COMMUNITY_LINKS[key]) event.preventDefault(); }}
+                                    onClick={event => {
+                                        if (!COMMUNITY_LINKS[key]) event.preventDefault();
+                                    }}
                                 >
                                     <span aria-hidden='true'>{icon}</span>
                                     <strong>{label}</strong>

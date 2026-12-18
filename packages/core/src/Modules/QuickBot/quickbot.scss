@@ -1,0 +1,275 @@
+.quickbot {
+    display: flex;
+    min-height: 100%;
+    flex-direction: column;
+    color: #102a43;
+    font-size: 1.4rem;
+
+    &__toolbar {
+        display: flex;
+        min-height: 6.4rem;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.2rem;
+        padding: 0.8rem 1.6rem;
+        border-bottom: 1px solid #d9e2e8;
+        background: #fff;
+    }
+
+    &__toolbar-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.8rem;
+    }
+    &__toolbar-actions button {
+        min-height: 4.2rem;
+        padding: 0.6rem 1.4rem;
+        border: 1px solid #83d8dc;
+        border-radius: 1.1rem;
+        background: #fff;
+        color: #07566b;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    &__toolbar-actions button:hover {
+        background: #effbfc;
+    }
+    &__toolbar-actions input {
+        display: none;
+    }
+    &__market-price {
+        display: flex;
+        min-width: 15rem;
+        flex-direction: column;
+        align-items: flex-end;
+        padding: 0.7rem 1.2rem;
+        border: 1px solid #d4e6ec;
+        border-radius: 1.2rem;
+        background: #f8fcfd;
+    }
+    &__market-price span {
+        color: #607b8e;
+        font-size: 1.15rem;
+    }
+    &__market-price strong {
+        color: #087d9a;
+        font-size: 1.55rem;
+    }
+
+    &__canvas {
+        display: grid;
+        flex: 1;
+        align-content: start;
+        grid-template-columns: minmax(0, 1.45fr) minmax(28rem, 0.95fr);
+        align-items: start;
+        gap: 1.4rem 2.6rem;
+        padding: 1.4rem 2.4rem 8rem;
+        background-color: #f1fafc;
+        background-image:
+            linear-gradient(#d9eaf0 1px, transparent 1px), linear-gradient(90deg, #d9eaf0 1px, transparent 1px);
+        background-size: 4.8rem 4.8rem;
+    }
+
+    &__block {
+        overflow: hidden;
+        border: 1px solid #d6e4ea;
+        border-radius: 1.8rem;
+        background: linear-gradient(#fff, #fbfdfe);
+        box-shadow: 0 1rem 2.4rem #16425b12;
+    }
+    &__block > header {
+        display: flex;
+        min-height: 4.4rem;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.6rem 1.6rem;
+        background: #071024;
+        color: #e9fbff;
+        font-size: 1.45rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+    }
+    &__block--trade {
+        grid-column: 1;
+        grid-row: 1;
+    }
+    &__block--parameters {
+        grid-column: 2;
+        grid-row: 1;
+    }
+    &__block--purchase {
+        grid-column: 1;
+        grid-row: 2;
+    }
+    &__block--purchase > header > label {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        font-size: 1.15rem;
+        letter-spacing: 0;
+    }
+
+    &__block-body {
+        display: flex;
+        min-height: 11rem;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0.8rem;
+        padding: 1.2rem 1.6rem;
+    }
+    &__block-body > label {
+        display: flex;
+        min-height: 3.8rem;
+        align-items: center;
+        gap: 0.7rem;
+        color: #18364f;
+        font-weight: 650;
+    }
+    &__block-body select,
+    &__block-body input {
+        min-height: 3.6rem;
+        padding: 0.45rem 0.9rem;
+        border: 1px solid #cbdce5;
+        border-radius: 0.9rem;
+        background: #fff;
+        color: #172f45;
+        font: inherit;
+        font-weight: 600;
+    }
+    &__block-body select {
+        min-width: 9rem;
+    }
+    &__block-body > label > i {
+        color: #6aa0b0;
+        font-style: normal;
+    }
+    &__block--trade .quickbot__block-body > label:first-child select:last-child {
+        min-width: min(24rem, 45%);
+    }
+    &__unit-input {
+        display: inline-flex;
+        overflow: hidden;
+        border: 1px solid #cbdce5;
+        border-radius: 0.9rem;
+        background: #fff;
+    }
+    &__unit-input input {
+        width: 7rem;
+        border: 0;
+        border-radius: 0;
+        text-align: center;
+    }
+    &__unit-input b {
+        display: grid;
+        min-width: 4rem;
+        place-items: center;
+        border-left: 1px solid #d7e4e9;
+        background: #eff9fb;
+        color: #07829a;
+        font-size: 1.1rem;
+    }
+    &__small-input {
+        width: 8rem;
+        text-align: center;
+    }
+    &__block-body p {
+        margin: 0;
+        color: #667b8a;
+    }
+    &__block-body .quickbot__warning {
+        color: #a94d21;
+        font-size: 1.15rem;
+        line-height: 1.45;
+    }
+
+    &__switch {
+        position: relative;
+        width: 4.5rem;
+        height: 2.6rem;
+        flex: 0 0 auto;
+        padding: 0;
+        border: 1px solid #8fc6d1;
+        border-radius: 2rem;
+        background: #e8edef;
+        cursor: pointer;
+    }
+    &__switch i {
+        position: absolute;
+        top: 0.2rem;
+        left: 0.2rem;
+        width: 2rem;
+        height: 2rem;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 3px #0003;
+        transition: transform 0.15s ease;
+    }
+    &__switch.is-on {
+        background: #00b9ad;
+    }
+    &__switch.is-on i {
+        transform: translateX(1.9rem);
+    }
+    &__status {
+        grid-column: 1 / -1;
+        color: #536d7c;
+        font-size: 1.2rem;
+    }
+
+    @media (max-width: 1050px) {
+        &__canvas {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1.2rem;
+            padding: 1.2rem 1.4rem 8rem;
+        }
+        &__block--trade {
+            grid-column: 1 / -1;
+            grid-row: auto;
+        }
+        &__block--parameters {
+            grid-column: 1 / -1;
+            grid-row: auto;
+        }
+        &__block--purchase {
+            grid-column: 1 / -1;
+            grid-row: auto;
+        }
+    }
+
+    @media (max-width: 700px) {
+        &__toolbar {
+            align-items: stretch;
+            flex-direction: column;
+        }
+        &__toolbar-actions {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        &__toolbar-actions button {
+            padding: 0.5rem;
+            font-size: 1.15rem;
+        }
+        &__market-price {
+            align-items: flex-start;
+        }
+        &__canvas {
+            display: flex;
+            flex-direction: column;
+            padding: 1rem 0.8rem 9rem;
+        }
+        &__block {
+            width: 100%;
+            border-radius: 1.2rem;
+        }
+        &__block-body {
+            padding: 1rem;
+        }
+        &__block-body > label {
+            flex-wrap: wrap;
+        }
+        &__status {
+            line-height: 1.6;
+        }
+    }
+}

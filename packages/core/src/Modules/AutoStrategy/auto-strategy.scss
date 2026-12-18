@@ -1,0 +1,302 @@
+.as {
+    min-height: 100%;
+    padding: 2rem 2.4rem 3rem;
+    background: #f1f4f7;
+    color: #10243e;
+    font-size: 1.4rem;
+
+    h1 {
+        margin: 0 0 2rem;
+        font-size: 2rem;
+    }
+    &__layout {
+        display: grid;
+        grid-template-columns: minmax(26rem, 30%) minmax(0, 1fr);
+        gap: 2rem;
+        align-items: start;
+    }
+    &__strategy {
+        display: grid;
+        gap: 1rem;
+        padding: 1.5rem;
+        border-radius: 2.4rem;
+        background: #14213d;
+        color: #fff;
+    }
+    &__strategy > small {
+        padding: 0.4rem 0.5rem;
+        color: #c5d1e3;
+        font-size: 1.1rem;
+        font-weight: 700;
+    }
+    &__strategy button {
+        display: flex;
+        align-items: center;
+        gap: 1.2rem;
+        min-height: 9rem;
+        padding: 1.2rem;
+        border: 1px solid transparent;
+        border-radius: 1.8rem;
+        background: #203151;
+        color: #fff;
+        text-align: left;
+        cursor: pointer;
+    }
+    &__strategy button.is-active {
+        border-color: #36a5d4;
+        background: #173952;
+    }
+    &__strategy button > b {
+        display: grid;
+        width: 5rem;
+        height: 5rem;
+        flex: 0 0 auto;
+        place-items: center;
+        border-radius: 1.5rem;
+        background: #23425b;
+        color: #7cdbff;
+        font-size: 2.8rem;
+    }
+    &__strategy button span {
+        display: grid;
+        gap: 0.6rem;
+    }
+    &__strategy button strong {
+        font-size: 1.4rem;
+    }
+    &__strategy button small {
+        color: #bfd4e8;
+        font-size: 1.2rem;
+        line-height: 1.5;
+    }
+    &__main {
+        display: grid;
+        gap: 2rem;
+        min-width: 0;
+    }
+    &__card {
+        padding: 2rem;
+        border: 1px solid #c6d9ea;
+        border-radius: 2.2rem;
+        background: #fff;
+        box-shadow: 0 1.5rem 3rem #263f5812;
+    }
+    &__form {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.5rem;
+        padding: 3.4rem;
+        background: #eef3f7;
+    }
+    &__field {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        gap: 0.7rem;
+        padding: 1.2rem 1.5rem;
+        border: 1px solid #dce6f2;
+        border-radius: 1.8rem;
+        background: #f9fafc;
+    }
+    &__field span {
+        color: #122a46;
+    }
+    &__field input,
+    &__field select {
+        width: 100%;
+        min-height: 5.6rem;
+        padding: 0.8rem 1.3rem;
+        border: 1px solid #c9d9eb;
+        border-radius: 1.5rem;
+        background: #f8faff;
+        color: #10243e;
+        font: inherit;
+    }
+    &__wide {
+        grid-column: 1 / -1;
+    }
+    &__check {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        min-height: 8rem;
+        padding: 1.5rem;
+        border: 1px solid #dce6f2;
+        border-radius: 1.8rem;
+        background: #f9fafc;
+    }
+    &__check input {
+        width: 2rem;
+        height: 2rem;
+        accent-color: #06718e;
+    }
+    &__note {
+        grid-column: 1 / -1;
+        margin: 0;
+        color: #71849d;
+    }
+    &__digits {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: repeat(10, minmax(0, 1fr));
+        gap: 0.8rem;
+    }
+    &__digit {
+        display: grid;
+        min-height: 8rem;
+        align-content: center;
+        justify-items: center;
+        border: 1px solid #e0e7ef;
+        border-radius: 1.8rem;
+        background: #fff;
+    }
+    &__digit b {
+        display: grid;
+        width: 5rem;
+        height: 5rem;
+        place-items: center;
+        border: 0.5rem solid;
+        border-radius: 50%;
+        font-size: 1.7rem;
+    }
+    &__digit small {
+        font-size: 1.1rem;
+    }
+    &__digit--green b {
+        border-color: #39b568;
+    }
+    &__digit--amber b {
+        border-color: #ffbc27;
+    }
+    &__digit--red b {
+        border-color: #e54b66;
+    }
+    &__money {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+    }
+    &__run {
+        grid-column: 1 / -1;
+        min-height: 6rem;
+        border: 0;
+        border-radius: 1rem;
+        background: #00617d;
+        color: #fff;
+        font: inherit;
+        font-weight: 700;
+        text-align: left;
+        padding: 0 2rem;
+        cursor: pointer;
+    }
+    &__run:hover {
+        background: #004e68;
+    }
+    &__message {
+        grid-column: 1 / -1;
+        margin: 0;
+        color: #60768e;
+    }
+    &__stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+    &__stats div {
+        display: grid;
+        gap: 0.7rem;
+        padding: 1.4rem;
+        border-radius: 0.8rem;
+        background: #f0f3f6;
+    }
+    &__stats small {
+        color: #70839b;
+    }
+    &__stats b {
+        font-size: 2rem;
+    }
+    &__results h2 {
+        margin: 2rem 0 1.2rem;
+        font-size: 1.8rem;
+        font-weight: 500;
+    }
+    &__table-wrap {
+        overflow-x: auto;
+        border: 1px solid #d3dce8;
+        border-radius: 1rem;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+    th,
+    td {
+        padding: 1.4rem 1.2rem;
+        border-bottom: 1px solid #e4eaf1;
+        white-space: nowrap;
+    }
+    th {
+        background: #e8edf3;
+        color: #70839b;
+        font-weight: 500;
+    }
+    tr:last-child td {
+        border-bottom: 0;
+    }
+    &__recent {
+        letter-spacing: 0.25em;
+    }
+    &__signal {
+        color: #71849a;
+    }
+    &__signal.is-signal {
+        color: #078a56;
+        font-weight: 700;
+    }
+}
+
+@media (max-width: 1000px) {
+    .as {
+        padding: 1.4rem;
+        &__layout {
+            grid-template-columns: 1fr;
+        }
+        &__strategy {
+            grid-template-columns: 1fr 1fr;
+        }
+        &__strategy > small {
+            grid-column: 1 / -1;
+        }
+    }
+}
+@media (max-width: 650px) {
+    .as {
+        &__form {
+            grid-template-columns: 1fr;
+            padding: 1.5rem;
+        }
+        &__wide,
+        &__note,
+        &__digits,
+        &__money,
+        &__run,
+        &__message {
+            grid-column: 1;
+        }
+        &__digits {
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+        }
+        &__money {
+            grid-template-columns: 1fr;
+        }
+        &__strategy {
+            grid-template-columns: 1fr;
+        }
+        &__stats {
+            grid-template-columns: 1fr;
+        }
+    }
+}

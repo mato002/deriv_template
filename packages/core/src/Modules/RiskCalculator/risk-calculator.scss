@@ -1,60 +1,436 @@
 .risk-calculator {
     min-height: calc(100vh - 5.6rem);
     padding: 2.4rem;
-    display: flex;
-    flex-direction: column;
-    gap: 1.6rem;
-    color: var(--color-text-primary, #20242a);
-    background: var(--color-surface-primary, #fff);
+    color: #202a42;
+    background: #f5f7fc;
 
-    &__header { display: flex; align-items: center; gap: 1.2rem; }
-    &__badge { display: grid; place-items: center; width: 5.2rem; height: 5.2rem; border-radius: 1.2rem; color: #fff; font-size: 2.4rem; background: linear-gradient(135deg, #328cff, #8852f6); }
-    &__muted, &__field small, &__metric small, &__step small { color: var(--color-text-secondary, #8a929e); }
-    &__plan { margin-left: auto; padding: 1rem 1.6rem; border: 1px solid #ffb557; border-radius: 3rem; color: #f39200; font-weight: 700; }
-    &__inputs { display: grid; grid-template-columns: 1.2fr 1.2fr 0.6fr; gap: 1.2rem; }
-    &__field, &__exposure { min-width: 0; padding: 1.6rem; border: 1px solid var(--color-border, #d9dde2); border-radius: 1.2rem; background: var(--color-surface-secondary, #f5f6f7); }
-    &__field { display: flex; flex-direction: column; gap: 0.8rem; font-size: 1.2rem; font-weight: 700; text-transform: uppercase; }
-    &__field input, &__input-wrap { width: 100%; height: 4.2rem; padding: 0 1.2rem; border: 1px solid var(--color-border, #d3d7dc); border-radius: 0.8rem; background: transparent; font-size: 1.6rem; font-weight: 700; color: inherit; }
-    &__input-wrap { display: flex; align-items: center; gap: 0.5rem; color: #9099a4; }
-    &__input-wrap input { border: 0; padding: 0; outline: 0; background: transparent; color: inherit; }
-    &__field small { font-size: 1.2rem; font-weight: 400; text-transform: none; }
-    &__exposure { display: flex; flex-direction: column; justify-content: center; gap: 0.5rem; border-color: #7dd8a7; background: #e6f4ec; }
-    &__exposure span, &__metric span, &__total span { color: #8a929e; font-size: 1.2rem; font-weight: 700; text-transform: uppercase; }
-    &__exposure strong { color: #f39200; font-size: 2.2rem; }
-    &__exposure small { color: #888; font-size: 1.2rem; }
-    &__controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2rem; }
-    &__metric { min-height: 9rem; padding: 1.4rem 1.6rem; border: 1px solid; border-radius: 1.2rem; display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
-    &__metric strong { font-size: 2rem; }
-    &__metric input { width: 7rem; border: 0; background: transparent; color: inherit; font-size: 1.2rem; }
-    &__metric--blue { color: #2588ff; background: #e7f1fc; border-color: #91c4ff; }
-    &__metric--green { color: #1abf6b; background: #e4f5ec; border-color: #87d9aa; }
-    &__metric--red { color: #ff4556; background: #f8e8e9; border-color: #ff9ba4; }
-    &__metric--purple { color: #9b55f5; background: #eee8f8; border-color: #c9a2ff; }
-    &__progression { padding: 1.8rem; border: 1px solid var(--color-border, #d9dde2); border-radius: 1.2rem; background: var(--color-surface-secondary, #f5f6f7); }
-    &__section-title, &__total > div:first-child { display: flex; align-items: center; justify-content: space-between; }
-    &__section-title > span { padding: 0.6rem 1.2rem; border-radius: 2rem; color: #9650f4; background: #ede4fa; font-size: 1.2rem; font-weight: 700; }
-    &__steps { display: flex; overflow-x: auto; margin: 1.6rem 0; }
-    &__step { position: relative; display: flex; flex: 1 0 8rem; flex-direction: column; align-items: center; gap: 0.6rem; }
-    &__step:not(:last-child)::after { content: ''; position: absolute; top: 1.5rem; left: calc(50% + 2.4rem); width: calc(100% - 4.8rem); border-top: 2px dotted #cdd1d6; }
-    &__step b { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; color: #fff; background: #328cff; }
-    &__step:nth-child(4n) b { background: #ff4556; }
-    &__step:nth-child(4n + 2) b { background: #1abf6b; }
-    &__step:nth-child(4n + 3) b { background: #ff9800; }
-    &__step small { font-size: 1.1rem; }
-    &__total { margin-top: 1.6rem; }
-    &__total > div:first-child { margin-bottom: 0.8rem; }
-    &__total strong { font-size: 1.2rem; }
-    &__bar { height: 2.4rem; position: relative; overflow: hidden; border-radius: 2rem; background: #e1e4e8; }
-    &__bar i { display: block; height: 100%; min-width: 0; border-radius: inherit; background: linear-gradient(90deg, #ff9800, #ff4556); }
-    &__bar b { position: absolute; top: 0.3rem; right: 0.8rem; color: #fff; font-size: 1.2rem; }
-    &__notice { display: flex; align-items: center; gap: 1.2rem; padding: 1.2rem 1.6rem; border: 1px solid #ffc46b; border-radius: 1.2rem; background: #fff6e9; color: #8e7d66; }
-    &__notice strong { color: #ff9800; font-size: 2rem; }
-    &__notice p { margin: 0; font-size: 1.2rem; }
+    &__page-title {
+        margin: 0 0 1.2rem;
+        color: #202a42;
+        font-size: 4.6rem;
+        font-weight: 400;
+    }
 
-    @media (max-width: 768px) {
+    &__card {
+        display: flex;
+        flex-direction: column;
+        gap: 1.8rem;
+        padding: 2.4rem;
+        border: 1px solid #edf0f4;
+        background: radial-gradient(ellipse at 50% 0, #eaf3ff 0, #fff 38rem);
+    }
+
+    &__header {
+        display: flex;
+        align-items: center;
+        gap: 1.2rem;
+    }
+    &__badge {
+        display: grid;
+        place-items: center;
+        width: 5.2rem;
+        height: 5.2rem;
+        border-radius: 1.2rem;
+        color: #fff;
+        font-size: 2.8rem;
+        background: linear-gradient(135deg, #328cff, #8852f6);
+    }
+    &__header h2 {
+        margin: 0 0 0.5rem;
+        color: #202a42;
+        font-size: 2rem;
+    }
+    &__muted,
+    &__field small,
+    &__metric small,
+    &__step small {
+        color: #8993a1;
+    }
+    &__plan {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        margin-left: auto;
+        padding: 1rem 1.6rem;
+        border: 1px solid #70d99d;
+        border-radius: 3rem;
+        color: #16bf67;
+        background: #e3f5eb;
+        font-weight: 700;
+    }
+    &__plan > span {
+        font-size: 2rem;
+    }
+
+    &__inputs {
+        display: grid;
+        grid-template-columns: 1.2fr 1.2fr 0.5fr;
+        gap: 1.2rem;
+    }
+    &__field,
+    &__exposure {
+        min-width: 0;
+        min-height: 20rem;
+        padding: 1.8rem 2.2rem;
+        border: 1px solid #d8dce0;
+        border-radius: 1.2rem;
+        background: #f1f2f3;
+    }
+    &__field {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.8rem;
+        color: #9098a1;
+        font-size: 1.2rem;
+        font-weight: 700;
+        text-align: center;
+        text-transform: uppercase;
+    }
+    &__field-heading {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    &__info {
+        display: grid;
+        place-items: center;
+        width: 2.4rem;
+        height: 2.4rem;
+        border: 2px solid #b6babd;
+        border-radius: 50%;
+        color: #a5a9ac;
+        font-size: 1.5rem;
+        font-style: normal;
+        font-weight: 700;
+        text-transform: none;
+    }
+    &__field input,
+    &__input-wrap {
+        box-sizing: border-box;
+        width: 100%;
+        height: 5.8rem;
+        padding: 0 1.2rem;
+        border: 1px solid #d5dae3;
+        border-radius: 1rem;
+        background: #fafbff;
+        font-size: 1.8rem;
+        font-weight: 400;
+        color: #23314b;
+    }
+    &__input-wrap {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        text-align: left;
+    }
+    &__input-wrap > span {
+        color: #99a2af;
+        font-size: 1.8rem;
+        font-weight: 700;
+    }
+    &__input-wrap input {
+        height: 100%;
+        padding: 0;
+        border: 0;
+        outline: 0;
+        background: transparent;
+    }
+    &__field small {
+        font-size: 1.2rem;
+        font-weight: 400;
+        text-align: left;
+        text-transform: none;
+    }
+    &__stepper {
+        display: grid;
+        grid-template-columns: 5.2rem 1fr 5.2rem;
+        height: 5.8rem;
+        overflow: hidden;
+        border: 1px solid #d5dae3;
+        border-radius: 1rem;
+        background: #fafbff;
+    }
+    &__stepper button {
+        border: 1px solid #d5dae3;
+        color: #202a42;
+        background: #fff;
+        font-size: 2.2rem;
+        cursor: pointer;
+    }
+    &__stepper input {
+        min-width: 0;
+        height: auto;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        text-align: center;
+    }
+    &__exposure {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        border-color: #84dcad;
+        background: #e2f1e9;
+    }
+    &__exposure > div:first-child {
+        display: flex;
+        flex-direction: column;
+        gap: 0.8rem;
+    }
+    &__exposure span,
+    &__metric span,
+    &__total span {
+        color: #8a929e;
+        font-size: 1.2rem;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+    &__exposure strong {
+        color: #17bf67;
+        font-size: 2.2rem;
+    }
+    &__exposure small {
+        color: #8a929e;
+        font-size: 1.2rem;
+    }
+    &__gauge {
+        display: grid;
+        flex: 0 0 8rem;
+        width: 8rem;
+        height: 8rem;
+        place-items: center;
+        border-radius: 50%;
+    }
+    &__gauge span {
+        display: grid;
+        width: 6.3rem;
+        height: 6.3rem;
+        place-items: center;
+        border-radius: 50%;
+        color: #17bf67;
+        background: #f5f7f8;
+        font-size: 1.6rem;
+        font-weight: 700;
+    }
+
+    &__controls {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1.2rem;
+    }
+    &__metric {
+        min-height: 9rem;
+        padding: 1.4rem 1.6rem;
+        border: 1px solid;
+        border-radius: 1.2rem;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+    }
+    &__metric > span {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+    }
+    &__metric > span i {
+        color: currentcolor;
+        font-size: 2.4rem;
+        font-style: normal;
+        line-height: 1;
+    }
+    &__metric strong {
+        font-size: 2rem;
+    }
+    &__metric small {
+        font-size: 1.2rem;
+    }
+    &__metric--blue {
+        color: #2588ff;
+        background: #e3edf8;
+        border-color: #91c4ff;
+    }
+    &__metric--green {
+        color: #1abf6b;
+        background: #e1f0e8;
+        border-color: #87d9aa;
+    }
+    &__metric--red {
+        color: #ff4556;
+        background: #f4e4e5;
+        border-color: #ff9ba4;
+    }
+    &__metric--purple {
+        color: #9b55f5;
+        background: #ece6f4;
+        border-color: #c9a2ff;
+    }
+
+    &__progression {
+        padding: 1.8rem;
+        border: 1px solid #d9dde2;
+        border-radius: 1.2rem;
+        background: #f1f2f3;
+    }
+    &__section-title,
+    &__total > div:first-child {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    &__section-title > span {
+        padding: 0.6rem 1.2rem;
+        border: 1px solid #c9a2ff;
+        border-radius: 2rem;
+        color: #9650f4;
+        background: #eee7fa;
+        font-size: 1.2rem;
+        font-weight: 700;
+    }
+    &__steps {
+        display: flex;
+        overflow-x: auto;
+        margin: 1.6rem 0;
+    }
+    &__step {
+        position: relative;
+        display: flex;
+        flex: 1 0 8rem;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.6rem;
+    }
+    &__step:not(:last-child):after {
+        content: '';
+        position: absolute;
+        top: 1.5rem;
+        left: calc(50% + 2.4rem);
+        width: calc(100% - 4.8rem);
+        border-top: 2px dotted #cdd1d6;
+    }
+    &__step b {
+        display: grid;
+        place-items: center;
+        width: 3rem;
+        height: 3rem;
+        border-radius: 50%;
+        color: #fff;
+        background: #328cff;
+    }
+    &__step:nth-child(4n) b {
+        background: #ff4556;
+    }
+    &__step:nth-child(4n + 2) b {
+        background: #1abf6b;
+    }
+    &__step:nth-child(4n + 3) b {
+        background: #ff9800;
+    }
+    &__step small {
+        font-size: 1.1rem;
+    }
+    &__total {
+        margin-top: 1.6rem;
+    }
+    &__total > div:first-child {
+        margin-bottom: 0.8rem;
+    }
+    &__total strong {
+        font-size: 1.2rem;
+    }
+    &__bar {
+        height: 2.4rem;
+        position: relative;
+        overflow: hidden;
+        border-radius: 2rem;
+        background: #e1e4e8;
+    }
+    &__bar i {
+        display: block;
+        height: 100%;
+        min-width: 0;
+        border-radius: inherit;
+        background: linear-gradient(90deg, #ff9800, #ff4556);
+    }
+    &__bar b {
+        position: absolute;
+        top: 0.3rem;
+        right: 0.8rem;
+        color: #fff;
+        font-size: 1.2rem;
+    }
+    &__notice {
+        display: flex;
+        align-items: center;
+        gap: 1.2rem;
+        padding: 1.2rem 1.6rem;
+        border: 1px solid #ffc46b;
+        border-radius: 1.2rem;
+        background: #fff2df;
+        color: #72829a;
+    }
+    &__notice strong {
+        color: #ff9800;
+        font-size: 2rem;
+    }
+    &__notice p {
+        flex: 1;
+        margin: 0;
+        font-size: 1.2rem;
+    }
+    &__notice-action {
+        flex: 0 0 auto;
+        padding: 1rem 1.6rem;
+        border: 1px solid #decfff;
+        border-radius: 1rem;
+        color: #202a42;
+        background: #fff;
+        font-size: 1.2rem;
+    }
+    &__notice-action > span {
+        margin-left: 1.2rem;
+        font-size: 1.8rem;
+    }
+
+    @media (max-width: 900px) {
         padding: 1.6rem;
-        &__inputs { grid-template-columns: 1fr; }
-        &__controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        &__plan { display: none; }
+        &__card {
+            padding: 1.6rem;
+        }
+        &__inputs {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        &__exposure {
+            grid-column: 1 / -1;
+            min-height: 10rem;
+        }
+    }
+
+    @media (max-width: 600px) {
+        &__page-title {
+            font-size: 2.6rem;
+        }
+        &__inputs {
+            grid-template-columns: 1fr;
+        }
+        &__exposure {
+            grid-column: auto;
+        }
+        &__controls {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        &__plan {
+            padding: 0.8rem 1rem;
+            font-size: 1.1rem;
+        }
+        &__notice {
+            flex-wrap: wrap;
+        }
+        &__notice-action {
+            margin-left: auto;
+        }
     }
 }
