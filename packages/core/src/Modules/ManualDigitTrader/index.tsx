@@ -184,7 +184,7 @@ const ManualDigitTrader = () => {
     };
 
     return (
-        <main className='manual-digit-trader'>
+        <main className='mdt'>
             <div className='mdt__wrap'>
                 <section className='mdt__market-head'>
                     <div className='mdt__market-icon'>
