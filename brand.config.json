@@ -48,9 +48,9 @@
         "staging": "https://auth.deriv.com",
         "production": "https://auth.deriv.com",
         "oauth_scopes": ["trade", "account_manage"],
-        "oauth_redirect_uri_staging": "https://updrivehub.com/",
-        "oauth_redirect_uri_production": "https://updrivehub.com/",
-        "oauth_app_id": "337lYj6ng9qb4b4aeWcuq"
+        "oauth_redirect_uri_staging": "https://updrivehub.com/callback",
+        "oauth_redirect_uri_production": "https://updrivehub.com/callback",
+        "oauth_app_id": "35hhZNaoJmeth38r4aYaN"
     },
     "derivws": {
         "staging": "https://api.derivws.com",

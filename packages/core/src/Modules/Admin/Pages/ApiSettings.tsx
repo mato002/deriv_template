@@ -84,7 +84,7 @@ const ApiSettings = () => {
         setSettings(current => ({
             ...current,
             production_hostname: normalized,
-            oauth_redirect_uri: normalized ? `https://${normalized}/` : '',
+            oauth_redirect_uri: normalized ? `https://${normalized}/callback` : '',
         }));
     };
 

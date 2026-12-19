@@ -180,7 +180,7 @@ const PlatformNavHeader = observer(() => {
                     onClick={() => history.push(routes.scanner)}
                 >
                     {nav_icon(<StandaloneFileChartColumnRegularIcon iconSize='sm' fill='currentColor' />)}
-                    <Localize i18n_default_text='Signal Center' />
+                    <Localize i18n_default_text='Signal Scanner' />
                     {lock_badge(true)}
                 </Button>
                 <Button

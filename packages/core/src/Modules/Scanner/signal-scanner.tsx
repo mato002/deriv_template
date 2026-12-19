@@ -326,164 +326,148 @@ const buildScannerXml = (signal: TEntrySignal, marketSymbol: string) =>
 </xml>
 `.trim();
 
-const formatQuote = (quote: number) => {
-    const text = String(quote);
-    return text.length > 12 ? quote.toFixed(2) : text;
-};
-
-const ScannerMarketCard = ({
-    market,
-    strategy,
-    history,
-}: {
-    market: (typeof MARKETS)[number];
-    strategy: TStrategyId;
-    history: ReturnType<typeof useHistory>;
-}) => {
-    const { scan, quotes, quote_precision, is_loading, error, connection_status } = useAIDigitScan(market.symbol, 100);
-    const recent_quotes = quotes.slice(-WINDOW_SIZE);
-    const recent_digits = recent_quotes.map(quote => lastDigitFromQuote(quote, quote_precision));
-    const signal = buildEntrySignal(strategy, recent_digits);
-    const latest = recent_digits[recent_digits.length - 1] ?? scan.latest;
-    const threshold = STRATEGIES.find(item => item.id === strategy)?.threshold ?? 60;
-    const connected = connection_status === 'connected';
-    const is_live = connected && !error;
-
-    const loadSignal = () => {
-        if (!signal) return;
-        queueWorkspaceXml(buildScannerXml(signal, market.symbol));
-        history.push(routes.bot);
-    };
-
-    return (
-        <article className={`dt-scanner__market-card${signal ? ' dt-scanner__market-card--signal' : ''}`}>
-            <header className='dt-scanner__market-heading'>
-                <div>
-                    <h2>{market.shortName}</h2>
-                    <small>{market.symbol}</small>
-                </div>
-                <span
-                    className={`dt-scanner__connection${is_live ? ' is-live' : error ? ' has-error' : ''}`}
-                    title={is_live ? 'Live tick stream connected' : error || 'Connecting to market'}
-                    aria-label={is_live ? 'Live tick stream connected' : error || 'Connecting to market'}
-                />
-            </header>
-
-            {signal ? (
-                <div className='dt-scanner__signal' aria-live='polite'>
-                    <strong className={`dt-scanner__signal-badge dt-scanner__signal-badge--${strategy}`}>
-                        {signal.label}
-                    </strong>
-                    <div className='dt-scanner__signal-copy'>
-                        <b>
-                            {signal.percentage}% of last {WINDOW_SIZE} ticks
-                        </b>
-                        <span>Entry gate met · observed frequency</span>
-                    </div>
-                </div>
-            ) : (
-                <div className='dt-scanner__scan-state'>
-                    <div className='dt-scanner__digit-ring' aria-label={`Latest digit ${latest}`}>
-                        {latest}
-                    </div>
-                    <div className='dt-scanner__scan-copy'>
-                        <b>{error ? 'OFFLINE' : is_loading ? 'CONNECTING' : 'SCANNING'}</b>
-                        <div className='dt-scanner__progress' aria-hidden='true'>
-                            <span style={{ width: `${Math.min(100, (recent_digits.length / WINDOW_SIZE) * 100)}%` }} />
-                        </div>
-                        <small>
-                            {error
-                                ? 'Live ticks unavailable'
-                                : `${Math.min(recent_digits.length, WINDOW_SIZE)} / ${WINDOW_SIZE} ticks · ${threshold}% entry gate`}
-                        </small>
-                    </div>
-                </div>
-            )}
-
-            <div
-                className={`dt-scanner__digit-strip dt-scanner__digit-strip--${strategy}`}
-                aria-label={`Latest ${recent_digits.length} digits`}
-            >
-                {recent_digits.slice(-12).map((digit, index) => (
-                    <span
-                        key={`${index}-${digit}`}
-                        className={digit === signal?.highlightedDigit ? 'is-highlighted' : ''}
-                    >
-                        {digit}
-                    </span>
-                ))}
-            </div>
-
-            {signal && (
-                <Button primary className='dt-scanner__use-signal' type='button' onClick={loadSignal}>
-                    Trade with {getBrandName()} <span aria-hidden='true'>→</span>
-                </Button>
-            )}
-
-            {!signal && !error && recent_digits.length >= WINDOW_SIZE && (
-                <p className='dt-scanner__waiting'>No entry gate yet · watching the next tick</p>
-            )}
-
-            {error && <p className='dt-scanner__error'>{error}</p>}
-            <div className='dt-scanner__market-sample'>
-                <span>Latest digit: {latest}</span>
-                <span>{recent_digits.length} ticks in sample</span>
-            </div>
-        </article>
-    );
+const formatQuote = (quote: number, precision: number) => {
+    const text = precision > 0 ? quote.toFixed(precision) : String(quote);
+    return precision > 0 ? text.slice(0, -1) : text;
 };
 
 const SignalScanner = () => {
     const history = useHistory();
     const [strategy, setStrategy] = React.useState<TStrategyId>('even_odd');
+    const [market_symbol, setMarketSymbol] = React.useState('1HZ100V');
+    const [analysis_requested, setAnalysisRequested] = React.useState(false);
+    const { scan, quotes, quote_precision, is_loading, error, connection_status } = useAIDigitScan(market_symbol, 100);
+    const recent_quotes = quotes.slice(-WINDOW_SIZE);
+    const recent_digits = recent_quotes.map(quote => lastDigitFromQuote(quote, quote_precision));
+    const signal = buildEntrySignal(strategy, recent_digits);
     const selected_strategy = STRATEGIES.find(item => item.id === strategy) ?? STRATEGIES[0];
+    const selected_market = MARKETS.find(market => market.symbol === market_symbol) ?? MARKETS[0];
+    const latest_quote = quotes[quotes.length - 1];
+    const latest_digit = recent_digits[recent_digits.length - 1] ?? scan.latest;
+    const is_live = connection_status === 'connected' && !error;
+    const can_analyze = !is_loading && !error && recent_digits.length >= WINDOW_SIZE;
+
+    const analyze = () => setAnalysisRequested(true);
+    const loadSignal = () => {
+        if (!signal) return;
+        queueWorkspaceXml(buildScannerXml(signal, market_symbol));
+        history.push(routes.bot);
+    };
 
     return (
         <div className='dt-scanner' data-testid='dt_signal_scanner'>
-            <div className='dt-scanner__header'>
-                <div>
-                    <h1>
-                        <Localize i18n_default_text='Signals Scanner' />
-                    </h1>
-                    <p>
-                        <Localize i18n_default_text='Continuously scan live ticks across every Volatility market and watch for entry conditions.' />
-                    </p>
-                </div>
-                <span className='dt-scanner__live-pill'>
-                    <i /> <Localize i18n_default_text='Live ticks' />
-                </span>
+            <div className='dt-scanner__banner'>
+                <strong>Signal Scanner</strong>
+                <span>Live market analysis</span>
             </div>
-
-            <div className='dt-scanner__controls'>
-                <div className='dt-scanner__strategy-tabs' role='tablist' aria-label='Signal strategy'>
-                    {STRATEGIES.map(item => (
-                        <button
-                            key={item.id}
-                            type='button'
-                            role='tab'
-                            aria-selected={strategy === item.id}
-                            className={strategy === item.id ? 'is-active' : ''}
-                            onClick={() => setStrategy(item.id)}
-                        >
-                            {item.label}
-                        </button>
+            <section className='dt-scanner__stage'>
+                <div className='dt-scanner__matrix' aria-hidden='true'>
+                    {Array.from({ length: 16 }, (_, index) => (
+                        <span key={index}>
+                            SIGNAL SCANNER · LIVE TICK HISTORY · DIGIT FREQUENCY · OBSERVING MARKET ·
+                        </span>
                     ))}
                 </div>
-                <p className='dt-scanner__rule'>
-                    Entry gate: <strong>{selected_strategy.threshold}%</strong> observed in the latest {WINDOW_SIZE}{' '}
-                    ticks · scans update on every new tick
-                </p>
-            </div>
+                <article className='dt-scanner__analyzer'>
+                    <header className='dt-scanner__analyzer-heading'>
+                        <div>
+                            <span className='dt-scanner__eyebrow'>LIVE SIGNAL TOOL</span>
+                            <h1>Signal Analyzer</h1>
+                        </div>
+                        <span className={`dt-scanner__connection${is_live ? ' is-live' : error ? ' has-error' : ''}`}>
+                            <i /> {error ? 'Offline' : is_loading ? 'Connecting' : is_live ? 'Live' : 'Waiting'}
+                        </span>
+                    </header>
 
-            <section className='dt-scanner__grid' aria-label='Live volatility market signals'>
-                {MARKETS.map(market => (
-                    <ScannerMarketCard key={market.symbol} market={market} strategy={strategy} history={history} />
-                ))}
+                    <div className='dt-scanner__fields'>
+                        <label>
+                            <span>Select Strategy</span>
+                            <select
+                                value={strategy}
+                                onChange={event => {
+                                    setStrategy(event.target.value as TStrategyId);
+                                    setAnalysisRequested(false);
+                                }}
+                            >
+                                {STRATEGIES.map(item => (
+                                    <option key={item.id} value={item.id}>
+                                        {item.label}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <label>
+                            <span>Select Market</span>
+                            <select
+                                value={market_symbol}
+                                onChange={event => {
+                                    setMarketSymbol(event.target.value);
+                                    setAnalysisRequested(false);
+                                }}
+                            >
+                                {MARKETS.map(market => (
+                                    <option key={market.symbol} value={market.symbol}>
+                                        {market.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                    </div>
+
+                    <div className='dt-scanner__latest-tick' aria-live='polite'>
+                        <span>Latest Tick</span>
+                        <strong>
+                            {latest_quote === undefined ? '—' : formatQuote(latest_quote, quote_precision)}
+                            <i>{latest_quote === undefined ? '–' : latest_digit}</i>
+                        </strong>
+                        <small>
+                            {selected_market.name} · {recent_digits.length} of {WINDOW_SIZE} sample ticks
+                        </small>
+                    </div>
+
+                    <div className='dt-scanner__digit-strip' aria-label='Recent tick digits'>
+                        {recent_digits.slice(-12).map((digit, index) => (
+                            <span key={`${index}-${digit}`}>{digit}</span>
+                        ))}
+                    </div>
+
+                    <Button
+                        primary
+                        className='dt-scanner__analyze-button'
+                        type='button'
+                        onClick={analyze}
+                        disabled={!can_analyze}
+                    >
+                        <Localize i18n_default_text='Analyse' />
+                    </Button>
+
+                    {error && <p className='dt-scanner__error'>{error}</p>}
+                    {analysis_requested && !signal && !error && (
+                        <p className='dt-scanner__analysis-result is-neutral' role='status'>
+                            No entry condition met in this sample. Keep watching the live ticks.
+                        </p>
+                    )}
+                    {analysis_requested && signal && (
+                        <div className='dt-scanner__analysis-result' role='status' aria-live='polite'>
+                            <div>
+                                <span>Observed frequency · last {WINDOW_SIZE} ticks</span>
+                                <strong>{signal.label}</strong>
+                                <small>
+                                    {signal.percentage}% · entry gate {selected_strategy.threshold}%
+                                </small>
+                            </div>
+                            <Button primary type='button' onClick={loadSignal}>
+                                Trade with {getBrandName()} <span aria-hidden='true'>→</span>
+                            </Button>
+                        </div>
+                    )}
+
+                    <p className='dt-scanner__disclaimer'>
+                        Frequency describes recent history and does not predict the next digit. Review each signal
+                        before trading.
+                    </p>
+                </article>
             </section>
-
-            <p className='dt-scanner__disclaimer'>
-                <Localize i18n_default_text='Signals describe recent tick frequency; they do not predict future outcomes. Review each signal before trading.' />
-            </p>
         </div>
     );
 };

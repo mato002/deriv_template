@@ -280,16 +280,15 @@ export const getOAuthScopes = (): string => {
  * (that would be http:// when AutoSSL is off and login would be rejected).
  */
 export const getOAuthRedirectUri = (): string => {
-    // Deriv matches redirect URIs exactly. Both the www and apex domains may
-    // be registered, so preserve the host the user opened for both authorize
-    // and token exchange instead of always forcing the canonical www host.
-    if (isProduction() && typeof window !== 'undefined') {
-        return `https://${window.location.hostname}/`;
-    }
     const auth = config_data.auth as Record<string, unknown>;
-    return isProduction()
+    const configured_uri = isProduction()
         ? ((auth.oauth_redirect_uri_production as string) ?? '')
         : ((auth.oauth_redirect_uri_staging as string) ?? '');
+    return (
+        getRuntimeSettings().oauth_redirect_uri ||
+        configured_uri ||
+        (isProduction() && typeof window !== 'undefined' ? `https://${window.location.hostname}/` : '')
+    );
 };
 
 /**

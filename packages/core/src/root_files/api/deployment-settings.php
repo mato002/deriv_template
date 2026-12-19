@@ -111,8 +111,8 @@ foreach (['brand logo' => $brand_logo, 'dark logo' => $brand_logo_dark, 'platfor
 }
 if (!preg_match('/^#[0-9A-F]{6}$/', $brand_primary_color) || !preg_match('/^#[0-9A-F]{6}$/', $brand_accent_color)) respond(400, ['error' => 'Brand colors must be six-digit hex colors such as #00E5C0.']);
 if (strlen($hostname) > 253 || !preg_match('/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/', $hostname)) respond(400, ['error' => 'Enter a valid domain name without a protocol or path.']);
-if (!filter_var($redirect_uri, FILTER_VALIDATE_URL) || substr($redirect_uri, 0, 8) !== 'https://' || strtolower((string) parse_url($redirect_uri, PHP_URL_HOST)) !== $hostname || parse_url($redirect_uri, PHP_URL_PATH) !== '/') {
-    respond(400, ['error' => 'The OAuth redirect URI must be https:// followed by this domain and a trailing slash.']);
+if (!filter_var($redirect_uri, FILTER_VALIDATE_URL) || substr($redirect_uri, 0, 8) !== 'https://' || strtolower((string) parse_url($redirect_uri, PHP_URL_HOST)) !== $hostname || !in_array(parse_url($redirect_uri, PHP_URL_PATH), ['/', '/callback'], true)) {
+    respond(400, ['error' => 'The OAuth redirect URI must use this domain and end in / or /callback.']);
 }
 
 $directory = __DIR__ . '/data';

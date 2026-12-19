@@ -1,5 +1,5 @@
 import SignalScanner from './signal-scanner';
 
-import './scanner.scss';
+import './signal-scanner-page.scss';
 
 export default SignalScanner;
