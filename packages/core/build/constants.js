@@ -52,6 +52,12 @@ const HOISTED_PACKAGES = {
 
 const ALIASES = {
     _common: path.resolve(__dirname, '../src/_common'),
+    // The Bot activity panel reuses Trader's native positions drawer. Keep
+    // Trader's source-only aliases scoped to its modules so Core's own Stores
+    // alias continues to resolve to the Core package.
+    AppV2: path.resolve(__dirname, '../../trader/src/AppV2'),
+    Types: path.resolve(__dirname, '../../trader/src/Types'),
+    'Stores/Modules/Trading': path.resolve(__dirname, '../../trader/src/Stores/Modules/Trading'),
     App: path.resolve(__dirname, '../src/App'),
     Assets: path.resolve(__dirname, '../src/Assets'),
     Constants: path.resolve(__dirname, '../src/Constants'),
