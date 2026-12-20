@@ -212,6 +212,22 @@ const HedgingTool = observer(() => {
         }
     };
 
+    React.useEffect(() => {
+        const on_trade_command = (event: Event) => {
+            const { command, report } = (event as CustomEvent<{ command: string; report?: (status: string, is_error?: boolean) => void }>).detail || {};
+            if (command === 'run') {
+                if (version === 'v2') { report?.('Starting the configured hedge…'); void start(false); }
+                else report?.('Use the Hedging V1 Execute hedge button for this legacy layout.', true);
+            } else if (isRunning) {
+                stopRequested.current = true;
+                setMessage('Stop requested. Current contracts will settle first.');
+                report?.('Stop requested. Current hedge will settle.');
+            } else report?.('No hedge is running.', true);
+        };
+        window.addEventListener('deriv-page-trade-command', on_trade_command);
+        return () => window.removeEventListener('deriv-page-trade-command', on_trade_command);
+    });
+
     const money = (value?: number) => value == null ? '—' : formatAmount(value, client.currency || 'USD');
     const totalStake = stakeA + stakeB;
 

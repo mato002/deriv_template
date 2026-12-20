@@ -42,6 +42,7 @@ const BulkTrader = () => {
     const [is_auto_settings_open, setIsAutoSettingsOpen] = React.useState(false);
     const [quote_map, setQuoteMap] = React.useState<Record<string, TProposal>>({});
     const [quote_error, setQuoteError] = React.useState('');
+    const [is_trading, setIsTrading] = React.useState(false);
     const sample_size = Math.max(100, Math.min(5000, Math.floor(Number(sample_ticks) || 120))) as TSampleSize;
     const { scan, quotes, quote_precision, is_loading, error, connection_status } = useAIDigitScan(symbol, sample_size);
 
@@ -120,6 +121,50 @@ const BulkTrader = () => {
         setBarrier('4');
         setSelectedOutcome('');
     };
+
+    const execute_bulk_trades = async (report?: (status: string, is_error?: boolean) => void) => {
+        if (is_trading) return;
+        if (!selected_outcome) { report?.('Choose Even/Odd or another outcome first.', true); return; }
+        if (!client.is_logged_in) { report?.('Log in to Deriv before placing a trade.', true); return; }
+        const socket = typeof WS?.authorized?.buy === 'function' ? WS.authorized : WS;
+        if (typeof socket?.buy !== 'function' || typeof socket?.send !== 'function') { report?.('Deriv trading connection is unavailable. Reconnect and try again.', true); return; }
+        const proposal = quote_map[selected_outcome];
+        if (!proposal?.id || !proposal.ask_price) { report?.('Waiting for a valid live quote. Try again when the payout appears.', true); return; }
+        if (count > 1 && !window.confirm(`Place ${count} ${selected_trade.label} trades at ${formatAmount(amount, client.currency || 'USD')} each (planned total ${formatAmount(total_stake, client.currency || 'USD')})?`)) {
+            report?.('Bulk trade cancelled.'); return;
+        }
+        setIsTrading(true);
+        let placed = 0;
+        report?.(`Placing trade 1 of ${count}…`);
+        try {
+            for (let index = 0; index < count; index += 1) {
+                const quote_response = await socket.send({
+                    proposal: 1, amount, basis: 'stake', contract_type: selected_outcome,
+                    currency: client.currency || 'USD', duration: Math.max(1, Math.floor(Number(ticks) || 1)),
+                    duration_unit: 't', underlying_symbol: symbol,
+                    ...(['DIGITOVER', 'DIGITUNDER', 'DIGITMATCH', 'DIGITDIFF'].includes(selected_outcome) && { barrier }),
+                }) as TProposalResponse;
+                const fresh_proposal = quote_response?.proposal;
+                if (quote_response?.error || !fresh_proposal?.id) throw new Error(quote_response?.error?.message || 'Could not get a fresh Deriv proposal.');
+                const purchase = await socket.buy({ proposal_id: fresh_proposal.id, price: fresh_proposal.ask_price });
+                if (purchase?.error || !purchase?.buy) throw new Error(purchase?.error?.message || 'Deriv did not accept the purchase.');
+                placed += 1;
+                report?.(placed < count ? `Trade ${placed} of ${count} placed…` : `${placed} ${selected_trade.label} trade${placed === 1 ? '' : 's'} placed.`);
+            }
+        } catch (error) {
+            report?.(`${placed} of ${count} trades placed. ${error instanceof Error ? error.message : 'Trade failed.'}`, true);
+        } finally { setIsTrading(false); }
+    };
+
+    React.useEffect(() => {
+        const on_trade_command = (event: Event) => {
+            const { command, report } = (event as CustomEvent<{ command: string; report?: (status: string, is_error?: boolean) => void }>).detail || {};
+            if (command === 'run') void execute_bulk_trades(report);
+            else report?.(is_trading ? 'Bulk trades cannot be stopped after purchase; open contracts are managed in Deriv.' : 'No bulk trade is running.', is_trading);
+        };
+        window.addEventListener('deriv-page-trade-command', on_trade_command);
+        return () => window.removeEventListener('deriv-page-trade-command', on_trade_command);
+    });
 
     return (
         <main className='bulk-trader' aria-label='Bulk Trader'>

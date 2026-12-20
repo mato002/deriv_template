@@ -140,15 +140,17 @@ const MatchesView = ({
         setTradeMode(side);
         setSelectedDigits(get_digits_for_trade(side, entry_condition, alternating));
     };
-    const configure_bot = async (single_trade = false) => {
+    const configure_bot = async (single_trade = false, report?: (status: string, is_error?: boolean) => void) => {
         if (!selected_digits.length) {
             setLaunchMessage('Select at least one digit to configure a bot.');
+            report?.('Select at least one digit before running.', true);
             return;
         }
         if (!trade_pool_ready) {
             setLaunchMessage(alternating || entry_condition === 'all_either'
                 ? 'Select at least one digit from both the most and least groups for this mode.'
                 : `Select at least one digit from the ${trade_mode === 'opposite_entry' ? (entry_condition === 'all_most' ? 'least' : 'most') : trade_mode} appearing group.`);
+            report?.('Choose the required digits before running.', true);
             return;
         }
         const first_digit = selected_digits[0];
@@ -157,14 +159,16 @@ const MatchesView = ({
             stakes[digit] = use_default_stake ? default_stake : digit_stakes[digit] || default_stake;
         });
         if (!client.is_logged_in) {
+            report?.('Redirecting to Deriv login…');
             await redirectToLogin(common.current_language);
             return;
         }
         if (!websocket) {
             setLaunchMessage('The Deriv connection is not ready. Reconnect and try again.');
+            report?.('Deriv connection is not ready.', true);
             return;
         }
-        if (active_run) return;
+        if (active_run) { report?.('A Matches run is already active.', true); return; }
         setLaunchMessage(single_trade ? 'Starting one Matches contract…' : 'Starting Matches auto trading…');
         setActiveRun(single_trade ? 'once' : 'auto');
         try {
@@ -198,13 +202,16 @@ const MatchesView = ({
             if (!stop) {
                 setActiveRun(null);
                 setLaunchMessage('Live run was not started.');
+                report?.('Live Matches trade was not started.', true);
                 return;
             }
             setStopRun(() => stop);
+            report?.(single_trade ? 'Matches trade submitted to Deriv.' : 'Matches auto trading started.');
         } catch (error) {
             setActiveRun(null);
             setStopRun(null);
             setLaunchMessage(error instanceof Error ? error.message : 'Could not start Matches trading.');
+            report?.(error instanceof Error ? error.message : 'Could not start Matches trading.', true);
         }
     };
 
@@ -212,6 +219,23 @@ const MatchesView = ({
         stop_run?.();
         setLaunchMessage('Stop requested. The current contract will continue to be monitored until settlement.');
     };
+
+    React.useEffect(() => {
+        const on_trade_command = (event: Event) => {
+            const { command, report } = (event as CustomEvent<{ command: string; report?: (status: string, is_error?: boolean) => void }>).detail || {};
+            if (command === 'stop') {
+                if (active_run) {
+                    stop_auto_trading();
+                    report?.('Stop requested. Current contract will settle.');
+                } else report?.('No Matches trade is running.', true);
+                return;
+            }
+            report?.('Preparing the selected Matches trade…');
+            void configure_bot(true, report);
+        };
+        window.addEventListener('deriv-page-trade-command', on_trade_command);
+        return () => window.removeEventListener('deriv-page-trade-command', on_trade_command);
+    });
 
     const scan_all_markets = async () => {
         if (!websocket) {

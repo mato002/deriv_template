@@ -106,6 +106,14 @@ const PlatformNavHeader = observer(() => {
             </div>
             <nav className='platform-nav-header__nav' aria-label='Main navigation'>
                 <Button
+                    className={nav_item(pathname.startsWith(routes.dashboard))}
+                    type='button'
+                    onClick={() => history.push(routes.dashboard)}
+                >
+                    {nav_icon(<StandaloneHouseBlankRegularIcon iconSize='sm' fill='currentColor' />)}
+                    <Localize i18n_default_text='Dashboard' />
+                </Button>
+                <Button
                     className={nav_item(pathname.startsWith(routes.matches), true)}
                     type='button'
                     onClick={() => history.push(routes.matches)}
@@ -113,14 +121,6 @@ const PlatformNavHeader = observer(() => {
                     {nav_icon(<StandaloneShieldCheckRegularIcon iconSize='sm' fill='currentColor' />)}
                     <Localize i18n_default_text='MR Matches' />
                     {lock_badge(true)}
-                </Button>
-                <Button
-                    className={nav_item(pathname.startsWith(routes.dashboard))}
-                    type='button'
-                    onClick={() => history.push(routes.dashboard)}
-                >
-                    {nav_icon(<StandaloneHouseBlankRegularIcon iconSize='sm' fill='currentColor' />)}
-                    <Localize i18n_default_text='Dashboard' />
                 </Button>
                 <Button
                     className={nav_item(pathname.startsWith(routes.bot))}

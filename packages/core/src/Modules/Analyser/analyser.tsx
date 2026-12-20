@@ -474,14 +474,16 @@ const Analyser = observer(() => {
         history.push(`${routes.index}?trade_type=${focus}&symbol=${symbol}`);
     };
 
-    const runBotWithSignal = async () => {
-        if (is_running_signal) return;
+    const runBotWithSignal = async (report?: (status: string, is_error?: boolean) => void) => {
+        if (is_running_signal) { report?.('Analyser trade is already running.', true); return; }
         if (!client.is_logged_in) {
+            report?.('Redirecting to Deriv login…');
             await redirectToLogin(common.current_language);
             return;
         }
         if (!websocket) {
             setSignalRunError('The trading connection is not ready. Reconnect and try again.');
+            report?.('Deriv connection is not ready.', true);
             return;
         }
         const use_scanner_signal = focus === 'match_diff' ? scanner_signal : null;
@@ -510,12 +512,26 @@ const Analyser = observer(() => {
             if (!stop) return;
             setStopSignalBot(() => stop);
             setIsRunningSignal(true);
+            report?.('Analyser signal trade started.');
         } catch (error) {
-            setSignalRunError(error instanceof Error ? error.message : 'Could not start the signal bot.');
+            const message = error instanceof Error ? error.message : 'Could not start the signal bot.';
+            setSignalRunError(message);
+            report?.(message, true);
         } finally {
             setIsRunningSignal(false);
         }
     };
+
+    React.useEffect(() => {
+        const on_trade_command = (event: Event) => {
+            const { command, report } = (event as CustomEvent<{ command: string; report?: (status: string, is_error?: boolean) => void }>).detail || {};
+            if (command === 'run') { report?.('Preparing the Analyser signal trade…'); void runBotWithSignal(report); }
+            else if (stop_signal_bot) { stop_signal_bot(); report?.('Analyser trade stopped.'); }
+            else report?.('No Analyser trade is running.', true);
+        };
+        window.addEventListener('deriv-page-trade-command', on_trade_command);
+        return () => window.removeEventListener('deriv-page-trade-command', on_trade_command);
+    });
 
     const openRiskSettings = () => {
         queueBotParameters({
