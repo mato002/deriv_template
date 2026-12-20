@@ -25,6 +25,7 @@ const Layout = observer(() => {
     const is_quick_strategy_active = store?.quick_strategy?.is_open;
 
     const isCallbackPage = window.location.pathname === '/bot/official/callback';
+    const isEmbeddedBuilder = new URLSearchParams(window.location.search).get('embed') === 'builder';
     const { onRenderTMBCheck, is_tmb_enabled: tmb_enabled_from_hook, isTmbEnabled } = useTMB();
     const is_tmb_enabled = useMemo(
         () => window.is_tmb_enabled === true || tmb_enabled_from_hook,
@@ -245,14 +246,17 @@ const Layout = observer(() => {
         <div
             className={clsx('layout', {
                 responsive: isDesktop,
+                'layout--embedded-builder': isEmbeddedBuilder,
                 'quick-strategy-active': is_quick_strategy_active && !isDesktop,
             })}
         >
-            {!isCallbackPage && <AppHeader isAuthenticating={isAuthenticating || !isInitialAuthCheckComplete} />}
+            {!isCallbackPage && !isEmbeddedBuilder && (
+                <AppHeader isAuthenticating={isAuthenticating || !isInitialAuthCheckComplete} />
+            )}
             <Body>
                 <Outlet />
             </Body>
-            {!isCallbackPage && isDesktop && <Footer />}
+            {!isCallbackPage && !isEmbeddedBuilder && isDesktop && <Footer />}
             <PWAUpdateNotification />
         </div>
     );

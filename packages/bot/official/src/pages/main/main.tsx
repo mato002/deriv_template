@@ -38,7 +38,7 @@ const Tutorial = lazy(() => import('../tutorials'));
 
 const AppWrapper = observer(() => {
     const { connectionStatus } = useApiBase();
-    const { dashboard, load_modal, run_panel, quick_strategy, summary_card } = useStore();
+    const { dashboard, load_modal, run_panel, quick_strategy, summary_card, toolbar } = useStore();
     const {
         active_tab,
         active_tour,
@@ -69,6 +69,7 @@ const AppWrapper = observer(() => {
     const hash = ['dashboard', 'bot_builder', 'chart', 'tutorial'];
     const { isDesktop } = useDevice();
     const location = useLocation();
+    const is_embedded_builder = new URLSearchParams(location.search).get('embed') === 'builder';
     const navigate = useNavigate();
     const [left_tab_shadow, setLeftTabShadow] = useState<boolean>(false);
     const [right_tab_shadow, setRightTabShadow] = useState<boolean>(false);
@@ -84,8 +85,10 @@ const AppWrapper = observer(() => {
     const { onRenderTMBCheck, isTmbEnabled } = useTMB();
 
     React.useEffect(() => {
+        if (is_embedded_builder) return;
         const el_dashboard = document.getElementById('id-dbot-dashboard');
         const el_tutorial = document.getElementById('id-tutorials');
+        if (!el_dashboard || !el_tutorial) return;
 
         const observer_dashboard = new window.IntersectionObserver(
             ([entry]) => {
@@ -116,7 +119,28 @@ const AppWrapper = observer(() => {
         );
         observer_dashboard.observe(el_dashboard);
         observer_tutorial.observe(el_tutorial);
-    });
+        return () => {
+            observer_dashboard.disconnect();
+            observer_tutorial.disconnect();
+        };
+    }, [is_embedded_builder]);
+
+    React.useEffect(() => {
+        if (!is_embedded_builder) return;
+        setActiveTab(BOT_BUILDER);
+    }, [BOT_BUILDER, is_embedded_builder, setActiveTab]);
+
+    React.useEffect(() => {
+        if (!is_embedded_builder) return;
+        const on_command = (event: MessageEvent) => {
+            if (event.origin !== window.location.origin || event.data?.type !== 'deriv-bot-command') return;
+            if (event.data.command === 'run') run_panel.onRunButtonClick();
+            if (event.data.command === 'stop') run_panel.onStopButtonClick();
+            if (event.data.command === 'reset' && !run_panel.is_running) toolbar.onResetOkButtonClick();
+        };
+        window.addEventListener('message', on_command);
+        return () => window.removeEventListener('message', on_command);
+    }, [is_embedded_builder, run_panel, toolbar]);
 
     React.useEffect(() => {
         if (connectionStatus !== CONNECTION_STATUS.OPENED) {
@@ -274,7 +298,7 @@ const AppWrapper = observer(() => {
                 >
                     <div>
                         {!isDesktop && left_tab_shadow && <span className='tabs-shadow tabs-shadow--left' />}{' '}
-                        <Tabs active_index={active_tab} className='main__tabs' onTabItemClick={handleTabChange} top>
+                        {!is_embedded_builder && <Tabs active_index={active_tab} className='main__tabs' onTabItemClick={handleTabChange} top>
                             <div
                                 label={
                                     <>
@@ -350,20 +374,20 @@ const AppWrapper = observer(() => {
                                     </Suspense>
                                 </div>
                             </div>
-                        </Tabs>
+                        </Tabs>}
                         {!isDesktop && right_tab_shadow && <span className='tabs-shadow tabs-shadow--right' />}{' '}
                     </div>
                 </div>
             </div>
             <DesktopWrapper>
                 <div className='main__run-strategy-wrapper'>
-                    <RunStrategy />
-                    <RunPanel />
+                    {!is_embedded_builder && <RunStrategy />}
+                    {!is_embedded_builder && <RunPanel />}
                 </div>
                 <ChartModal />
                 <TradingViewModal />
             </DesktopWrapper>
-            <MobileWrapper>{!is_open && <RunPanel />}</MobileWrapper>
+            {!is_embedded_builder && <MobileWrapper>{!is_open && <RunPanel />}</MobileWrapper>}
             <Dialog
                 cancel_button_text={cancel_button_text || localize('Cancel')}
                 className='dc-dialog__wrapper--fixed'
