@@ -30,5 +30,6 @@ runs:
       TRANSLATIONS_CDN_URL: ${{ inputs.TRANSLATIONS_CDN_URL }}
       OAUTH_CLIENT_ID: ${{ inputs.OAUTH_CLIENT_ID }}
       BRAND_PROFILE: ${{ inputs.BRAND_PROFILE }}
+      HUSKY: '0'
     run: npm run build:${BRAND_PROFILE}
     shell: bash
