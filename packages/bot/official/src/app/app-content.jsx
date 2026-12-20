@@ -34,6 +34,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import '../components/bot-notification/bot-notification.scss';
 
 const AppContent = observer(() => {
+    const is_embedded_builder = new URLSearchParams(window.location.search).get('embed') === 'builder';
     const [is_api_initialized, setIsApiInitialized] = React.useState(false);
     const [is_loading, setIsLoading] = React.useState(true);
     const [is_eu_error_loading, setIsEuErrorLoading] = React.useState(true);
@@ -190,6 +191,19 @@ const AppContent = observer(() => {
             GTM.init(store);
         });
     };
+
+    // The editor itself does not need a live API socket to render. In embedded
+    // mode, avoid leaving the workspace behind the account loader forever when
+    // the browser cannot open Deriv's socket; trading still uses the normal API
+    // connection and authentication checks once the user runs the bot.
+    useEffect(() => {
+        if (!is_embedded_builder || is_api_initialized || !is_loading) return;
+        const timeout = setTimeout(() => {
+            if (!app.dbot_store) init();
+            setIsLoading(false);
+        }, 8000);
+        return () => clearTimeout(timeout);
+    }, [app.dbot_store, is_api_initialized, is_embedded_builder, is_loading]);
 
     const changeActiveSymbolLoadingState = () => {
         init();
