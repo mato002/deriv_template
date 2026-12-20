@@ -245,7 +245,7 @@ const AppWrapper = observer(() => {
                 } else {
                     try {
                         await requestOidcAuthentication({
-                            redirectCallbackUri: `${window.location.origin}/callback`,
+                            redirectCallbackUri: `${window.location.origin}/bot/official/callback`,
                             ...(query_param_currency
                                 ? {
                                       state: {

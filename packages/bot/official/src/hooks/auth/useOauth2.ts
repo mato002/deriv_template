@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import Cookies from 'js-cookie';
 import RootStore from '@/stores/root-store';
 import { handleOidcAuthFailure } from '@/utils/auth-utils';
@@ -59,7 +58,7 @@ export const useOauth2 = ({
         client?.setIsLoggingOut(true);
         try {
             await OAuth2Logout({
-                redirectCallbackUri: `${window.location.origin}/callback`,
+                redirectCallbackUri: `${window.location.origin}/bot/official/callback`,
                 WSLogoutAndRedirect: handleLogout ?? (() => Promise.resolve()),
                 postLogoutRedirectUri: window.location.origin,
             }).catch(err => {
@@ -80,7 +79,7 @@ export const useOauth2 = ({
     const retriggerOAuth2Login = async () => {
         try {
             await requestOidcAuthentication({
-                redirectCallbackUri: `${window.location.origin}/callback`,
+                redirectCallbackUri: `${window.location.origin}/bot/official/callback`,
                 postLogoutRedirectUri: window.location.origin,
             }).catch(err => {
                 handleOidcAuthFailure(err);

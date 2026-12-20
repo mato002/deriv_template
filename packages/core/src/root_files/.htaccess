@@ -9,6 +9,10 @@ DirectoryIndex index.html
     # directory used to serve Blockly assets. Route the exact app path before
     # the directory bypass below so a refresh never shows an index listing.
     RewriteRule ^bot/?$ /index.html [L]
+    # The bundled Deriv Bot app owns nested routes such as its OAuth callback.
+    RewriteCond %{REQUEST_URI} ^/bot/official(?:/.*)?$
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^bot/official(?:/.*)?$ /bot/official/index.html [L]
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteRule . /index.html [L]

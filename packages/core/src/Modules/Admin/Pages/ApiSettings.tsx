@@ -56,7 +56,9 @@ const ApiSettings = () => {
                 setSettings({
                     app_id: data.app_id || '',
                     production_hostname: data.production_hostname || '',
-                    oauth_redirect_uri: data.oauth_redirect_uri || '',
+                    oauth_redirect_uri: data.production_hostname
+                        ? `https://${data.production_hostname}/bot/official/callback`
+                        : data.oauth_redirect_uri || '',
                     admin_login_id: data.admin_login_id || '',
                     brand_name: data.brand_name || '',
                     platform_name: data.platform_name || '',
@@ -84,7 +86,7 @@ const ApiSettings = () => {
         setSettings(current => ({
             ...current,
             production_hostname: normalized,
-            oauth_redirect_uri: normalized ? `https://${normalized}/callback` : '',
+            oauth_redirect_uri: normalized ? `https://${normalized}/bot/official/callback` : '',
         }));
     };
 

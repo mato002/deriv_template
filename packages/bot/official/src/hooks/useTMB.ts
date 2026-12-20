@@ -1,3 +1,4 @@
+/* eslint-disable no-console */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Cookies from 'js-cookie';
 import { generateOAuthURL } from '@/components/shared';
@@ -50,7 +51,7 @@ const useTMB = (): UseTMBReturn => {
     }
 
     // const isEndpointPage = useMemo(() => window.location.pathname.includes('endpoint'), []);
-    const isCallbackPage = useMemo(() => window.location.pathname === '/callback', []);
+    const isCallbackPage = useMemo(() => window.location.pathname === '/bot/official/callback', []);
     const domains = useMemo(
         () => ['deriv.com', 'deriv.dev', 'binary.sx', 'pages.dev', 'localhost', 'deriv.be', 'deriv.me'],
         []
@@ -390,7 +391,6 @@ const useTMB = (): UseTMBReturn => {
                         }
                         return handleLogout();
                     }
-                    return;
                 } else if (activeSessions?.active) {
                     if (Array.isArray(activeSessions.tokens) && activeSessions.tokens.length > 0) {
                         const { accountsList, clientAccounts } = processTokens(activeSessions.tokens);

@@ -71,8 +71,8 @@
       "trade",
       "account_manage"
     ],
-    "oauth_redirect_uri_staging": "https://matechtraders.site/",
-    "oauth_redirect_uri_production": "https://matechtraders.site/",
+    "oauth_redirect_uri_staging": "https://matechtraders.site/bot/official/callback",
+    "oauth_redirect_uri_production": "https://matechtraders.site/bot/official/callback",
     "oauth_app_id": "337lYj6ng9qb4b4aeWcuq"
   },
   "derivws": {

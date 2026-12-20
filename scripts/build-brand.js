@@ -18,6 +18,34 @@ const env = {
     BRAND_PROFILE: profile,
     BRAND_OUTPUT_DIR: path.resolve(__dirname, `../packages/core/dist/${profile}`),
 };
+const officialBotDir = path.resolve(__dirname, '../packages/bot/official');
+const officialBotBin = path.join(
+    officialBotDir,
+    'node_modules',
+    '.bin',
+    process.platform === 'win32' ? 'rsbuild.cmd' : 'rsbuild'
+);
+if (!fs.existsSync(officialBotBin)) {
+    const installOfficialBot = spawnSync(npm, ['ci'], {
+        cwd: officialBotDir,
+        env,
+        stdio: 'inherit',
+        shell: process.platform === 'win32',
+    });
+    if (installOfficialBot.error) throw installOfficialBot.error;
+    if (installOfficialBot.status !== 0) process.exit(installOfficialBot.status ?? 1);
+}
+
+const officialBot = spawnSync(npm, ['run', 'build'], {
+    cwd: officialBotDir,
+    env,
+    stdio: 'inherit',
+    shell: process.platform === 'win32',
+});
+
+if (officialBot.error) throw officialBot.error;
+if (officialBot.status !== 0) process.exit(officialBot.status ?? 1);
+
 const colors = spawnSync(process.execPath, [path.resolve(__dirname, 'generate-colors.js')], {
     cwd: path.resolve(__dirname, '..'),
     env,

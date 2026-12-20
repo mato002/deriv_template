@@ -1,6 +1,5 @@
 import { initSurvicate } from '../public-path';
-import { lazy, Suspense } from 'react';
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { createBrowserRouter, createRoutesFromElements, Route, RouterProvider } from 'react-router-dom';
 import ChunkLoader from '@/components/loader/chunk-loader';
 import RoutePromptDialog from '@/components/route-prompt-dialog';
@@ -57,7 +56,7 @@ const router = createBrowserRouter(
             <Route path='callback' element={<CallbackPage />} />
         </Route>
     ),
-    { basename: '/bot' }
+    { basename: '/bot/official' }
 );
 
 function App() {
@@ -119,7 +118,6 @@ function App() {
                     if ('token' in account) {
                         updateLocalStorage(String(account?.token), loginid);
                     }
-                    return;
                 }
             }
         } catch (e) {
