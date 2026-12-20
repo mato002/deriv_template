@@ -15,6 +15,10 @@ inputs:
   OAUTH_CLIENT_ID:
     description: 'OAuth2 client ID — set as a GitHub Environment secret, never hardcoded'
     required: true
+  BRAND_PROFILE:
+    description: 'Brand profile to build'
+    required: false
+    default: 'arrow-trader'
 
 runs:
   using: composite
@@ -25,5 +29,6 @@ runs:
       REF_NAME: ${{ inputs.REF_NAME }}
       TRANSLATIONS_CDN_URL: ${{ inputs.TRANSLATIONS_CDN_URL }}
       OAUTH_CLIENT_ID: ${{ inputs.OAUTH_CLIENT_ID }}
-    run: npm run build:all
+      BRAND_PROFILE: ${{ inputs.BRAND_PROFILE }}
+    run: npm run build:${BRAND_PROFILE}
     shell: bash

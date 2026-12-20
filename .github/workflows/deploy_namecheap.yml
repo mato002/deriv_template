@@ -49,6 +49,7 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
           TRANSLATIONS_CDN_URL: ${{ vars.TRANSLATIONS_CDN_URL }}
           OAUTH_CLIENT_ID: ${{ secrets.OAUTH_CLIENT_ID }}
+          BRAND_PROFILE: matech-traders
 
       - name: Deploy to Namecheap via FTPS
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
@@ -59,7 +60,7 @@ jobs:
           protocol: ${{ vars.NAMECHEAP_FTP_PROTOCOL || 'ftps' }}
           port: 21
           timeout: 600000
-          local-dir: packages/core/dist/
+          local-dir: packages/core/dist/matech-traders/
           server-dir: ./
           exclude: |
             **/.git*
