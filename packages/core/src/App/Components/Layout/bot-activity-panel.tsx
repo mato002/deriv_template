@@ -4,14 +4,14 @@ import { useLocation } from 'react-router-dom';
 
 import { DataTable, IconTradeTypes, SymbolIconsMapper } from '@deriv/components';
 import { redirectToLogin, routes } from '@deriv/shared';
-import { observer, useStore } from '@deriv/stores';
+import { observer, StoreProvider, useStore } from '@deriv/stores';
 import { Localize, localize } from '@deriv-com/translations';
 import { bot_store } from '@deriv/bot/src/Stores/bot-store';
 import {
     PositionsDrawerContent,
     PositionsDrawerFooter,
 } from '@deriv/trader/src/AppV2/Components/Layout/Sidebar/PositionsDrawer';
-import { TraderStoreProvider } from '@deriv/trader/src/Stores';
+import TraderRootStore, { TraderStoreProvider } from '@deriv/trader/src/Stores';
 
 import { useDisplayMoney } from './Header/currency-display';
 
@@ -226,7 +226,9 @@ const downloadCsv = (filename: string, rows: unknown[][]) => {
 
 const BotActivityPanel = observer(() => {
     const { pathname } = useLocation();
-    const { client, common, portfolio } = useStore();
+    const core_store = useStore();
+    const { client, common, portfolio } = core_store;
+    const trader_store = React.useMemo(() => new TraderRootStore(core_store), [core_store]);
     const { formatAmount } = useDisplayMoney();
     const account_id = client.loginid || 'guest';
     const [tab, setTab] = React.useState<'summary' | 'transactions' | 'journal'>(bot_store.active_tab);
@@ -342,7 +344,17 @@ const BotActivityPanel = observer(() => {
             let acknowledged = false;
             const report = (status: string, is_error = false) => {
                 acknowledged = true;
-                setActivity(current => ({ ...current, run_status: status, run_error: is_error ? status : '' }));
+                const is_running =
+                    !is_error &&
+                    /preparing|starting|placing trade|trade \d+ of \d+ placed|trade submitted|auto trading started|signal trade started/i.test(
+                        status
+                    );
+                setActivity(current => ({
+                    ...current,
+                    is_running,
+                    run_status: status,
+                    run_error: is_error ? status : '',
+                }));
             };
             window.dispatchEvent(new CustomEvent('deriv-page-trade-command', { detail: { command: 'run', report } }));
             window.setTimeout(() => {
@@ -350,7 +362,11 @@ const BotActivityPanel = observer(() => {
             }, 0);
             return;
         }
-        setActivity(current => ({ ...current, run_status: 'Configure a trade on this page before running.', run_error: 'No trade action is connected to this page.' }));
+        setActivity(current => ({
+            ...current,
+            run_status: 'Configure a trade on this page before running.',
+            run_error: 'No trade action is connected to this page.',
+        }));
     };
     const requestStop = () => {
         if (pathname.startsWith(routes.speedbot)) {
@@ -382,6 +398,7 @@ const BotActivityPanel = observer(() => {
                         report: (status: string, is_error = false) =>
                             setActivity(current => ({
                                 ...current,
+                                is_running: false,
                                 run_status: status,
                                 run_error: is_error ? status : '',
                             })),
@@ -663,10 +680,12 @@ const BotActivityPanel = observer(() => {
                     <div className='bot-activity-panel__body'>
                         {tab === 'summary' && (
                             <div className='bot-activity-panel__native-positions'>
-                                <TraderStoreProvider>
-                                    <PositionsDrawerContent />
-                                    <PositionsDrawerFooter />
-                                </TraderStoreProvider>
+                                <StoreProvider store={trader_store}>
+                                    <TraderStoreProvider>
+                                        <PositionsDrawerContent />
+                                        <PositionsDrawerFooter />
+                                    </TraderStoreProvider>
+                                </StoreProvider>
                             </div>
                         )}
                         {tab === 'transactions' && (
