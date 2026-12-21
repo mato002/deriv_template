@@ -4,6 +4,11 @@ import ErrorBoundary from '@/components/error-component/error-boundary';
 import ErrorComponent from '@/components/error-component/error-component';
 import ChunkLoader from '@/components/loader/chunk-loader';
 import { api_base } from '@/external/bot-skeleton';
+import {
+    CONNECTION_STATUS,
+    setConnectionStatus,
+    setIsAuthorized,
+} from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
 import { useStore } from '@/hooks/useStore';
 import useTMB from '@/hooks/useTMB';
 import { localize } from '@deriv-com/translations';
@@ -36,11 +41,69 @@ const ErrorComponentWrapper = observer(() => {
 
 const AppRoot = () => {
     const store = useStore();
+    const is_embedded_builder = new URLSearchParams(window.location.search).get('embed') === 'builder';
     const api_base_initialized = useRef(false);
     const [is_api_initialized, setIsApiInitialized] = useState(false);
     const [is_tmb_check_complete, setIsTmbCheckComplete] = useState(false);
     const [, setIsTmbEnabled] = useState(false);
     const { isTmbEnabled } = useTMB();
+
+    // In the embedded Builder, use the platform's existing websocket. The iframe
+    // keeps Deriv's real Blockly UI and stores, but must never open/disconnect a
+    // second trading connection.
+    useEffect(() => {
+        if (!is_embedded_builder || !store) return;
+
+        const sync_shared_api = () => {
+            const bridge =
+                window.parent === window
+                    ? undefined
+                    : (
+                          window.parent as Window & {
+                              matechBotBridge?: {
+                                  api?: Record<string, unknown>;
+                                  client?: {
+                                      is_logged_in?: boolean;
+                                      loginid?: string;
+                                      currency?: string;
+                                      balance?: string | number;
+                                  };
+                                  language?: string;
+                              };
+                          }
+                      ).matechBotBridge;
+            if (!bridge?.api) return;
+
+            const shared_api = new Proxy(bridge.api, {
+                get(target, property, receiver) {
+                    if (property === 'disconnect') return () => undefined;
+                    const value = Reflect.get(target, property, receiver);
+                    return typeof value === 'function' ? value.bind(target) : value;
+                },
+            });
+            api_base.api = shared_api as typeof api_base.api;
+            api_base.account_id = bridge.client?.loginid || '';
+            api_base.is_authorized = !!bridge.client?.is_logged_in;
+            store.client.setLoginId(bridge.client?.loginid || '');
+            store.client.setIsLoggedIn(!!bridge.client?.is_logged_in);
+            store.client.setCurrency(bridge.client?.currency || 'USD');
+            store.client.setBalance(String(bridge.client?.balance || 0));
+            if (bridge.language) store.common.setCurrentLanguage(bridge.language);
+
+            const ready_state = (bridge.api.connection as { readyState?: number } | undefined)?.readyState;
+            setConnectionStatus(ready_state === 1 ? CONNECTION_STATUS.OPENED : CONNECTION_STATUS.CLOSED);
+            setIsAuthorized(!!bridge.client?.is_logged_in);
+            setIsApiInitialized(true);
+        };
+
+        sync_shared_api();
+        window.parent.addEventListener('matech-bot-bridge-updated', sync_shared_api);
+        const bridge_poll = window.setInterval(sync_shared_api, 1000);
+        return () => {
+            window.parent.removeEventListener('matech-bot-bridge-updated', sync_shared_api);
+            window.clearInterval(bridge_poll);
+        };
+    }, [is_embedded_builder, store]);
 
     // Effect to check TMB status - independent of API initialization
     useEffect(() => {
@@ -53,6 +116,7 @@ const AppRoot = () => {
 
                 setIsTmbCheckComplete(true);
             } catch (error) {
+                // eslint-disable-next-line no-console
                 console.error('TMB check failed:', error);
                 setIsTmbCheckComplete(true);
             }
@@ -63,6 +127,10 @@ const AppRoot = () => {
 
     // Initialize API when TMB check is complete with timeout fallback
     useEffect(() => {
+        if (is_embedded_builder) {
+            setIsApiInitialized(true);
+            return;
+        }
         if (!is_tmb_check_complete) {
             return; // Wait until TMB check is complete
         }
@@ -79,6 +147,7 @@ const AppRoot = () => {
                     await api_base.init();
                     api_base_initialized.current = true;
                 } catch (error) {
+                    // eslint-disable-next-line no-console
                     console.error('API initialization failed:', error);
                     api_base_initialized.current = false;
                 } finally {
@@ -90,7 +159,7 @@ const AppRoot = () => {
 
         initializeApi();
         return () => clearTimeout(timeoutId);
-    }, [is_tmb_check_complete]);
+    }, [is_embedded_builder, is_tmb_check_complete]);
 
     if (!store || !is_api_initialized) return <AppRootLoader />;
 
