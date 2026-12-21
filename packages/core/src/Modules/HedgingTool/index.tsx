@@ -169,21 +169,24 @@ const HedgingTool = observer(() => {
         return { profitA, profitB, net: profitA + profitB };
     }, [buyProposal, overBarrier, proposalFor, subscribeContract, symbol, underBarrier]);
 
-    const start = async (continuous: boolean) => {
-        if (isRunning) return;
+    const start = async (continuous: boolean, report?: (status: string, is_error?: boolean) => void) => {
+        if (isRunning) { report?.('A hedge is already running.', true); return; }
         if (!client.is_logged_in) {
+            report?.('Redirecting to Deriv login…');
             await redirectToLogin(common.current_language);
             return;
         }
-        if (!WS) { setMessage('Deriv is not connected yet. Reconnect before placing a hedge.'); return; }
+        if (!WS) { setMessage('Deriv is not connected yet. Reconnect before placing a hedge.'); report?.('Deriv is not connected.', true); return; }
         if (overBarrier < 0 || overBarrier > 8 || underBarrier < 1 || underBarrier > 9 || stakeA <= 0 || stakeB <= 0 || duration < 1 || duration > 1000) {
             setMessage('Choose valid barriers (Over 0–8, Under 1–9), positive stakes, and a duration of at least one.');
+            report?.('Review the hedge settings before running.', true);
             return;
         }
-        if (!quotes.a || !quotes.b) { setMessage('Wait for both live Deriv quotes before executing.'); return; }
+        if (!quotes.a || !quotes.b) { setMessage('Wait for both live Deriv quotes before executing.'); report?.('Waiting for both live Deriv quotes.', true); return; }
         stopRequested.current = false;
         setIsRunning(true);
         setMessage(continuous ? 'Continuous hedge started. Stop takes effect after the current pair settles.' : 'Purchasing both contracts…');
+        report?.('Submitting both hedge contracts…');
         setSessionProfit(0);
         setSettledPairs(0);
         setMartingaleStep(0);
@@ -204,9 +207,11 @@ const HedgingTool = observer(() => {
                 if (realized <= -stopLoss) { setMessage(`Stop loss reached: ${formatAmount(realized, client.currency || 'USD')}.`); break; }
                 if (stopRequested.current) { setMessage('Stopped after the current hedge settled.'); break; }
             } while (!stopRequested.current);
-            if (!continuous) setMessage('Both contracts settled. Results are shown in the trade list.');
+            if (!continuous) { setMessage('Both contracts settled. Results are shown in the trade list.'); report?.('Both hedge contracts settled.'); }
         } catch (error) {
-            setMessage(error instanceof Error ? error.message : 'Hedge execution failed.');
+            const error_message = error instanceof Error ? error.message : 'Hedge execution failed.';
+            setMessage(error_message);
+            report?.(error_message, true);
         } finally {
             if (mounted.current) setIsRunning(false);
         }
@@ -216,7 +221,7 @@ const HedgingTool = observer(() => {
         const on_trade_command = (event: Event) => {
             const { command, report } = (event as CustomEvent<{ command: string; report?: (status: string, is_error?: boolean) => void }>).detail || {};
             if (command === 'run') {
-                if (version === 'v2') { report?.('Starting the configured hedge…'); void start(false); }
+                if (version === 'v2') void start(false, report);
                 else report?.('Use the Hedging V1 Execute hedge button for this legacy layout.', true);
             } else if (isRunning) {
                 stopRequested.current = true;
