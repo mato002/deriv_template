@@ -192,18 +192,12 @@ const AppContent = observer(() => {
         });
     };
 
-    // The editor itself does not need a live API socket to render. In embedded
-    // mode, avoid leaving the workspace behind the account loader forever when
-    // the browser cannot open Deriv's socket; trading still uses the normal API
-    // connection and authentication checks once the user runs the bot.
+    // The embedded editor needs its stores, but does not need a live API socket
+    // to render. Initialize those stores immediately and let the workspace show
+    // while the API connects; trading still checks the normal API connection.
     useEffect(() => {
-        if (!is_embedded_builder || is_api_initialized || !is_loading) return;
-        const timeout = setTimeout(() => {
-            if (!app.dbot_store) init();
-            setIsLoading(false);
-        }, 8000);
-        return () => clearTimeout(timeout);
-    }, [app.dbot_store, is_api_initialized, is_embedded_builder, is_loading]);
+        if (is_embedded_builder && !app.dbot_store) init();
+    }, [app.dbot_store, is_embedded_builder, store]);
 
     const changeActiveSymbolLoadingState = () => {
         init();
@@ -317,7 +311,7 @@ const AppContent = observer(() => {
         );
     }
 
-    return is_loading ? (
+    return is_loading && !(is_embedded_builder && app.dbot_store) ? (
         <ChunkLoader message={getLoadingMessage()} />
     ) : (
         <AuthLoadingWrapper>
