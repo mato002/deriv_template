@@ -55,9 +55,22 @@
         }
 
         .run-panel__container {
+            position: fixed !important;
+            left: auto !important;
+            right: 0 !important;
             top: 0 !important;
             height: 100% !important;
+            width: 36.6rem !important;
+            transform: none !important;
             z-index: 10 !important;
+
+            .dc-drawer__toggle {
+                display: none;
+            }
+
+            .dc-drawer__container--right {
+                padding-inline-start: 0;
+            }
         }
 
         .main__run-strategy-wrapper {
