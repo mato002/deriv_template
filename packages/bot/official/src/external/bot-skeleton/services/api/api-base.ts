@@ -1,3 +1,4 @@
+/* eslint-disable no-console */
 import Cookies from 'js-cookie';
 import CommonStore from '@/stores/common-store';
 import { TAuthData } from '@/types/api-types';
@@ -12,6 +13,8 @@ import {
     setIsAuthorized,
     setIsAuthorizing,
 } from './observables/connection-status-stream';
+// ApiHelpers creates ActiveSymbols, which reads APIBase's shared singleton.
+// eslint-disable-next-line import/no-cycle
 import ApiHelpers from './api-helpers';
 import { generateDerivApiInstance, V2GetActiveClientId, V2GetActiveToken } from './appId';
 import chart_api from './chart-api';
@@ -244,19 +247,35 @@ class APIBase {
     }
 
     getActiveSymbols = async () => {
-        await doUntilDone(() => this.api?.send({ active_symbols: 'brief' }), [], this).then(
-            ({ active_symbols = [], error = {} }) => {
-                const pip_sizes = {};
-                if (active_symbols.length) this.has_active_symbols = true;
-                active_symbols.forEach(({ symbol, pip }: { symbol: string; pip: string }) => {
-                    (pip_sizes as Record<string, number>)[symbol] = +(+pip).toExponential().substring(3);
-                });
-                this.pip_sizes = pip_sizes as Record<string, number>;
-                this.toggleRunButton(false);
-                this.active_symbols = active_symbols;
-                return active_symbols || error;
+        try {
+            const response = await doUntilDone(() => this.api?.send({ active_symbols: 'brief' }), [], this);
+            const { active_symbols, error } = response ?? {};
+            if (error) {
+                console.error('[Bot catalog] active_symbols failed:', error);
+                this.has_active_symbols = false;
+                return [];
             }
-        );
+            if (!Array.isArray(active_symbols)) {
+                console.error('[Bot catalog] Unexpected active_symbols response shape:', response);
+                this.has_active_symbols = false;
+                return [];
+            }
+            if (!active_symbols.length)
+                console.warn('[Bot catalog] active_symbols returned no symbols. Check API authorization and app_id.');
+            const pip_sizes: Record<string, number> = {};
+            active_symbols.forEach(({ symbol, pip }: { symbol: string; pip: string }) => {
+                if (symbol && pip) pip_sizes[symbol] = +(+pip).toExponential().substring(3);
+            });
+            this.pip_sizes = pip_sizes;
+            this.has_active_symbols = active_symbols.length > 0;
+            this.toggleRunButton(false);
+            this.active_symbols = active_symbols;
+            return active_symbols;
+        } catch (error) {
+            console.error('[Bot catalog] active_symbols request failed:', error);
+            this.has_active_symbols = false;
+            throw error;
+        }
     };
 
     toggleRunButton = (toggle: boolean) => {

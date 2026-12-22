@@ -113,15 +113,15 @@ const Trade = observer(() => {
         <>
             {symbols.length && trade_types.length ? (
                 <React.Fragment>
-                    <div className='trade'>
-                        <TradeTypes
-                            contract_type={contract_type}
-                            onTradeTypeSelect={onTradeTypeSelect}
-                            trade_types={trade_types}
-                            is_dark_mode_on={is_dark_mode_on}
-                        />
-                        <div className='trade__market-selector-guide'>
+                    <div className='trade trade--mobile'>
+                        <div className='trade__selector-row'>
                             <MarketSelector />
+                            <TradeTypes
+                                contract_type={contract_type}
+                                onTradeTypeSelect={onTradeTypeSelect}
+                                trade_types={trade_types}
+                                is_dark_mode_on={is_dark_mode_on}
+                            />
                             <Guide show_guide_for_selected_contract />
                         </div>
                         {isDigitTradeType(contract_type) && <CurrentSpot />}

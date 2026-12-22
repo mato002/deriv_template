@@ -43,6 +43,7 @@ const AppRoot = () => {
     const store = useStore();
     const is_embedded_builder = new URLSearchParams(window.location.search).get('embed') === 'builder';
     const api_base_initialized = useRef(false);
+    const catalog_bridge_key = useRef('');
     const [is_api_initialized, setIsApiInitialized] = useState(false);
     const [is_tmb_check_complete, setIsTmbCheckComplete] = useState(false);
     const [, setIsTmbEnabled] = useState(false);
@@ -100,12 +101,20 @@ const AppRoot = () => {
             if (bridge.language) store.common.setCurrentLanguage(bridge.language);
 
             const ready_state = (bridge.api.connection as { readyState?: number } | undefined)?.readyState;
-            if (ready_state === 1 && !api_base.has_active_symbols && !api_base.active_symbols_promise) {
-                api_base.active_symbols_promise = api_base.getActiveSymbols().catch(error => {
-                    api_base.active_symbols_promise = null;
-                    // eslint-disable-next-line no-console
-                    console.error('[API] Failed to retrieve active symbols from shared connection:', error);
-                });
+            const next_catalog_key = `${bridge.client?.loginid || 'logged-out'}:${bridge.client?.currency || 'USD'}`;
+            if (ready_state === 1 && api_helpers && catalog_bridge_key.current !== next_catalog_key) {
+                catalog_bridge_key.current = next_catalog_key;
+                api_helpers.contracts_for.disposeCache();
+                api_base.has_active_symbols = false;
+                api_base.active_symbols_promise = api_base
+                    .getActiveSymbols()
+                    .then(() => api_helpers.active_symbols.retrieveActiveSymbols(true))
+                    .catch(error => {
+                        api_base.active_symbols_promise = null;
+                        catalog_bridge_key.current = '';
+                        // eslint-disable-next-line no-console
+                        console.error('[Bot catalog] Failed to hydrate catalogs on shared connection:', error);
+                    });
             }
             setConnectionStatus(ready_state === 1 ? CONNECTION_STATUS.OPENED : CONNECTION_STATUS.CLOSED);
             setIsAuthorized(!!bridge.client?.is_logged_in);

@@ -1,3 +1,4 @@
+/* eslint-disable no-console */
 import { config } from '../../constants/config';
 import PendingPromise from '../../utils/pending-promise';
 import { api_base } from './api-base';
@@ -197,28 +198,33 @@ export default class ContractsFor {
             }
 
             this.retrieving_contracts_for[symbol] = new PendingPromise();
-            const response = await api_base.api.send({ contracts_for: symbol });
+            try {
+                const response = await api_base.api.send({ contracts_for: symbol });
+                if (response?.error) {
+                    console.error(`[Bot catalog] contracts_for failed for ${symbol}:`, response.error);
+                    return [];
+                }
+                const contracts = response?.contracts_for?.available;
+                if (!Array.isArray(contracts)) {
+                    console.error(`[Bot catalog] Unexpected contracts_for response for ${symbol}:`, response);
+                    return [];
+                }
+                if (!contracts.length) console.warn(`[Bot catalog] contracts_for returned no contracts for ${symbol}.`);
 
-            if (response.error) {
+                // We don't offer forward-starting contracts in bot.
+                const filtered_contracts = contracts.filter(c => c.start_type !== 'forward');
+                this.contracts_for[symbol] = {
+                    contracts: filtered_contracts,
+                    timestamp: this.server_time.unix(),
+                };
+                return filtered_contracts;
+            } catch (error) {
+                console.error(`[Bot catalog] contracts_for request failed for ${symbol}:`, error);
                 return [];
+            } finally {
+                this.retrieving_contracts_for[symbol]?.resolve();
+                delete this.retrieving_contracts_for[symbol];
             }
-
-            const {
-                contracts_for: { available: contracts },
-            } = response;
-
-            // We don't offer forward-starting contracts in bot.
-            const filtered_contracts = contracts.filter(c => c.start_type !== 'forward');
-
-            this.contracts_for[symbol] = {
-                contracts: filtered_contracts,
-                timestamp: this.server_time.unix(),
-            };
-
-            this.retrieving_contracts_for[symbol].resolve();
-            delete this.retrieving_contracts_for[symbol];
-
-            return filtered_contracts;
         };
 
         if (this.contracts_for[symbol]) {
