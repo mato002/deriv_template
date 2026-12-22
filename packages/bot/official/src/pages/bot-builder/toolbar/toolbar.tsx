@@ -10,7 +10,9 @@ import WorkspaceGroup from './workspace-group';
 
 const Toolbar = observer(() => {
     const { run_panel, toolbar, quick_strategy } = useStore();
-    const { isDesktop } = useDevice();
+    const { isDesktop: is_device_desktop } = useDevice();
+    const is_embedded_builder = new URLSearchParams(window.location.search).get('embed') === 'builder';
+    const isDesktop = is_device_desktop || is_embedded_builder;
     const { is_dialog_open, closeResetDialog, onResetOkButtonClick: onOkButtonClick } = toolbar;
     const { is_running } = run_panel;
     const { setFormVisibility } = quick_strategy;
