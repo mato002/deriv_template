@@ -278,6 +278,11 @@ const RunPanel = observer(() => {
     }, [onMount, onUnmount]);
 
     React.useEffect(() => {
+        const is_embedded_builder = new URLSearchParams(window.location.search).get('embed') === 'builder';
+        if (is_embedded_builder && isDesktop) toggleDrawer(true);
+    }, [isDesktop, toggleDrawer]);
+
+    React.useEffect(() => {
         if (!isDesktop) {
             toggleDrawer(false);
         }
