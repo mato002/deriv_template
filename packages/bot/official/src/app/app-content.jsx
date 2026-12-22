@@ -267,12 +267,14 @@ const AppContent = observer(() => {
     React.useEffect(() => {
         if (
             is_api_initialized &&
-            (is_embedded_builder || (client.is_logged_in && client.is_landing_company_loaded))
+            (is_embedded_builder
+                ? connectionStatus === CONNECTION_STATUS.OPENED
+                : client.is_logged_in && client.is_landing_company_loaded)
         ) {
             changeActiveSymbolLoadingState();
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [client.is_landing_company_loaded, is_api_initialized, client.loginid, is_embedded_builder]);
+    }, [client.is_landing_company_loaded, is_api_initialized, client.loginid, is_embedded_builder, connectionStatus]);
 
     useEffect(() => {
         initDatadog(true);

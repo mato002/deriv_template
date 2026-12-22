@@ -91,6 +91,13 @@ const AppRoot = () => {
             if (bridge.language) store.common.setCurrentLanguage(bridge.language);
 
             const ready_state = (bridge.api.connection as { readyState?: number } | undefined)?.readyState;
+            if (ready_state === 1 && !api_base.has_active_symbols && !api_base.active_symbols_promise) {
+                api_base.active_symbols_promise = api_base.getActiveSymbols().catch(error => {
+                    api_base.active_symbols_promise = null;
+                    // eslint-disable-next-line no-console
+                    console.error('[API] Failed to retrieve active symbols from shared connection:', error);
+                });
+            }
             setConnectionStatus(ready_state === 1 ? CONNECTION_STATUS.OPENED : CONNECTION_STATUS.CLOSED);
             setIsAuthorized(!!bridge.client?.is_logged_in);
             setIsApiInitialized(true);

@@ -57,11 +57,17 @@
         .run-panel__container {
             top: 0 !important;
             height: 100% !important;
+            z-index: 10 !important;
         }
 
         .main__run-strategy-wrapper {
+            position: fixed !important;
+            inset-inline-start: 50%;
+            inset-inline-end: auto;
             top: auto;
-            bottom: 1.6rem;
+            bottom: 2.4rem;
+            transform: translateX(-50%);
+            z-index: 20;
         }
     }
 
