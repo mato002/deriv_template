@@ -13,8 +13,7 @@ import { ToolboxItems } from './toolbox-items';
 
 const Toolbox = observer(() => {
     const { isDesktop: is_device_desktop } = useDevice();
-    const is_embedded_builder = new URLSearchParams(window.location.search).get('embed') === 'builder';
-    const isDesktop = is_device_desktop || is_embedded_builder;
+    const isDesktop = is_device_desktop;
     const { toolbox, flyout, quick_strategy } = useStore();
     const {
         hasSubCategory,

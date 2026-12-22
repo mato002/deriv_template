@@ -92,8 +92,7 @@
     }
 }
 
-// The hosted /bot route uses the standard Deriv shell (without embed=builder),
-// but its workspace and run panel still need the same side-by-side desktop layout.
+// The hosted /bot route uses the standard Deriv shell and a desktop side panel.
 @include desktop-screen {
     .main__run-strategy-wrapper {
         position: fixed !important;

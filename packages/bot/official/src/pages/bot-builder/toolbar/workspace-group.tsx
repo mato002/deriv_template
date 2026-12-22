@@ -25,8 +25,7 @@ const WorkspaceGroup = observer(() => {
     const { toggleSaveModal } = save_modal;
     const { toggleLoadModal } = load_modal;
     const { isDesktop: is_device_desktop } = useDevice();
-    const is_embedded_builder = new URLSearchParams(window.location.search).get('embed') === 'builder';
-    const isDesktop = is_device_desktop || is_embedded_builder;
+    const isDesktop = is_device_desktop;
 
     return (
         <div className='toolbar__wrapper'>

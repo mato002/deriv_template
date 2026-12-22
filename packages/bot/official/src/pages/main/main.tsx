@@ -4,9 +4,7 @@ import { observer } from 'mobx-react-lite';
 import { useLocation, useNavigate } from 'react-router-dom';
 import ChunkLoader from '@/components/loader/chunk-loader';
 import { generateOAuthURL } from '@/components/shared';
-import DesktopWrapper from '@/components/shared_ui/desktop-wrapper';
 import Dialog from '@/components/shared_ui/dialog';
-import MobileWrapper from '@/components/shared_ui/mobile-wrapper';
 import Tabs from '@/components/shared_ui/tabs/tabs';
 import TradingViewModal from '@/components/trading-view-chart/trading-view-modal';
 import { DBOT_TABS, TAB_IDS } from '@/constants/bot-contents';
@@ -381,15 +379,18 @@ const AppWrapper = observer(() => {
                     </div>
                 </div>
             </div>
-            <DesktopWrapper>
-                <div className='main__run-strategy-wrapper'>
-                    <RunStrategy />
-                    <RunPanel />
-                </div>
-                <ChartModal />
-                <TradingViewModal />
-            </DesktopWrapper>
-            <MobileWrapper>{!is_open && <RunPanel />}</MobileWrapper>
+            {isDesktop ? (
+                <>
+                    <div className='main__run-strategy-wrapper'>
+                        <RunStrategy />
+                        {active_tab !== BOT_BUILDER && !is_embedded_builder && <RunPanel />}
+                    </div>
+                    <ChartModal />
+                    <TradingViewModal />
+                </>
+            ) : (
+                !is_open && active_tab !== BOT_BUILDER && !is_embedded_builder && <RunPanel />
+            )}
             <Dialog
                 cancel_button_text={cancel_button_text || localize('Cancel')}
                 className='dc-dialog__wrapper--fixed'
