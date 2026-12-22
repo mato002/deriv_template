@@ -298,96 +298,98 @@ const AppWrapper = observer(() => {
                 >
                     <div>
                         {!isDesktop && left_tab_shadow && <span className='tabs-shadow tabs-shadow--left' />}{' '}
-                        {!is_embedded_builder && <Tabs active_index={active_tab} className='main__tabs' onTabItemClick={handleTabChange} top>
-                            <div
-                                label={
-                                    <>
-                                        <LabelPairedObjectsColumnCaptionRegularIcon
-                                            height='24px'
-                                            width='24px'
-                                            fill='var(--text-general)'
-                                        />
-                                        <Localize i18n_default_text='Dashboard' />
-                                    </>
-                                }
-                                id='id-dbot-dashboard'
-                            >
-                                <Dashboard handleTabChange={handleTabChange} />
-                            </div>
-                            <div
-                                label={
-                                    <>
-                                        <LabelPairedPuzzlePieceTwoCaptionBoldIcon
-                                            height='24px'
-                                            width='24px'
-                                            fill='var(--text-general)'
-                                        />
-                                        <Localize i18n_default_text='Bot Builder' />
-                                    </>
-                                }
-                                id='id-bot-builder'
-                            />
-                            <div
-                                label={
-                                    <>
-                                        <LabelPairedChartLineCaptionRegularIcon
-                                            height='24px'
-                                            width='24px'
-                                            fill='var(--text-general)'
-                                        />
-                                        <Localize i18n_default_text='Charts' />
-                                    </>
-                                }
-                                id={
-                                    is_chart_modal_visible || is_trading_view_modal_visible
-                                        ? 'id-charts--disabled'
-                                        : 'id-charts'
-                                }
-                            >
-                                <Suspense
-                                    fallback={<ChunkLoader message={localize('Please wait, loading chart...')} />}
+                        {!is_embedded_builder && (
+                            <Tabs active_index={active_tab} className='main__tabs' onTabItemClick={handleTabChange} top>
+                                <div
+                                    label={
+                                        <>
+                                            <LabelPairedObjectsColumnCaptionRegularIcon
+                                                height='24px'
+                                                width='24px'
+                                                fill='var(--text-general)'
+                                            />
+                                            <Localize i18n_default_text='Dashboard' />
+                                        </>
+                                    }
+                                    id='id-dbot-dashboard'
                                 >
-                                    <ChartWrapper show_digits_stats={false} />
-                                </Suspense>
-                            </div>
-                            <div
-                                label={
-                                    <>
-                                        <LegacyGuide1pxIcon
-                                            height='16px'
-                                            width='16px'
-                                            fill='var(--text-general)'
-                                            className='icon-general-fill-g-path'
-                                        />
-                                        <Localize i18n_default_text='Tutorials' />
-                                    </>
-                                }
-                                id='id-tutorials'
-                            >
-                                <div className='tutorials-wrapper'>
+                                    <Dashboard handleTabChange={handleTabChange} />
+                                </div>
+                                <div
+                                    label={
+                                        <>
+                                            <LabelPairedPuzzlePieceTwoCaptionBoldIcon
+                                                height='24px'
+                                                width='24px'
+                                                fill='var(--text-general)'
+                                            />
+                                            <Localize i18n_default_text='Bot Builder' />
+                                        </>
+                                    }
+                                    id='id-bot-builder'
+                                />
+                                <div
+                                    label={
+                                        <>
+                                            <LabelPairedChartLineCaptionRegularIcon
+                                                height='24px'
+                                                width='24px'
+                                                fill='var(--text-general)'
+                                            />
+                                            <Localize i18n_default_text='Charts' />
+                                        </>
+                                    }
+                                    id={
+                                        is_chart_modal_visible || is_trading_view_modal_visible
+                                            ? 'id-charts--disabled'
+                                            : 'id-charts'
+                                    }
+                                >
                                     <Suspense
-                                        fallback={
-                                            <ChunkLoader message={localize('Please wait, loading tutorials...')} />
-                                        }
+                                        fallback={<ChunkLoader message={localize('Please wait, loading chart...')} />}
                                     >
-                                        <Tutorial handleTabChange={handleTabChange} />
+                                        <ChartWrapper show_digits_stats={false} />
                                     </Suspense>
                                 </div>
-                            </div>
-                        </Tabs>}
+                                <div
+                                    label={
+                                        <>
+                                            <LegacyGuide1pxIcon
+                                                height='16px'
+                                                width='16px'
+                                                fill='var(--text-general)'
+                                                className='icon-general-fill-g-path'
+                                            />
+                                            <Localize i18n_default_text='Tutorials' />
+                                        </>
+                                    }
+                                    id='id-tutorials'
+                                >
+                                    <div className='tutorials-wrapper'>
+                                        <Suspense
+                                            fallback={
+                                                <ChunkLoader message={localize('Please wait, loading tutorials...')} />
+                                            }
+                                        >
+                                            <Tutorial handleTabChange={handleTabChange} />
+                                        </Suspense>
+                                    </div>
+                                </div>
+                            </Tabs>
+                        )}
                         {!isDesktop && right_tab_shadow && <span className='tabs-shadow tabs-shadow--right' />}{' '}
                     </div>
                 </div>
             </div>
             <DesktopWrapper>
                 <div className='main__run-strategy-wrapper'>
-                    {!is_embedded_builder && <RunStrategy />}
-                    {!is_embedded_builder && <RunPanel />}
+                    <RunStrategy />
+                    <RunPanel />
                 </div>
                 <ChartModal />
                 <TradingViewModal />
             </DesktopWrapper>
-            {!is_embedded_builder && <MobileWrapper>{!is_open && <RunPanel />}</MobileWrapper>}
+            <MobileWrapper>{!is_open && <RunPanel />}</MobileWrapper>
             <Dialog
                 cancel_button_text={cancel_button_text || localize('Cancel')}
                 className='dc-dialog__wrapper--fixed'

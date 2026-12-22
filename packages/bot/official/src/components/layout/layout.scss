@@ -48,6 +48,23 @@
         padding: 0;
     }
 
+    @include desktop-screen {
+        .bot-builder {
+            inset-inline-end: 36.6rem;
+            width: auto;
+        }
+
+        .run-panel__container {
+            top: 0 !important;
+            height: 100% !important;
+        }
+
+        .main__run-strategy-wrapper {
+            top: auto;
+            bottom: 1.6rem;
+        }
+    }
+
     #scratch_div,
     .injectionDiv {
         width: 100%;
