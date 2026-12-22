@@ -18,7 +18,9 @@ if (!targets.includes(target)) {
     process.exit(1);
 }
 
-const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+// Invoke npm through the current Node executable. Spawning npm.cmd through
+// cmd.exe breaks paths containing spaces (for example, C:\Program Files\Node.js).
+const npmCli = path.resolve(path.dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js');
 const env = {
     ...process.env,
     BRAND_PROFILE: profile,
@@ -30,13 +32,14 @@ const run = (command, args, cwd = rootDir) => {
         cwd,
         env,
         stdio: 'inherit',
-        shell: process.platform === 'win32',
+        shell: false,
     });
     if (result.error) throw result.error;
     if (result.status !== 0) process.exit(result.status ?? 1);
 };
 
-const runWorkspaceBuild = workspace => run(npm, ['run', 'build', `--workspace=@deriv/${workspace}`]);
+const runNpm = (args, cwd = rootDir) => run(process.execPath, [npmCli, ...args], cwd);
+const runWorkspaceBuild = workspace => runNpm(['run', 'build', `--workspace=@deriv/${workspace}`]);
 
 const buildOfficialBot = () => {
     const officialBotDir = path.resolve(rootDir, 'packages/bot/official');
@@ -46,8 +49,8 @@ const buildOfficialBot = () => {
         '.bin',
         process.platform === 'win32' ? 'rsbuild.cmd' : 'rsbuild'
     );
-    if (!fs.existsSync(officialBotBin)) run(npm, ['ci'], officialBotDir);
-    run(npm, ['run', 'build'], officialBotDir);
+    if (!fs.existsSync(officialBotBin)) runNpm(['ci'], officialBotDir);
+    runNpm(['run', 'build'], officialBotDir);
 };
 
 if (target === 'all' || target === 'bot') buildOfficialBot();

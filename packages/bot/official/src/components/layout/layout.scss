@@ -91,3 +91,41 @@
         min-height: 0;
     }
 }
+
+// The hosted /bot route uses the standard Deriv shell (without embed=builder),
+// but its workspace and run panel still need the same side-by-side desktop layout.
+@include desktop-screen {
+    .main__run-strategy-wrapper {
+        position: fixed !important;
+        inset-inline-start: calc((100vw - 36.6rem) / 2) !important;
+        inset-inline-end: auto !important;
+        top: auto !important;
+        bottom: 1.6rem !important;
+        transform: translateX(-50%) !important;
+        z-index: 20 !important;
+        width: 34rem;
+    }
+
+    .run-panel__container {
+        position: fixed !important;
+        left: auto !important;
+        right: 0 !important;
+        top: 0 !important;
+        height: calc(100vh - 8rem) !important;
+        width: 36.6rem !important;
+        transform: none !important;
+        z-index: 10 !important;
+
+        .dc-drawer__toggle {
+            display: none;
+        }
+        .dc-drawer__container--right {
+            padding-inline-start: 0;
+        }
+    }
+
+    .bot-builder {
+        inset-inline-end: 36.6rem;
+        width: auto;
+    }
+}
