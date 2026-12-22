@@ -18,9 +18,11 @@ if (!targets.includes(target)) {
     process.exit(1);
 }
 
-// Invoke npm through the current Node executable. Spawning npm.cmd through
-// cmd.exe breaks paths containing spaces (for example, C:\Program Files\Node.js).
-const npmCli = path.resolve(path.dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js');
+// npm exposes the active CLI path to lifecycle scripts. Hosted runners install
+// npm outside the Node executable directory, so prefer that path and only use
+// the standard Windows install location as a local fallback.
+const npmCli =
+    process.env.npm_execpath || path.resolve(path.dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js');
 const env = {
     ...process.env,
     BRAND_PROFILE: profile,
