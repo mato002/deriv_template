@@ -23,13 +23,17 @@ declare global {
 const Bot = () => {
     const { client, common } = useStore();
     const api = useWS();
+    // Expose the actual DerivAPIBasic instance to the embedded Builder. The
+    // platform BinarySocket facade delegates API calls, but does not itself
+    // expose the connection object the Builder needs for readiness tracking.
+    const api_instance = api?.get?.() || api;
     const iframe_ref = React.useRef<HTMLIFrameElement>(null);
 
     React.useEffect(() => {
         if (!api) return;
 
         window.matechBotBridge = {
-            api,
+            api: api_instance,
             client: {
                 is_logged_in: client.is_logged_in,
                 loginid: client.loginid || '',
@@ -39,7 +43,7 @@ const Bot = () => {
             language: common.current_language,
         };
         window.dispatchEvent(new Event('matech-bot-bridge-updated'));
-    }, [api, client.balance, client.currency, client.is_logged_in, client.loginid, common.current_language]);
+    }, [api_instance, client.balance, client.currency, client.is_logged_in, client.loginid, common.current_language]);
 
     React.useEffect(() => {
         const on_bot_command = (event: Event) => {

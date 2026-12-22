@@ -3,7 +3,7 @@ import { observer } from 'mobx-react-lite';
 import ErrorBoundary from '@/components/error-component/error-boundary';
 import ErrorComponent from '@/components/error-component/error-component';
 import ChunkLoader from '@/components/loader/chunk-loader';
-import { api_base } from '@/external/bot-skeleton';
+import { ApiHelpers, api_base } from '@/external/bot-skeleton';
 import {
     CONNECTION_STATUS,
     setConnectionStatus,
@@ -82,6 +82,15 @@ const AppRoot = () => {
                 },
             });
             api_base.api = shared_api as typeof api_base.api;
+            // AppContent creates the helpers before the parent bridge is ready.
+            // Refresh the captured socket references so trading times and
+            // contracts_for requests use the shared live connection.
+            if (store.app.api_helpers_store) store.app.api_helpers_store.ws = shared_api;
+            const api_helpers = ApiHelpers.instance;
+            if (api_helpers) {
+                api_helpers.trading_times.ws = shared_api;
+                api_helpers.contracts_for.ws = shared_api;
+            }
             api_base.account_id = bridge.client?.loginid || '';
             api_base.is_authorized = !!bridge.client?.is_logged_in;
             store.client.setLoginId(bridge.client?.loginid || '');
