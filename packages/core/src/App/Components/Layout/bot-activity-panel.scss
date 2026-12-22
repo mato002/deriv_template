@@ -12,7 +12,7 @@
         position: fixed;
         z-index: 20;
         bottom: 2.4rem;
-        left: 50%;
+        left: calc((100vw - clamp(30rem, 22vw, 42rem)) / 2);
         width: min(42rem, calc(100vw - 3.2rem));
         transform: translateX(-50%);
         border: 1px solid var(--color-surface-border, #e3e8ec);

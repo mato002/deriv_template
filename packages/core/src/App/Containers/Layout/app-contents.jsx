@@ -39,7 +39,6 @@ const AppContents = observer(({ children }) => {
         !is_dashboard &&
         !is_charts &&
         !is_dtrader &&
-        !is_bot_builder &&
         !location.pathname.startsWith(routes.manual_digit_trader);
     const is_mobile_scrollable_page =
         isMobile &&
