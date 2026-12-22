@@ -40,7 +40,10 @@
         }
     }
 
-    &__tab-icon { font-size: 1.8rem; line-height: 1; }
+    &__tab-icon {
+        font-size: 1.8rem;
+        line-height: 1;
+    }
 
     &__count {
         font-size: 1.35rem;
@@ -142,8 +145,18 @@
         color: #2463ff;
         cursor: pointer;
 
-        svg { width: 2.3rem; height: 2.3rem; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
-        &:hover { color: #123fc4; }
+        svg {
+            width: 2.3rem;
+            height: 2.3rem;
+            fill: none;
+            stroke: currentcolor;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-width: 1.8;
+        }
+        &:hover {
+            color: #123fc4;
+        }
     }
 
     &__card-actions {
@@ -170,10 +183,18 @@
         text-transform: uppercase;
         cursor: pointer;
 
-        &:hover { background: #193654; }
+        &:hover {
+            background: #193654;
+        }
     }
 
-    &__card--featured &__load { background: #ffb000; color: #162033; &:hover { background: #f0a300; } }
+    &__card--featured &__load {
+        background: #ffb000;
+        color: #162033;
+        &:hover {
+            background: #f0a300;
+        }
+    }
 
     &__download {
         display: grid;
@@ -186,14 +207,35 @@
         color: #fff;
         cursor: pointer;
 
-        svg { width: 2.2rem; height: 2.2rem; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
-        &:hover { background: #4a607b; }
+        svg {
+            width: 2.2rem;
+            height: 2.2rem;
+            fill: none;
+            stroke: currentcolor;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-width: 1.8;
+        }
+        &:hover {
+            background: #4a607b;
+        }
     }
 
-    &__card--featured &__download { border-color: #e8a200; background: #ffd26b; color: #172033; }
+    &__card--featured &__download {
+        border-color: #e8a200;
+        background: #ffd26b;
+        color: #172033;
+    }
 
-    &__download-icon { display: none; }
-    &__copy-status { min-height: 1.5rem; margin: 0.3rem 0; color: #536b8b; font-size: 1.1rem; }
+    &__download-icon {
+        display: none;
+    }
+    &__copy-status {
+        min-height: 1.5rem;
+        margin: 0.3rem 0;
+        color: #536b8b;
+        font-size: 1.1rem;
+    }
 
     &__runbar {
         position: fixed;
@@ -224,7 +266,9 @@
         font-weight: 800;
         cursor: pointer;
 
-        &:hover { background: #30a99e; }
+        &:hover {
+            background: #30a99e;
+        }
     }
 
     &__execution {
@@ -238,7 +282,10 @@
         color: #737f7d;
         font-size: 1rem;
 
-        strong { color: #283b36; font-size: 1.25rem; }
+        strong {
+            color: #283b36;
+            font-size: 1.25rem;
+        }
     }
 
     &__speed-toggle {
@@ -273,29 +320,68 @@
             }
         }
 
-        &.is-fast > span { background: #e2f4ed; }
-        &.is-fast > span:after { transform: translateX(2.5rem); background: #45b9ad; }
+        &.is-fast > span {
+            background: #e2f4ed;
+        }
+        &.is-fast > span:after {
+            transform: translateX(2.5rem);
+            background: #45b9ad;
+        }
     }
 }
 
 @media (max-width: 1500px) {
-    .free-bots-page__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .free-bots-page__grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
 }
 
 @media (max-width: 1150px) {
-    .free-bots-page__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .free-bots-page__grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
 }
 
 @media (max-width: 800px) {
-    .free-bots-page { padding: 0.8rem 1rem 8rem; }
-    .free-bots-page__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .free-bots-page__card { min-height: 21rem; padding: 1.4rem; }
-    .free-bots-page__title-row h2 { font-size: 1.55rem; }
-    .free-bots-page__runbar { bottom: env(safe-area-inset-bottom, 0px); }
+    .free-bots-page {
+        padding: 0.8rem 1rem 8rem;
+    }
+    .free-bots-page__grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .free-bots-page__card {
+        min-height: 21rem;
+        padding: 1.4rem;
+    }
+    .free-bots-page__title-row h2 {
+        font-size: 1.55rem;
+    }
+    .free-bots-page__runbar {
+        bottom: env(safe-area-inset-bottom, 0px);
+    }
 }
 
 @media (max-width: 520px) {
-    .free-bots-page__tabs { grid-template-columns: 1fr; }
-    .free-bots-page__grid { grid-template-columns: 1fr; }
-    .free-bots-page__card { min-height: 19rem; }
+    .free-bots-page__tabs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.4rem;
+    }
+    .free-bots-page__tabs button {
+        min-width: 0;
+        gap: 0.4rem;
+        padding: 0.6rem;
+        font-size: 1.1rem;
+    }
+    .free-bots-page__tab-icon {
+        font-size: 1.5rem;
+    }
+    .free-bots-page__count {
+        font-size: 1.1rem;
+    }
+    .free-bots-page__grid {
+        grid-template-columns: 1fr;
+    }
+    .free-bots-page__card {
+        min-height: 19rem;
+    }
 }
