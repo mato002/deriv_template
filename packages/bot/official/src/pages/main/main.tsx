@@ -203,21 +203,48 @@ const AppWrapper = observer(() => {
     }, [active_tab]);
 
     React.useEffect(() => {
-        const trashcan_init_id = setTimeout(() => {
-            if (active_tab === BOT_BUILDER && Blockly?.derivWorkspace?.trashcan) {
-                const trashcanY = window.innerHeight - 250;
-                let trashcanX;
-                if (is_drawer_open) {
-                    trashcanX = isDbotRTL() ? 380 : window.innerWidth - 460;
-                } else {
-                    trashcanX = isDbotRTL() ? 20 : window.innerWidth - 100;
-                }
-                Blockly?.derivWorkspace?.trashcan?.setTrashcanPosition(trashcanX, trashcanY);
+        const positionTrashcan = () => {
+            if (active_tab !== BOT_BUILDER || !Blockly?.derivWorkspace?.trashcan) return;
+
+            const el_scratch_div = document.getElementById('scratch_div');
+            const is_embedded_builder = document.querySelector('.layout--embedded-builder') !== null;
+            const rect = el_scratch_div?.getBoundingClientRect();
+
+            if (is_embedded_builder && rect && rect.width > 0 && rect.height > 0) {
+                Blockly.svgResize(Blockly.derivWorkspace);
+                const trashcanX = isDbotRTL() ? 24 : Math.max(24, Math.round(rect.width - 88));
+                const trashcanY = Math.max(24, Math.round(rect.height - 108));
+                Blockly.derivWorkspace.trashcan.setTrashcanPosition(trashcanX, trashcanY);
+                return;
             }
-        }, 100);
+
+            const trashcanY =
+                rect && rect.height > 0 ? Math.max(24, Math.round(rect.height - 108)) : window.innerHeight - 250;
+            let trashcanX;
+            if (is_drawer_open) {
+                trashcanX = isDbotRTL() ? 380 : window.innerWidth - 460;
+            } else {
+                trashcanX = isDbotRTL() ? 20 : window.innerWidth - 100;
+            }
+            Blockly?.derivWorkspace?.trashcan?.setTrashcanPosition(trashcanX, trashcanY);
+        };
+
+        const trashcan_init_id = setTimeout(positionTrashcan, 100);
+        const trashcan_settle_id = setTimeout(positionTrashcan, 400);
+        window.addEventListener('resize', positionTrashcan);
+
+        const el_scratch_div = document.getElementById('scratch_div');
+        let resize_observer: ResizeObserver | null = null;
+        if (el_scratch_div && typeof ResizeObserver !== 'undefined') {
+            resize_observer = new ResizeObserver(positionTrashcan);
+            resize_observer.observe(el_scratch_div);
+        }
 
         return () => {
-            clearTimeout(trashcan_init_id); // Clear the timeout on unmount
+            clearTimeout(trashcan_init_id);
+            clearTimeout(trashcan_settle_id);
+            window.removeEventListener('resize', positionTrashcan);
+            resize_observer?.disconnect();
         };
         //eslint-disable-next-line react-hooks/exhaustive-deps
     }, [active_tab, is_drawer_open]);
