@@ -271,6 +271,7 @@ const RunPanel = observer(() => {
     const { active_tour, active_tab } = dashboard;
     const { total_payout, total_profit, total_stake, won_contracts, lost_contracts, number_of_runs } = statistics;
     const { BOT_BUILDER, CHART } = DBOT_TABS;
+    const is_bot_builder_route = window.location.pathname === '/bot' || window.location.pathname.startsWith('/bot/');
 
     React.useEffect(() => {
         onMount();
@@ -279,8 +280,9 @@ const RunPanel = observer(() => {
 
     React.useEffect(() => {
         const is_embedded_builder = new URLSearchParams(window.location.search).get('embed') === 'builder';
-        if (is_embedded_builder && isDesktop) toggleDrawer(true);
-    }, [isDesktop, toggleDrawer]);
+        if (isDesktop && (active_tab === BOT_BUILDER || is_embedded_builder || is_bot_builder_route))
+            toggleDrawer(true);
+    }, [active_tab, is_bot_builder_route, isDesktop, toggleDrawer]);
 
     React.useEffect(() => {
         if (!isDesktop) {
@@ -318,7 +320,7 @@ const RunPanel = observer(() => {
         />
     );
 
-    const show_run_panel = [BOT_BUILDER, CHART].includes(active_tab) || active_tour;
+    const show_run_panel = [BOT_BUILDER, CHART].includes(active_tab) || active_tour || is_bot_builder_route;
     const is_embedded_builder = new URLSearchParams(window.location.search).get('embed') === 'builder';
     if (
         (!show_run_panel && isDesktop && !is_embedded_builder) ||

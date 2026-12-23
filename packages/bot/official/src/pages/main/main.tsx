@@ -383,13 +383,13 @@ const AppWrapper = observer(() => {
                 <>
                     <div className='main__run-strategy-wrapper'>
                         <RunStrategy />
-                        {active_tab !== BOT_BUILDER && !is_embedded_builder && <RunPanel />}
+                        <RunPanel />
                     </div>
                     <ChartModal />
                     <TradingViewModal />
                 </>
             ) : (
-                !is_open && active_tab !== BOT_BUILDER && !is_embedded_builder && <RunPanel />
+                !is_open && <RunPanel />
             )}
             <Dialog
                 cancel_button_text={cancel_button_text || localize('Cancel')}

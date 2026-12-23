@@ -75,12 +75,13 @@
 
         .main__run-strategy-wrapper {
             position: fixed !important;
-            inset-inline-start: 50%;
-            inset-inline-end: auto;
-            top: auto;
-            bottom: 2.4rem;
-            transform: translateX(-50%);
+            inset-inline-start: auto !important;
+            inset-inline-end: 1.6rem !important;
+            top: 17.6rem !important;
+            bottom: auto !important;
+            transform: none !important;
             z-index: 20;
+            width: 34rem;
         }
     }
 
@@ -96,11 +97,11 @@
 @include desktop-screen {
     .main__run-strategy-wrapper {
         position: fixed !important;
-        inset-inline-start: calc((100vw - 36.6rem) / 2) !important;
-        inset-inline-end: auto !important;
-        top: auto !important;
-        bottom: 1.6rem !important;
-        transform: translateX(-50%) !important;
+        inset-inline-start: auto !important;
+        inset-inline-end: 1.6rem !important;
+        top: 17.6rem !important;
+        bottom: auto !important;
+        transform: none !important;
         z-index: 20 !important;
         width: 34rem;
     }
