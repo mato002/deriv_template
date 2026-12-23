@@ -259,6 +259,13 @@ const BotActivityPanel = observer(() => {
                     loginid: string;
                     currency: string;
                     balance: string | number;
+                    account_list: Array<{
+                        loginid: string;
+                        is_virtual?: number;
+                        currency?: string;
+                        account_type?: string;
+                        [key: string]: unknown;
+                    }>;
                 };
                 language: string;
             };
@@ -270,11 +277,20 @@ const BotActivityPanel = observer(() => {
                 loginid: client.loginid || '',
                 currency: client.currency || 'USD',
                 balance: client.balance || '0',
+                account_list: client.account_list || [],
             },
             language: common.current_language,
         };
         window.dispatchEvent(new Event('matech-bot-bridge-updated'));
-    }, [api_instance, client.balance, client.currency, client.is_logged_in, client.loginid, common.current_language]);
+    }, [
+        api_instance,
+        client.account_list,
+        client.balance,
+        client.currency,
+        client.is_logged_in,
+        client.loginid,
+        common.current_language,
+    ]);
 
     React.useEffect(() => {
         const on_panel_ready = (event: MessageEvent) => {

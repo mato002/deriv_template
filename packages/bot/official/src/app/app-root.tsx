@@ -6,11 +6,14 @@ import ChunkLoader from '@/components/loader/chunk-loader';
 import { ApiHelpers, api_base, runIrreversibleEvents } from '@/external/bot-skeleton';
 import {
     CONNECTION_STATUS,
+    setAccountList as setSharedAccountList,
     setConnectionStatus,
     setIsAuthorized,
+    setAuthData,
 } from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
 import { useStore } from '@/hooks/useStore';
 import useTMB from '@/hooks/useTMB';
+import type { TAuthData } from '@/types/api-types';
 import { localize } from '@deriv-com/translations';
 import './app-root.scss';
 
@@ -71,6 +74,7 @@ const AppRoot = () => {
                                       loginid?: string;
                                       currency?: string;
                                       balance?: string | number;
+                                      account_list?: Array<Record<string, unknown>>;
                                   };
                                   language?: string;
                               };
@@ -97,10 +101,36 @@ const AppRoot = () => {
             }
             api_base.account_id = bridge.client?.loginid || '';
             api_base.is_authorized = !!bridge.client?.is_logged_in;
+            const account_list = (bridge.client?.account_list || []) as TAuthData['account_list'];
+            const active_account = account_list.find(account => account.loginid === bridge.client?.loginid);
             store.client.setLoginId(bridge.client?.loginid || '');
+            store.client.setAccountList(account_list);
             store.client.setIsLoggedIn(!!bridge.client?.is_logged_in);
             store.client.setCurrency(bridge.client?.currency || 'USD');
             store.client.setBalance(String(bridge.client?.balance || 0));
+            setSharedAccountList(account_list);
+            setAuthData(
+                bridge.client?.is_logged_in && active_account
+                    ? ({
+                          account_list,
+                          balance: Number(bridge.client.balance || 0),
+                          country: '',
+                          currency: bridge.client.currency || active_account.currency || 'USD',
+                          email: '',
+                          fullname: '',
+                          is_virtual: active_account.is_virtual,
+                          landing_company_fullname: active_account.landing_company_name,
+                          landing_company_name: active_account.landing_company_name,
+                          linked_to: [],
+                          local_currencies: {},
+                          loginid: active_account.loginid,
+                          preferred_language: bridge.language || 'EN',
+                          scopes: [],
+                          upgradeable_landing_companies: [],
+                          user_id: 0,
+                      } satisfies TAuthData)
+                    : null
+            );
             if (bridge.language) store.common.setCurrentLanguage(bridge.language);
 
             const ready_state = (bridge.api.connection as { readyState?: number } | undefined)?.readyState;
