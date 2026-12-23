@@ -3,7 +3,7 @@ import { observer } from 'mobx-react-lite';
 import ErrorBoundary from '@/components/error-component/error-boundary';
 import ErrorComponent from '@/components/error-component/error-component';
 import ChunkLoader from '@/components/loader/chunk-loader';
-import { ApiHelpers, api_base } from '@/external/bot-skeleton';
+import { ApiHelpers, api_base, runIrreversibleEvents } from '@/external/bot-skeleton';
 import {
     CONNECTION_STATUS,
     setConnectionStatus,
@@ -41,7 +41,10 @@ const ErrorComponentWrapper = observer(() => {
 
 const AppRoot = () => {
     const store = useStore();
-    const is_embedded_builder = new URLSearchParams(window.location.search).get('embed') === 'builder';
+    const embed_mode = new URLSearchParams(window.location.search).get('embed');
+    const is_embedded_builder = embed_mode === 'builder';
+    const is_embedded_panel = embed_mode === 'panel';
+    const is_embedded = is_embedded_builder || is_embedded_panel;
     const api_base_initialized = useRef(false);
     const catalog_bridge_key = useRef('');
     const [is_api_initialized, setIsApiInitialized] = useState(false);
@@ -49,11 +52,11 @@ const AppRoot = () => {
     const [, setIsTmbEnabled] = useState(false);
     const { isTmbEnabled } = useTMB();
 
-    // In the embedded Builder, use the platform's existing websocket. The iframe
-    // keeps Deriv's real Blockly UI and stores, but must never open/disconnect a
+    // In the embedded Builder/Panel, use the platform's existing websocket. The iframe
+    // keeps Deriv's real UI and stores, but must never open/disconnect a
     // second trading connection.
     useEffect(() => {
-        if (!is_embedded_builder || !store) return;
+        if (!is_embedded || !store) return;
 
         const sync_shared_api = () => {
             const bridge =
@@ -102,13 +105,29 @@ const AppRoot = () => {
 
             const ready_state = (bridge.api.connection as { readyState?: number } | undefined)?.readyState;
             const next_catalog_key = `${bridge.client?.loginid || 'logged-out'}:${bridge.client?.currency || 'USD'}`;
-            if (ready_state === 1 && api_helpers && catalog_bridge_key.current !== next_catalog_key) {
+            if (ready_state !== 1) {
+                catalog_bridge_key.current = '';
+            } else if (is_embedded_builder && api_helpers && catalog_bridge_key.current !== next_catalog_key) {
                 catalog_bridge_key.current = next_catalog_key;
                 api_helpers.contracts_for.disposeCache();
                 api_base.has_active_symbols = false;
-                api_base.active_symbols_promise = api_base
-                    .getActiveSymbols()
+                const active_symbols_fetch = api_base.getActiveSymbols();
+                api_base.active_symbols_promise = active_symbols_fetch;
+                active_symbols_fetch
                     .then(() => api_helpers.active_symbols.retrieveActiveSymbols(true))
+                    .then(() => {
+                        if (window.Blockly?.derivWorkspace) {
+                            window.Blockly.derivWorkspace
+                                .getAllBlocks()
+                                .filter((block: { type: string }) => block.type === 'trade_definition_market')
+                                .forEach((block: unknown) => {
+                                    runIrreversibleEvents(() => {
+                                        const fake_create_event = new window.Blockly.Events.BlockCreate(block);
+                                        window.Blockly.Events.fire(fake_create_event);
+                                    });
+                                });
+                        }
+                    })
                     .catch(error => {
                         api_base.active_symbols_promise = null;
                         catalog_bridge_key.current = '';
@@ -128,7 +147,7 @@ const AppRoot = () => {
             window.parent.removeEventListener('matech-bot-bridge-updated', sync_shared_api);
             window.clearInterval(bridge_poll);
         };
-    }, [is_embedded_builder, store]);
+    }, [is_embedded, is_embedded_builder, store]);
 
     // Effect to check TMB status - independent of API initialization
     useEffect(() => {
@@ -152,7 +171,7 @@ const AppRoot = () => {
 
     // Initialize API when TMB check is complete with timeout fallback
     useEffect(() => {
-        if (is_embedded_builder) {
+        if (is_embedded) {
             setIsApiInitialized(true);
             return;
         }
@@ -184,7 +203,7 @@ const AppRoot = () => {
 
         initializeApi();
         return () => clearTimeout(timeoutId);
-    }, [is_embedded_builder, is_tmb_check_complete]);
+    }, [is_embedded, is_tmb_check_complete]);
 
     if (!store || !is_api_initialized) return <AppRootLoader />;
 

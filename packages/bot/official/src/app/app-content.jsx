@@ -34,7 +34,10 @@ import 'react-toastify/dist/ReactToastify.css';
 import '../components/bot-notification/bot-notification.scss';
 
 const AppContent = observer(() => {
-    const is_embedded_builder = new URLSearchParams(window.location.search).get('embed') === 'builder';
+    const embed_mode = new URLSearchParams(window.location.search).get('embed');
+    const is_embedded_builder = embed_mode === 'builder';
+    const is_embedded_panel = embed_mode === 'panel';
+    const is_embedded = is_embedded_builder || is_embedded_panel;
     const [is_api_initialized, setIsApiInitialized] = React.useState(false);
     const [is_loading, setIsLoading] = React.useState(true);
     const [is_eu_error_loading, setIsEuErrorLoading] = React.useState(true);
@@ -192,12 +195,70 @@ const AppContent = observer(() => {
         });
     };
 
-    // The embedded editor needs its stores, but does not need a live API socket
-    // to render. Initialize those stores immediately and let the workspace show
+    // The embedded editor/panel needs its stores, but does not need a live API socket
+    // to render. Initialize those stores immediately and let the UI show
     // while the API connects; trading still checks the normal API connection.
     useEffect(() => {
-        if (is_embedded_builder && !app.dbot_store) init();
-    }, [app.dbot_store, is_embedded_builder, store]);
+        if (is_embedded && !app.dbot_store) init();
+    }, [app.dbot_store, is_embedded, store]);
+
+    // Sync shared bot activity from the parent platform into Deriv's native RunPanel stores.
+    useEffect(() => {
+        if (!is_embedded_panel) return;
+        const on_message = event => {
+            if (event.origin !== window.location.origin) return;
+            const { type, activity } = event.data || {};
+            if (type !== 'deriv-bot-activity-sync' || !activity) return;
+            const loginid = client.loginid || activity.account_id || 'guest';
+            if (!client.loginid && activity.account_id) {
+                client.setLoginId(activity.account_id);
+            }
+            const txs = Array.isArray(activity.transactions) ? activity.transactions : [];
+            transactions.elements = {
+                ...transactions.elements,
+                [loginid]: txs.map(tx => ({
+                    type: 'contract',
+                    data: {
+                        contract_id: tx.contract_id || tx.id,
+                        reference_id: tx.reference || tx.contract_id || tx.id,
+                        transaction_ids: {
+                            buy: tx.buy_reference || tx.reference || tx.id,
+                            sell: tx.sell_reference || undefined,
+                        },
+                        contract_type: tx.contract_type || tx.trade_type,
+                        underlying: tx.symbol,
+                        underlying_symbol: tx.symbol,
+                        barrier: tx.barrier,
+                        entry_tick_display_value: tx.entry_spot,
+                        exit_tick_display_value: tx.exit_spot,
+                        buy_price: Number(tx.buy_price) || 0,
+                        payout: Number(tx.payout) || 0,
+                        profit: Number(tx.profit) || 0,
+                        bid_price: Number(tx.current_value ?? tx.payout) || 0,
+                        currency: tx.currency || client.currency || 'USD',
+                        status: tx.status === 'won' || tx.status === 'lost' ? tx.status : 'open',
+                        is_completed: tx.status === 'won' || tx.status === 'lost' || tx.status === 'sold',
+                        date_start: tx.started_at || tx.time,
+                        date_expiry: tx.expires_at,
+                    },
+                })),
+            };
+            const journal_entries = Array.isArray(activity.journal) ? activity.journal : [];
+            store.journal.unfiltered_messages = journal_entries.map(entry => ({
+                unique_id: entry.id,
+                message: entry.message,
+                message_type:
+                    entry.type === 'error' ? 'error' : entry.type === 'success' ? 'success' : 'notify',
+                date: entry.time ? new Date(entry.time).toISOString().slice(0, 10) : '',
+                time: entry.time ? new Date(entry.time).toISOString().slice(11, 19) : '',
+                extra: {},
+            }));
+            setIsLoading(false);
+        };
+        window.addEventListener('message', on_message);
+        window.parent?.postMessage({ type: 'deriv-bot-panel-ready' }, window.location.origin);
+        return () => window.removeEventListener('message', on_message);
+    }, [client, is_embedded_panel, store, transactions]);
 
     const changeActiveSymbolLoadingState = () => {
         init();
@@ -256,15 +317,18 @@ const AppContent = observer(() => {
         if (is_api_initialized) {
             init();
             setIsLoading(true);
-            if (!client.is_logged_in) {
+            if (!is_embedded && !client.is_logged_in) {
                 changeActiveSymbolLoadingState();
+            } else if (is_embedded_panel) {
+                setIsLoading(false);
             }
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [is_api_initialized]);
+    }, [is_api_initialized, is_embedded, is_embedded_panel]);
 
     // use is_landing_company_loaded to know got details of accounts to identify should show an error or not
     React.useEffect(() => {
+        if (is_embedded_panel) return;
         if (
             is_api_initialized &&
             (is_embedded_builder
@@ -274,7 +338,14 @@ const AppContent = observer(() => {
             changeActiveSymbolLoadingState();
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [client.is_landing_company_loaded, is_api_initialized, client.loginid, is_embedded_builder, connectionStatus]);
+    }, [
+        client.is_landing_company_loaded,
+        is_api_initialized,
+        client.loginid,
+        is_embedded_builder,
+        is_embedded_panel,
+        connectionStatus,
+    ]);
 
     useEffect(() => {
         initDatadog(true);
@@ -284,6 +355,18 @@ const AppContent = observer(() => {
     }, []);
 
     if (common?.error) return null;
+
+    if (is_embedded_panel) {
+        return (
+            <ThemeProvider theme={is_dark_mode_on ? 'dark' : 'light'}>
+                <div className='bot-dashboard bot bot--embedded-panel' data-testid='dt_bot_embedded_panel'>
+                    <Main />
+                    <TransactionDetailsModal />
+                    <ToastContainer limit={3} draggable={false} />
+                </div>
+            </ThemeProvider>
+        );
+    }
 
     // Show loading message based on online/offline state
     const getLoadingMessage = () => {

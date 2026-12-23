@@ -82,15 +82,26 @@ export const getAppId = () => {
     let app_id = null;
     const config_app_id = window.localStorage.getItem('config.app_id');
     const current_domain = getCurrentProductionDomain() ?? '';
+    const runtime_settings = (
+        window as Window & {
+            traderDeploymentSettings?: { app_id?: string | number };
+        }
+    ).traderDeploymentSettings;
+    const runtime_app_id =
+        runtime_settings?.app_id && /^[0-9]+$/.test(String(runtime_settings.app_id))
+            ? String(runtime_settings.app_id)
+            : null;
 
     if (config_app_id) {
         app_id = config_app_id;
     } else if (isStaging()) {
         app_id = APP_IDS.STAGING;
     } else if (isTestLink()) {
-        app_id = APP_IDS.LOCALHOST;
+        app_id = runtime_app_id ?? APP_IDS.LOCALHOST;
+    } else if (current_domain && current_domain in domain_app_ids) {
+        app_id = domain_app_ids[current_domain as keyof typeof domain_app_ids];
     } else {
-        app_id = domain_app_ids[current_domain as keyof typeof domain_app_ids] ?? APP_IDS.PRODUCTION;
+        app_id = runtime_app_id ?? APP_IDS.PRODUCTION;
     }
 
     return app_id;

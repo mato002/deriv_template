@@ -67,7 +67,9 @@ const AppWrapper = observer(() => {
     const hash = ['dashboard', 'bot_builder', 'chart', 'tutorial'];
     const { isDesktop } = useDevice();
     const location = useLocation();
-    const is_embedded_builder = new URLSearchParams(location.search).get('embed') === 'builder';
+    const embed_mode = new URLSearchParams(location.search).get('embed');
+    const is_embedded_builder = embed_mode === 'builder';
+    const is_embedded_panel = embed_mode === 'panel';
     const navigate = useNavigate();
     const [left_tab_shadow, setLeftTabShadow] = useState<boolean>(false);
     const [right_tab_shadow, setRightTabShadow] = useState<boolean>(false);
@@ -286,6 +288,9 @@ const AppWrapper = observer(() => {
             }
         }
     };
+    if (is_embedded_panel) {
+        return <RunPanel />;
+    }
     return (
         <React.Fragment>
             <div className='main'>
@@ -383,8 +388,8 @@ const AppWrapper = observer(() => {
                 <>
                     <div className='main__run-strategy-wrapper'>
                         <RunStrategy />
-                        <RunPanel />
                     </div>
+                    <RunPanel />
                     <ChartModal />
                     <TradingViewModal />
                 </>

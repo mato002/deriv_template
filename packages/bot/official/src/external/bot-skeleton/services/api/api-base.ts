@@ -253,27 +253,68 @@ class APIBase {
             if (error) {
                 console.error('[Bot catalog] active_symbols failed:', error);
                 this.has_active_symbols = false;
+                this.active_symbols = [];
+                this.pip_sizes = {};
                 return [];
             }
             if (!Array.isArray(active_symbols)) {
                 console.error('[Bot catalog] Unexpected active_symbols response shape:', response);
                 this.has_active_symbols = false;
+                this.active_symbols = [];
+                this.pip_sizes = {};
                 return [];
             }
             if (!active_symbols.length)
                 console.warn('[Bot catalog] active_symbols returned no symbols. Check API authorization and app_id.');
             const pip_sizes: Record<string, number> = {};
-            active_symbols.forEach(({ symbol, pip }: { symbol: string; pip: string }) => {
-                if (symbol && pip) pip_sizes[symbol] = +(+pip).toExponential().substring(3);
-            });
+            const normalized_symbols = active_symbols
+                .map((raw_symbol: Record<string, unknown>) => {
+                    const symbol_id = String(raw_symbol.symbol || raw_symbol.underlying_symbol || '');
+                    if (!symbol_id) return null;
+
+                    let pip_size_num = 0;
+                    if (raw_symbol.pip !== undefined && raw_symbol.pip !== null) {
+                        const raw_pip_num = Number(raw_symbol.pip);
+                        if (Number.isFinite(raw_pip_num) && raw_pip_num > 0) {
+                            pip_size_num = +raw_pip_num.toExponential().substring(3);
+                        }
+                    } else if (raw_symbol.pip_size !== undefined && raw_symbol.pip_size !== null) {
+                        const raw_pip_size_num = Number(raw_symbol.pip_size);
+                        if (Number.isFinite(raw_pip_size_num) && raw_pip_size_num >= 0) {
+                            pip_size_num =
+                                raw_pip_size_num > 0 && raw_pip_size_num < 1
+                                    ? +raw_pip_size_num.toExponential().substring(3)
+                                    : raw_pip_size_num;
+                        }
+                    }
+
+                    const pip =
+                        raw_symbol.pip !== undefined && raw_symbol.pip !== null
+                            ? raw_symbol.pip
+                            : pip_size_num > 0
+                              ? Number(`1e-${pip_size_num}`)
+                              : 1;
+
+                    pip_sizes[symbol_id] = pip_size_num;
+                    return {
+                        ...raw_symbol,
+                        symbol: symbol_id,
+                        underlying_symbol: String(raw_symbol.underlying_symbol || symbol_id),
+                        pip,
+                        pip_size: pip_size_num,
+                    };
+                })
+                .filter(Boolean);
             this.pip_sizes = pip_sizes;
-            this.has_active_symbols = active_symbols.length > 0;
+            this.has_active_symbols = normalized_symbols.length > 0;
             this.toggleRunButton(false);
-            this.active_symbols = active_symbols;
-            return active_symbols;
+            this.active_symbols = normalized_symbols as typeof this.active_symbols;
+            return normalized_symbols;
         } catch (error) {
             console.error('[Bot catalog] active_symbols request failed:', error);
             this.has_active_symbols = false;
+            this.active_symbols = [];
+            this.pip_sizes = {};
             throw error;
         }
     };

@@ -66,9 +66,11 @@ export default class ContractsFor {
                         BARRIER_CATEGORIES[b].includes(trade_type)
                     );
 
-                    const has_matching_category = c.contract_category === real_trade_type;
+                    const has_matching_category =
+                        c.contract_category === real_trade_type ||
+                        (trade_type === 'higherlower' && c.contract_category === 'higherLower');
                     const has_matching_duration = durations.findIndex(d => d.unit === duration) !== -1;
-                    const has_matching_barrier_category = c.barrier_category === barrier_category;
+                    const has_matching_barrier_category = !c.barrier_category || c.barrier_category === barrier_category;
                     const has_matching_barrier_type =
                         // Match offset type barriers.
                         (has_selected_offset_type && isOffset(c.barrier || c[barrier_props[index]])) ||
@@ -150,6 +152,9 @@ export default class ContractsFor {
 
     // eslint-disable-next-line class-methods-use-this
     getTradeTypeCategoryByTradeType(trade_type) {
+        if (trade_type === 'higherLower' || trade_type === 'higherlower') {
+            return 'callput';
+        }
         const { TRADE_TYPE_CATEGORIES } = config();
         const trade_type_category = Object.keys(TRADE_TYPE_CATEGORIES).find(t =>
             TRADE_TYPE_CATEGORIES[t].includes(trade_type)
@@ -177,12 +182,40 @@ export default class ContractsFor {
         const contracts = await this.getContractsFor(symbol);
         const contract_category = this.getContractCategoryByTradeType(trade_type);
         const barrier_category = this.getBarrierCategoryByTradeType(trade_type);
+        const { opposites } = config();
+        const expected_contract_types = (opposites[trade_type?.toUpperCase()] ?? []).map(item => Object.keys(item)[0]);
 
         return contracts.filter(contract => {
-            const has_matching_category = contract.contract_category === contract_category;
-            const has_matching_barrier = contract.barrier_category === barrier_category;
+            if (contract.barrier_category) {
+                const has_matching_category = contract.contract_category === contract_category;
+                const has_matching_barrier = contract.barrier_category === barrier_category;
+                return has_matching_category && has_matching_barrier;
+            }
 
-            return has_matching_category && has_matching_barrier;
+            // Deriv v4 contracts_for omits barrier_category and distinguishes
+            // Rise/Fall vs Higher/Lower via contract_category ('callput' vs 'higherLower')
+            // or barrier count (0 vs 1).
+            const has_matching_type =
+                expected_contract_types.length > 0 && expected_contract_types.includes(contract.contract_type);
+
+            if (trade_type === 'callput') {
+                if (contract.contract_category === 'higherLower') return false;
+                if (contract.barriers !== undefined && Number(contract.barriers) !== 0) return false;
+                return has_matching_type;
+            }
+
+            if (trade_type === 'higherlower') {
+                if (contract.contract_category === 'higherLower') return has_matching_type;
+                if (contract.contract_category === 'callput' && Number(contract.barriers) === 1) {
+                    return has_matching_type;
+                }
+                return false;
+            }
+
+            return (
+                has_matching_type ||
+                (!expected_contract_types.length && contract.contract_category === contract_category)
+            );
         });
     }
 
@@ -194,7 +227,11 @@ export default class ContractsFor {
         const getContractsForFromApi = async () => {
             if (this.retrieving_contracts_for[symbol]) {
                 await this.retrieving_contracts_for[symbol];
-                return this.contracts_for[symbol].contracts;
+                return this.contracts_for[symbol]?.contracts ?? [];
+            }
+
+            if (!api_base.api?.send) {
+                return [];
             }
 
             this.retrieving_contracts_for[symbol] = new PendingPromise();
@@ -296,6 +333,10 @@ export default class ContractsFor {
                 contract.max_contract_duration === '1d' && convert_day_to_hours ? '24h' : contract.max_contract_duration
             );
 
+            if (start_index === -1 || end_index === -1 || end_index < start_index) {
+                return;
+            }
+
             DEFAULT_DURATION_DROPDOWN_OPTIONS.slice(start_index, end_index + 1).forEach((default_duration, index) => {
                 const is_existing_duration = durations.findIndex(d => d.unit === default_duration[1]) !== -1;
 
@@ -312,7 +353,7 @@ export default class ContractsFor {
 
         // If only intraday contracts available, remove day durations
         if (contracts_for_category.every(contract => contract.expiry_type === 'intraday')) {
-            const day_duration_index = durations.findIndex(d => d[1] === 'd');
+            const day_duration_index = durations.findIndex(d => d.unit === 'd');
 
             if (day_duration_index !== -1) {
                 durations.splice(day_duration_index, 1);

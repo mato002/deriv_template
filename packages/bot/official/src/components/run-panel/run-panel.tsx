@@ -279,9 +279,9 @@ const RunPanel = observer(() => {
     }, [onMount, onUnmount]);
 
     React.useEffect(() => {
-        const is_embedded_builder = new URLSearchParams(window.location.search).get('embed') === 'builder';
-        if (isDesktop && (active_tab === BOT_BUILDER || is_embedded_builder || is_bot_builder_route))
-            toggleDrawer(true);
+        const embed_mode = new URLSearchParams(window.location.search).get('embed');
+        const is_embedded = embed_mode === 'builder' || embed_mode === 'panel';
+        if (isDesktop && (active_tab === BOT_BUILDER || is_embedded || is_bot_builder_route)) toggleDrawer(true);
     }, [active_tab, is_bot_builder_route, isDesktop, toggleDrawer]);
 
     React.useEffect(() => {
@@ -321,7 +321,8 @@ const RunPanel = observer(() => {
     );
 
     const show_run_panel = [BOT_BUILDER, CHART].includes(active_tab) || active_tour || is_bot_builder_route;
-    const is_embedded_builder = new URLSearchParams(window.location.search).get('embed') === 'builder';
+    const embed_mode = new URLSearchParams(window.location.search).get('embed');
+    const is_embedded_builder = embed_mode === 'builder' || embed_mode === 'panel';
     if (
         (!show_run_panel && isDesktop && !is_embedded_builder) ||
         (active_tour === 'bot_builder' && !is_embedded_builder)

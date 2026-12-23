@@ -71,7 +71,13 @@ export default class ChartStore {
             return block.type === 'trade_definition_market';
         });
 
-        const symbol = market_block?.getFieldValue('SYMBOL_LIST') ?? api_base?.active_symbols[0]?.symbol;
+        const first_active_symbol = api_base?.active_symbols[0] as
+            | { symbol?: string; underlying_symbol?: string }
+            | undefined;
+        const symbol =
+            market_block?.getFieldValue('SYMBOL_LIST') ??
+            first_active_symbol?.symbol ??
+            first_active_symbol?.underlying_symbol;
         this.symbol = symbol;
     };
 

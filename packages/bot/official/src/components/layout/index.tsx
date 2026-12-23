@@ -247,16 +247,17 @@ const Layout = observer(() => {
             className={clsx('layout', {
                 responsive: isDesktop,
                 'layout--embedded-builder': isEmbeddedBuilder,
+                'layout--embedded-panel': isEmbeddedPanel,
                 'quick-strategy-active': is_quick_strategy_active && !isDesktop,
             })}
         >
-            {!isCallbackPage && !isEmbeddedBuilder && (
+            {!isCallbackPage && !isEmbeddedBuilder && !isEmbeddedPanel && (
                 <AppHeader isAuthenticating={isAuthenticating || !isInitialAuthCheckComplete} />
             )}
             <Body>
                 <Outlet />
             </Body>
-            {!isCallbackPage && !isEmbeddedBuilder && isDesktop && <Footer />}
+            {!isCallbackPage && !isEmbeddedBuilder && !isEmbeddedPanel && isDesktop && <Footer />}
             <PWAUpdateNotification />
         </div>
     );

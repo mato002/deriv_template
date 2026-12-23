@@ -271,6 +271,9 @@ export default class AppStore {
 
                 if (!ApiHelpers?.instance) {
                     ApiHelpers.setInstance(this.api_helpers_store);
+                } else if (api_base.api) {
+                    ApiHelpers.instance.trading_times.ws = api_base.api;
+                    ApiHelpers.instance.contracts_for.ws = api_base.api;
                 }
 
                 this.showDigitalOptionsMaltainvestError();

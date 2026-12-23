@@ -60,7 +60,9 @@
         @include flex-center(flex-start, flex-end);
 
         flex-direction: column;
-        width: 35rem;
+        width: 100%;
+        flex: 0 0 auto;
+        margin-top: auto;
         background-color: var(--general-section-2);
 
         @include mobile-or-tablet-screen {
@@ -116,25 +118,41 @@
 
     &__footer {
         text-align: center;
+        width: 100%;
+        flex: 0 0 auto;
 
         @include flex-center(space-between);
 
         flex-direction: column;
 
         &-button {
-            width: 318px;
+            width: calc(100% - 3.2rem);
             height: 32px !important;
-            margin: 12px 24px;
+            margin: 12px 16px;
         }
     }
 
     &__content {
         display: flex;
-        justify-content: space-between;
+        justify-content: flex-start;
         flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
         overflow: hidden !important;
 
         .dc-tabs {
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 auto;
+            min-height: 0;
+            height: auto;
+
+            &__content {
+                flex: 1 1 auto;
+                min-height: 0;
+                overflow: hidden;
+            }
+
             &__item {
                 overflow: hidden;
                 text-overflow: ellipsis;
@@ -153,11 +171,15 @@
 
     &-tab {
         &__content {
-            height: calc(100vh - 42rem);
+            height: 100%;
+            flex: 1 1 auto;
+            min-height: 0;
             overflow: hidden;
 
             &--no-stat {
-                height: var(--drawer-content-height-no-stat);
+                height: 100%;
+                flex: 1 1 auto;
+                min-height: 0;
             }
 
             &--mobile {

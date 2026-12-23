@@ -59,6 +59,7 @@
             left: auto !important;
             right: 0 !important;
             top: 0 !important;
+            bottom: 0 !important;
             height: 100% !important;
             width: 36.6rem !important;
             transform: none !important;
@@ -75,13 +76,16 @@
 
         .main__run-strategy-wrapper {
             position: fixed !important;
-            inset-inline-start: auto !important;
-            inset-inline-end: 1.6rem !important;
-            top: 17.6rem !important;
-            bottom: auto !important;
-            transform: none !important;
-            z-index: 20;
-            width: 34rem;
+            inset-inline-start: 50% !important;
+            inset-inline-end: auto !important;
+            top: auto !important;
+            bottom: 1rem !important;
+            transform: translateX(-50%) !important;
+            z-index: 1000 !important;
+            display: block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            width: max-content;
         }
     }
 
@@ -93,17 +97,59 @@
     }
 }
 
+.layout--embedded-panel {
+    height: 100vh;
+    width: 100%;
+    overflow: hidden;
+
+    .main-body {
+        height: 100%;
+        width: 100%;
+        min-height: 0;
+    }
+
+    .bot--embedded-panel {
+        height: 100%;
+        width: 100%;
+        overflow: hidden;
+    }
+
+    .run-panel,
+    .run-panel__container {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        transform: none !important;
+        z-index: 10 !important;
+    }
+
+    .dc-drawer__toggle {
+        display: none !important;
+    }
+
+    .dc-drawer__container,
+    .dc-drawer__container--right {
+        padding-inline-start: 0 !important;
+        height: 100% !important;
+        width: 100% !important;
+    }
+}
+
 // The hosted /bot route uses the standard Deriv shell and a desktop side panel.
 @include desktop-screen {
     .main__run-strategy-wrapper {
         position: fixed !important;
-        inset-inline-start: auto !important;
-        inset-inline-end: 1.6rem !important;
-        top: 17.6rem !important;
-        bottom: auto !important;
-        transform: none !important;
-        z-index: 20 !important;
-        width: 34rem;
+        inset-inline-start: 50% !important;
+        inset-inline-end: auto !important;
+        top: auto !important;
+        bottom: 1rem !important;
+        transform: translateX(-50%) !important;
+        z-index: 1000 !important;
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        width: max-content;
     }
 
     .run-panel__container {
@@ -111,7 +157,8 @@
         left: auto !important;
         right: 0 !important;
         top: 0 !important;
-        height: calc(100vh - 8rem) !important;
+        bottom: 0 !important;
+        height: 100% !important;
         width: 36.6rem !important;
         transform: none !important;
         z-index: 10 !important;

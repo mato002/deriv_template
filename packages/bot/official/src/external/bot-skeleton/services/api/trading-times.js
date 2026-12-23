@@ -18,8 +18,15 @@ export default class TradingTimes {
         this.last_update_moment = this.server_time.local();
 
         if (!Object.keys(this.trading_times).length) {
-            await this.updateTradingTimes();
-            this.init_promise.resolve();
+            try {
+                await this.updateTradingTimes();
+            } finally {
+                this.init_promise.resolve();
+            }
+
+            if (!Object.keys(this.trading_times).length) {
+                return this.init_promise;
+            }
 
             const periodicUpdate = async () => {
                 const changes = this.updateMarketOpenClosed();
@@ -60,7 +67,9 @@ export default class TradingTimes {
                 }
 
                 const wait_period = next_update_date - this.server_time.local().toDate();
-                this.update_timer = setTimeout(periodicUpdate, wait_period);
+                if (Number.isFinite(wait_period) && wait_period > 0) {
+                    this.update_timer = setTimeout(periodicUpdate, wait_period);
+                }
             };
 
             await periodicUpdate();
@@ -70,10 +79,18 @@ export default class TradingTimes {
     }
 
     async updateTradingTimes() {
+        if (!this.ws?.send) {
+            return;
+        }
         const last_update_date = this.last_update_moment.format('YYYY-MM-DD');
-        const response = await this.ws?.send({ trading_times: last_update_date });
+        const response = await this.ws.send({ trading_times: last_update_date });
 
-        if (response.error) {
+        if (!response || response.error) {
+            return;
+        }
+
+        const markets = response?.trading_times?.markets;
+        if (!Array.isArray(markets)) {
             return;
         }
 
@@ -82,23 +99,19 @@ export default class TradingTimes {
         const now = this.server_time.local().toDate();
         const date_str = now.toISOString().substring(0, 11);
         const getUTCDate = hour => new Date(`${date_str}${hour}Z`);
-        const {
-            trading_times: { markets },
-        } = response;
 
-        if (!markets) {
-            return;
-        }
-
-        markets?.forEach(market => {
+        markets.forEach(market => {
             const { submarkets } = market;
 
             submarkets?.forEach(submarket => {
                 const { symbols } = submarket;
 
                 symbols?.forEach(symbol_obj => {
-                    const { times, symbol } = symbol_obj;
-                    const { open, close } = times;
+                    const symbol = symbol_obj.symbol || symbol_obj.underlying_symbol;
+                    const { times } = symbol_obj;
+                    if (!symbol || !times) return;
+                    const { open = [], close = [] } = times;
+                    if (!Array.isArray(open) || !Array.isArray(close) || !open.length) return;
                     const is_open_all_day = open.length === 1 && open[0] === '00:00:00' && close[0] === '23:59:59';
                     const is_closed_all_day = open.length === 1 && open[0] === '--' && close[0] === '--';
 

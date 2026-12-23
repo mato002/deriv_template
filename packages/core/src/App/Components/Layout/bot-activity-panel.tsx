@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 
 import { DataTable, IconTradeTypes, SymbolIconsMapper } from '@deriv/components';
-import { redirectToLogin, routes } from '@deriv/shared';
+import { redirectToLogin, routes, useWS } from '@deriv/shared';
 import { observer, StoreProvider, useStore } from '@deriv/stores';
 import { Localize, localize } from '@deriv-com/translations';
 import { bot_store } from '@deriv/bot/src/Stores/bot-store';
@@ -243,7 +243,57 @@ const BotActivityPanel = observer(() => {
         row: HTMLElement;
     } | null>(null);
     const [is_detail_open, setIsDetailOpen] = React.useState(false);
+    const api = useWS();
+    const api_instance = api?.get?.() || api;
+    const panel_iframe_ref = React.useRef<HTMLIFrameElement>(null);
+    const [panel_ready, setPanelReady] = React.useState(false);
     const closeSelectedDetail = React.useCallback(() => setSelectedDetail(null), []);
+
+    React.useEffect(() => {
+        if (!api_instance) return;
+        const win = window as Window & {
+            matechBotBridge?: {
+                api: unknown;
+                client: {
+                    is_logged_in: boolean;
+                    loginid: string;
+                    currency: string;
+                    balance: string | number;
+                };
+                language: string;
+            };
+        };
+        win.matechBotBridge = {
+            api: api_instance,
+            client: {
+                is_logged_in: client.is_logged_in,
+                loginid: client.loginid || '',
+                currency: client.currency || 'USD',
+                balance: client.balance || '0',
+            },
+            language: common.current_language,
+        };
+        window.dispatchEvent(new Event('matech-bot-bridge-updated'));
+    }, [api_instance, client.balance, client.currency, client.is_logged_in, client.loginid, common.current_language]);
+
+    React.useEffect(() => {
+        const on_panel_ready = (event: MessageEvent) => {
+            if (event.origin !== window.location.origin) return;
+            if (event.data?.type === 'deriv-bot-panel-ready') {
+                setPanelReady(true);
+            }
+        };
+        window.addEventListener('message', on_panel_ready);
+        return () => window.removeEventListener('message', on_panel_ready);
+    }, []);
+
+    React.useEffect(() => {
+        if (!panel_ready) return;
+        panel_iframe_ref.current?.contentWindow?.postMessage(
+            { type: 'deriv-bot-activity-sync', activity },
+            window.location.origin
+        );
+    }, [activity, panel_ready]);
 
     React.useEffect(() => {
         if (!is_detail_open) return;
@@ -626,364 +676,29 @@ const BotActivityPanel = observer(() => {
                     </div>
                 </div>
             )}
-            <div className='bot-activity-panel__tabs' role='tablist' aria-label={localize('Bot activity')}>
-                {(['summary', 'transactions', 'journal'] as const).map(item => (
-                    <button
-                        key={item}
-                        type='button'
-                        role='tab'
-                        aria-selected={tab === item}
-                        className={tab === item ? 'is-active' : ''}
-                        onClick={() => {
-                            setTab(item);
-                            bot_store.setTab(item);
-                        }}
-                    >
-                        {item === 'summary'
-                            ? localize('Summary')
-                            : item === 'transactions'
-                              ? localize('Transactions')
-                              : localize('Journal')}
-                    </button>
-                ))}
-                <button
-                    type='button'
-                    className='bot-activity-panel__toggle'
-                    aria-label={localize('Toggle panel')}
-                    onClick={() => setIsCollapsed(value => !value)}
-                >
-                    {is_collapsed ? '‹' : '›'}
-                </button>
-            </div>
-            {!is_collapsed && tab !== 'summary' && settlement_flash && (
-                <div
-                    key={settlement_flash.id}
-                    className={`bot-activity-panel__settlement-flash ${settlement_flash.status === 'won' ? 'is-profit' : 'is-loss'}`}
-                    role='status'
-                    aria-live='polite'
-                >
-                    <strong>
-                        {settlement_flash.status === 'won' ? localize('Contract won') : localize('Contract lost')}
-                    </strong>
-                    <span>
-                        {settlement_flash.profit !== undefined
-                            ? formatProfit(
-                                  settlement_flash.profit,
-                                  settlement_flash.currency || client.currency || 'USD'
-                              )
-                            : localize('Settled')}
-                    </span>
-                </div>
-            )}
+            <button
+                type='button'
+                className='bot-activity-panel__toggle bot-activity-panel__toggle--floating'
+                aria-label={localize('Toggle panel')}
+                onClick={() => setIsCollapsed(value => !value)}
+            >
+                {is_collapsed ? '?' : '?'}
+            </button>
             {!is_collapsed && (
-                <>
-                    <div className='bot-activity-panel__body'>
-                        {tab === 'summary' && (
-                            <div className='bot-activity-panel__native-positions'>
-                                <StoreProvider store={trader_store}>
-                                    <TraderStoreProvider>
-                                        <PositionsDrawerContent />
-                                        <PositionsDrawerFooter />
-                                    </TraderStoreProvider>
-                                </StoreProvider>
-                            </div>
-                        )}
-                        {tab === 'transactions' && (
-                            <>
-                                <div className='bot-activity-panel__table-actions'>
-                                    <button
-                                        type='button'
-                                        disabled={!transactions.length}
-                                        onClick={() =>
-                                            downloadCsv('trades.csv', [
-                                                [
-                                                    'Time',
-                                                    'Reference',
-                                                    'Market',
-                                                    'Trade type',
-                                                    'Entry',
-                                                    'Exit',
-                                                    'Buy price',
-                                                    'Payout',
-                                                    'Profit',
-                                                    'Status',
-                                                ],
-                                                ...transactions.map(tx => [
-                                                    new Date(tx.time).toISOString(),
-                                                    tx.reference || tx.id,
-                                                    tx.symbol,
-                                                    tx.trade_type,
-                                                    tx.entry_spot,
-                                                    tx.exit_spot,
-                                                    tx.buy_price,
-                                                    tx.payout,
-                                                    tx.profit,
-                                                    tx.status,
-                                                ]),
-                                            ])
-                                        }
-                                    >
-                                        Download
-                                    </button>
-                                    <button
-                                        type='button'
-                                        disabled={!transactions.length}
-                                        onClick={() => setIsDetailOpen(true)}
-                                    >
-                                        View Detail
-                                    </button>
-                                    <button type='button' disabled={activity.is_running} onClick={requestReset}>
-                                        Reset
-                                    </button>
-                                </div>
-                                {transactions.length ? (
-                                    <DataTable
-                                        className='bot-activity-panel__transactions-table'
-                                        columns={transaction_columns}
-                                        content_loader={EmptyTableLoader}
-                                        data_source={transactions}
-                                        getRowSize={() => 62}
-                                        keyMapper={row => (row as TActivity['transactions'][number]).id}
-                                    />
-                                ) : (
-                                    <p className='bot-activity-panel__empty-copy'>
-                                        <Localize i18n_default_text='Your bot transactions will appear here when it runs.' />
-                                    </p>
-                                )}
-                            </>
-                        )}
-                        {tab === 'journal' &&
-                            (activity.journal.length ? (
-                                <>
-                                    <div className='bot-activity-panel__table-actions'>
-                                        <label>
-                                            Filter
-                                            <select
-                                                value={journal_filter}
-                                                onChange={event => setJournalFilter(event.target.value)}
-                                            >
-                                                <option value='all'>All events</option>
-                                                <option value='bought'>Bought</option>
-                                                <option value='wins'>Wins</option>
-                                                <option value='losses'>Losses</option>
-                                                <option value='errors'>Errors</option>
-                                            </select>
-                                        </label>
-                                        <button
-                                            type='button'
-                                            disabled={!filtered_journal.length}
-                                            onClick={() =>
-                                                downloadCsv('bot-journal.csv', [
-                                                    ['Time', 'Type', 'Message'],
-                                                    ...filtered_journal.map(entry => [
-                                                        new Date(entry.time).toISOString(),
-                                                        entry.type,
-                                                        entry.message,
-                                                    ]),
-                                                ])
-                                            }
-                                        >
-                                            Download
-                                        </button>
-                                    </div>
-                                    <ul className='bot-activity-panel__list'>
-                                        {filtered_journal.map(entry => (
-                                            <li key={entry.id}>
-                                                <div>
-                                                    <strong>{entry.message}</strong>
-                                                    <small>{new Date(entry.time).toLocaleString()}</small>
-                                                </div>
-                                                <span>{entry.type}</span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </>
-                            ) : (
-                                <p className='bot-activity-panel__empty-copy'>
-                                    <Localize i18n_default_text='Bot events and messages will appear here.' />
-                                </p>
-                            ))}
-                    </div>
-                    {tab !== 'summary' && (
-                        <footer className='bot-activity-panel__footer'>
-                            <span>
-                                <Localize i18n_default_text='Total stake' />{' '}
-                                <strong>{money(summary.total_stake)}</strong>
-                            </span>
-                            <span>
-                                <Localize i18n_default_text='Total payout' />{' '}
-                                <strong>{money(summary.total_payout)}</strong>
-                            </span>
-                            <span>
-                                <Localize i18n_default_text='Runs' /> <strong>{summary.number_of_runs}</strong>
-                            </span>
-                            <span>
-                                <Localize i18n_default_text='Contracts lost' />{' '}
-                                <strong>{summary.contracts_lost}</strong>
-                            </span>
-                            <span>
-                                <Localize i18n_default_text='Contracts won' /> <strong>{summary.contracts_won}</strong>
-                            </span>
-                            <span>
-                                <Localize i18n_default_text='Total profit/loss' />{' '}
-                                <strong className={summary.profit >= 0 ? 'is-profit' : 'is-loss'}>
-                                    {money(summary.profit)}
-                                </strong>
-                            </span>
-                        </footer>
-                    )}
-                </>
-            )}
-            {!is_collapsed && tab === 'transactions' && selected_detail && (
-                <TransactionDetailPopover
-                    transaction={selected_detail.transaction}
-                    anchor_row={selected_detail.row}
-                    onClose={closeSelectedDetail}
+                <iframe
+                    ref={panel_iframe_ref}
+                    className='bot-activity-panel__deriv-frame'
+                    title={localize('Deriv Run Panel')}
+                    src='/bot/official/?embed=panel#bot_builder'
+                    allow='clipboard-read; clipboard-write'
+                    onLoad={() => {
+                        panel_iframe_ref.current?.contentWindow?.postMessage(
+                            { type: 'deriv-bot-activity-sync', activity },
+                            window.location.origin
+                        );
+                    }}
                 />
             )}
-            {is_detail_open &&
-                tab === 'transactions' &&
-                createPortal(
-                    <div
-                        className='bot-activity-panel__detail-backdrop'
-                        role='presentation'
-                        onMouseDown={event => {
-                            if (event.target === event.currentTarget) setIsDetailOpen(false);
-                        }}
-                    >
-                        <section
-                            className='bot-activity-panel__detail-modal'
-                            role='dialog'
-                            aria-modal='true'
-                            aria-labelledby='bot-transactions-detail-title'
-                        >
-                            <header>
-                                <h2 id='bot-transactions-detail-title'>
-                                    <Localize i18n_default_text='Transactions detailed summary' />
-                                </h2>
-                                <button
-                                    type='button'
-                                    aria-label={localize('Close')}
-                                    onClick={() => setIsDetailOpen(false)}
-                                >
-                                    ×
-                                </button>
-                            </header>
-                            <div className='bot-activity-panel__detail-table-wrap'>
-                                <table>
-                                    <thead>
-                                        <tr>
-                                            <th>
-                                                <Localize i18n_default_text='Timestamp' />
-                                            </th>
-                                            <th>
-                                                <Localize i18n_default_text='Reference' />
-                                            </th>
-                                            <th>
-                                                <Localize i18n_default_text='Market' />
-                                            </th>
-                                            <th>
-                                                <Localize i18n_default_text='Trade type' />
-                                            </th>
-                                            <th>
-                                                <Localize i18n_default_text='Entry spot' />
-                                            </th>
-                                            <th>
-                                                <Localize i18n_default_text='Exit spot' />
-                                            </th>
-                                            <th>
-                                                <Localize i18n_default_text='Buy price' />
-                                            </th>
-                                            <th>
-                                                <Localize i18n_default_text='Profit/Loss' />
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {transactions.map(transaction => (
-                                            <tr key={transaction.id}>
-                                                <td>{formatUtcDateTime(transaction.time)}</td>
-                                                <td>
-                                                    {transaction.reference || transaction.contract_id || transaction.id}
-                                                </td>
-                                                <td>{transaction.symbol || '—'}</td>
-                                                <td>{transaction.contract_type || transaction.trade_type}</td>
-                                                <td>{transaction.entry_spot ?? '—'}</td>
-                                                <td>
-                                                    {transaction.exit_spot ??
-                                                        (transaction.status === 'open' ? localize('Open') : '—')}
-                                                </td>
-                                                <td>
-                                                    {money(
-                                                        transaction.buy_price,
-                                                        transaction.currency || client.currency || 'USD'
-                                                    )}
-                                                </td>
-                                                <td
-                                                    className={(transaction.profit || 0) >= 0 ? 'is-profit' : 'is-loss'}
-                                                >
-                                                    {transaction.profit === undefined
-                                                        ? '—'
-                                                        : money(
-                                                              transaction.profit,
-                                                              transaction.currency || client.currency || 'USD'
-                                                          )}
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                            <div className='bot-activity-panel__detail-summary'>
-                                <table>
-                                    <thead>
-                                        <tr>
-                                            <th>
-                                                <Localize i18n_default_text='Account' />
-                                            </th>
-                                            <th>
-                                                <Localize i18n_default_text='No. of runs' />
-                                            </th>
-                                            <th>
-                                                <Localize i18n_default_text='Total stake' />
-                                            </th>
-                                            <th>
-                                                <Localize i18n_default_text='Total payout' />
-                                            </th>
-                                            <th>
-                                                <Localize i18n_default_text='Win' />
-                                            </th>
-                                            <th>
-                                                <Localize i18n_default_text='Loss' />
-                                            </th>
-                                            <th>
-                                                <Localize i18n_default_text='Total profit/loss' />
-                                            </th>
-                                            <th>
-                                                <Localize i18n_default_text='Balance' />
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td>{client.loginid || account_id}</td>
-                                            <td>{summary.number_of_runs}</td>
-                                            <td>{money(summary.total_stake)}</td>
-                                            <td>{money(summary.total_payout)}</td>
-                                            <td>{summary.contracts_won}</td>
-                                            <td>{summary.contracts_lost}</td>
-                                            <td className={summary.profit >= 0 ? 'is-profit' : 'is-loss'}>
-                                                {money(summary.profit)}
-                                            </td>
-                                            <td>{money(Number(client.balance || 0))}</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </section>
-                    </div>,
-                    document.body
-                )}
         </aside>
     );
 });
