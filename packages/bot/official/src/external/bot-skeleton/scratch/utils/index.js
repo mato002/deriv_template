@@ -1,3 +1,4 @@
+/* global Blockly */
 import { botNotification } from '@/components/bot-notification/bot-notification';
 import { notification_message } from '@/components/bot-notification/bot-notification-utils';
 import { getCurrencyDisplayCode } from '@/components/shared';
@@ -13,7 +14,7 @@ import DBotStore from '../dbot-store';
 import { saveAs } from '../shared';
 
 export const inject_workspace_options = {
-    media: 'assets/images/',
+    media: `${window.__webpack_public_path__}assets/images/`,
     zoom: {
         wheel: true,
         startScale: config().workspaces.previewWorkspaceStartScale,
@@ -171,9 +172,8 @@ export const load = async ({
         const xmlDoc = new DOMParser().parseFromString(block_string, 'application/xml');
         if (xmlDoc.getElementsByTagName('parsererror').length) {
             return showInvalidStrategyError();
-        } else {
-            show_snackbar && botNotification(notification_message().BOT_IMPORT);
         }
+        show_snackbar && botNotification(notification_message().BOT_IMPORT);
     } catch (e) {
         return showInvalidStrategyError();
     }

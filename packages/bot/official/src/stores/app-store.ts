@@ -176,7 +176,13 @@ export default class AppStore {
         if (!this.dbot_store) return;
 
         blockly_store.setLoading(true);
-        await DBot.initWorkspace('/', this.dbot_store, this.api_helpers_store, ui.is_mobile, false);
+        await DBot.initWorkspace(
+            window.__webpack_public_path__,
+            this.dbot_store,
+            this.api_helpers_store,
+            ui.is_mobile,
+            false
+        );
 
         blockly_store.setContainerSize();
         blockly_store.setLoading(false);

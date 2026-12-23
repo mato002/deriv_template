@@ -8,12 +8,20 @@ export const getUrlBase = (path = '') => {
     return `/${l.pathname.split('/')[1]}${get_path}`;
 };
 
+const getBotAssetBase = () => {
+    const bot_route = window.location.pathname.match(/^(.*\/bot\/official)(?:\/|$)/)?.[1];
+
+    // The embedded builder is served from /bot/official, so its media must be
+    // resolved from that bundle directory instead of the host page's /bot URL.
+    return bot_route ? `${bot_route}/` : getUrlBase('/');
+};
+
 export function setBotPublicPath(path: string) {
     window.__webpack_public_path__ = '';
     window.__webpack_public_path__ = path; // eslint-disable-line no-global-assign
 }
 
-export const getImageLocation = (image_name: string) => `assets/images/${image_name}`;
+export const getImageLocation = (image_name: string) => `${window.__webpack_public_path__}assets/images/${image_name}`;
 
 declare global {
     interface Window {
@@ -76,4 +84,4 @@ const initSurvicate = () => {
 
 export { initSurvicate, setSurvicateCalledValue };
 
-setBotPublicPath(getUrlBase('/'));
+setBotPublicPath(getBotAssetBase());

@@ -1,3 +1,4 @@
+import './index.scss';
 import * as BlocklyJavaScript from 'blockly/javascript';
 import { localize } from '@deriv-com/translations';
 import { setColors } from './hooks/colours.js';

@@ -1,3 +1,4 @@
+/* global Blockly */
 import { save_types } from '../constants';
 import { config } from '../constants/config';
 import { api_base } from '../services/api/api-base';
@@ -30,7 +31,7 @@ class DBot {
         this.interpreter = Interpreter();
 
         // eslint-disable-next-line @typescript-eslint/no-this-alias
-        var that = this;
+        const that = this;
         window.Blockly.Blocks.trade_definition_tradetype.onchange = function (event) {
             if (!this.workspace || window.Blockly.derivWorkspace.isFlyoutVisible || this.workspace.isDragging()) {
                 return;
@@ -97,7 +98,7 @@ class DBot {
         };
 
         return new Promise((resolve, reject) => {
-            __webpack_public_path__ = public_path; // eslint-disable-line no-global-assign
+            __webpack_public_path__ = public_path; // eslint-disable-line no-global-assign, no-undef
             ApiHelpers.setInstance(api_helpers_store);
             DBotStore.setInstance(store);
             const window_width = window.innerWidth;
@@ -120,7 +121,7 @@ class DBot {
                 }
 
                 this.workspace = window.Blockly.inject(el_scratch_div, {
-                    media: 'assets/media/',
+                    media: `${public_path}assets/media/`,
                     renderer: 'zelos',
                     trashcan: !is_mobile,
                     zoom: { wheel: true, startScale: workspaceScale },
