@@ -12,7 +12,6 @@ import Text from '@/components/shared_ui/text';
 import Summary from '@/components/summary';
 import TradeAnimation from '@/components/trade-animation';
 import Transactions from '@/components/transactions';
-import { DBOT_TABS } from '@/constants/bot-contents';
 import { popover_zindex } from '@/constants/z-indexes';
 import usePWA from '@/hooks/usePWA';
 import { useStore } from '@/hooks/useStore';
@@ -268,21 +267,16 @@ const RunPanel = observer(() => {
         toggleStatisticsInfoModal,
     } = run_panel;
     const { statistics } = transactions;
-    const { active_tour, active_tab } = dashboard;
+    const { active_tour } = dashboard;
     const { total_payout, total_profit, total_stake, won_contracts, lost_contracts, number_of_runs } = statistics;
-    const { BOT_BUILDER, CHART } = DBOT_TABS;
-    const is_bot_builder_route = window.location.pathname === '/bot' || window.location.pathname.startsWith('/bot/');
-
     React.useEffect(() => {
         onMount();
         return () => onUnmount();
     }, [onMount, onUnmount]);
 
     React.useEffect(() => {
-        const embed_mode = new URLSearchParams(window.location.search).get('embed');
-        const is_embedded = embed_mode === 'builder' || embed_mode === 'panel';
-        if (isDesktop && (active_tab === BOT_BUILDER || is_embedded || is_bot_builder_route)) toggleDrawer(true);
-    }, [active_tab, is_bot_builder_route, isDesktop, toggleDrawer]);
+        if (isDesktop) toggleDrawer(true);
+    }, [isDesktop, toggleDrawer]);
 
     React.useEffect(() => {
         if (!isDesktop) {
@@ -320,14 +314,9 @@ const RunPanel = observer(() => {
         />
     );
 
-    const show_run_panel = [BOT_BUILDER, CHART].includes(active_tab) || active_tour || is_bot_builder_route;
     const embed_mode = new URLSearchParams(window.location.search).get('embed');
     const is_embedded_builder = embed_mode === 'builder' || embed_mode === 'panel';
-    if (
-        (!show_run_panel && isDesktop && !is_embedded_builder) ||
-        (active_tour === 'bot_builder' && !is_embedded_builder)
-    )
-        return null;
+    if (active_tour === 'bot_builder' && !is_embedded_builder) return null;
 
     return (
         <>
