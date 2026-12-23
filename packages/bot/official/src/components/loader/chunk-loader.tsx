@@ -1,6 +1,29 @@
 import { Loader } from '@deriv-com/ui';
 
 export default function ChunkLoader({ message }: { message: string }) {
+    const is_embedded_panel =
+        typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('embed') === 'panel';
+
+    if (is_embedded_panel) {
+        return (
+            <div
+                className='app-root'
+                role='status'
+                aria-live='polite'
+                style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    height: '100vh',
+                    width: '100%',
+                    background: 'var(--general-main-1, #fff)',
+                }}
+            >
+                <Loader />
+            </div>
+        );
+    }
+
     return (
         <div className='app-root app-root--branded' role='status' aria-live='polite'>
             <section className='app-root__card'>

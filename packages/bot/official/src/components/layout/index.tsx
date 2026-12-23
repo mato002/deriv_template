@@ -25,7 +25,9 @@ const Layout = observer(() => {
     const is_quick_strategy_active = store?.quick_strategy?.is_open;
 
     const isCallbackPage = window.location.pathname === '/bot/official/callback';
-    const isEmbeddedBuilder = new URLSearchParams(window.location.search).get('embed') === 'builder';
+    const embedMode = new URLSearchParams(window.location.search).get('embed');
+    const isEmbeddedBuilder = embedMode === 'builder';
+    const isEmbeddedPanel = embedMode === 'panel';
     const { onRenderTMBCheck, is_tmb_enabled: tmb_enabled_from_hook, isTmbEnabled } = useTMB();
     const is_tmb_enabled = useMemo(
         () => window.is_tmb_enabled === true || tmb_enabled_from_hook,
