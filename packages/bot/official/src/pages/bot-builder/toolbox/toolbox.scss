@@ -192,6 +192,40 @@
     }
 }
 
+// The embedded Builder has a different viewport from standalone Deriv Bot:
+// its host page owns the header, footer, and side monitoring panel. Let the
+// toolbox use the available height instead of subtracting standalone chrome.
+.layout--embedded-builder {
+    .db-toolbox {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+
+    .db-toolbox__content {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        min-height: 0;
+    }
+
+    .db-toolbox__content-wrapper.active {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .db-toolbox__category-menu {
+        flex: 1 1 auto;
+        height: auto;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+}
+
 .loader {
     border: 1px solid var(--general-active);
     border-top: 1px solid var(--brand-secondary);
