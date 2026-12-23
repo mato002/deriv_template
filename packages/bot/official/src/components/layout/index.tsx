@@ -27,7 +27,7 @@ const Layout = observer(() => {
     const isCallbackPage = window.location.pathname === '/bot/official/callback';
     const embedMode = new URLSearchParams(window.location.search).get('embed');
     const isEmbeddedBuilder = embedMode === 'builder';
-    const isEmbeddedPanel = embedMode === 'panel';
+    const is_embedded_panel = embedMode === 'panel';
     const { onRenderTMBCheck, is_tmb_enabled: tmb_enabled_from_hook, isTmbEnabled } = useTMB();
     const is_tmb_enabled = useMemo(
         () => window.is_tmb_enabled === true || tmb_enabled_from_hook,
@@ -249,17 +249,17 @@ const Layout = observer(() => {
             className={clsx('layout', {
                 responsive: isDesktop,
                 'layout--embedded-builder': isEmbeddedBuilder,
-                'layout--embedded-panel': isEmbeddedPanel,
+                'layout--embedded-panel': is_embedded_panel,
                 'quick-strategy-active': is_quick_strategy_active && !isDesktop,
             })}
         >
-            {!isCallbackPage && !isEmbeddedBuilder && !isEmbeddedPanel && (
+            {!isCallbackPage && !isEmbeddedBuilder && !is_embedded_panel && (
                 <AppHeader isAuthenticating={isAuthenticating || !isInitialAuthCheckComplete} />
             )}
             <Body>
                 <Outlet />
             </Body>
-            {!isCallbackPage && !isEmbeddedBuilder && !isEmbeddedPanel && isDesktop && <Footer />}
+            {!isCallbackPage && !isEmbeddedBuilder && !is_embedded_panel && isDesktop && <Footer />}
             <PWAUpdateNotification />
         </div>
     );
