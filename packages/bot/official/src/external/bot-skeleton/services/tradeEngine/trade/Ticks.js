@@ -8,8 +8,6 @@ import { getDirection, getLastDigit } from '../utils/helpers';
 import { expectPositiveInteger } from '../utils/sanitize';
 import * as constants from './state/constants';
 
-let tickListenerKey;
-
 export default Engine =>
     class Ticks extends Engine {
         async watchTicks(symbol) {
@@ -18,8 +16,8 @@ export default Engine =>
                 this.symbol = symbol;
                 const { ticksService } = this.$scope;
 
-                if (previous_symbol && tickListenerKey) {
-                    await ticksService.stopMonitor({ symbol: previous_symbol, key: tickListenerKey });
+                if (previous_symbol && this.tick_listener_key) {
+                    await ticksService.stopMonitor({ symbol: previous_symbol, key: this.tick_listener_key });
                 }
                 const callback = ticks => {
                     if (this.is_proposal_subscription_required) {
@@ -31,7 +29,7 @@ export default Engine =>
                 };
 
                 const key = await ticksService.monitor({ symbol, callback });
-                tickListenerKey = key;
+                this.tick_listener_key = key;
             }
         }
 

@@ -200,18 +200,25 @@ export default class TicksService {
             const subscription = api_base.api.onMessage().subscribe(({ data }) => {
                 if (data.msg_type === 'tick') {
                     const { tick } = data;
-                    const { symbol, id } = tick;
+                    const { symbol } = tick;
                     if (this.ticks.has(symbol)) {
-                        this.subscriptions = this.subscriptions.setIn(['tick', symbol], id);
+                        const subscription_id = data.subscription?.id;
+                        if (subscription_id)
+                            this.subscriptions = this.subscriptions.setIn(['tick', symbol], subscription_id);
                         this.updateTicksAndCallListeners(symbol, updateTicks(this.ticks.get(symbol), parseTick(tick)));
                     }
                 }
 
                 if (data.msg_type === 'ohlc') {
-                    const { ohlc } = data;
-                    const { symbol, granularity, id } = ohlc;
+                    const { ohlc, subscription } = data;
+                    const { symbol, granularity } = ohlc;
                     if (this.candles.hasIn([symbol, Number(granularity)])) {
-                        this.subscriptions = this.subscriptions.setIn(['ohlc', symbol, Number(granularity)], id);
+                        if (subscription?.id) {
+                            this.subscriptions = this.subscriptions.setIn(
+                                ['ohlc', symbol, Number(granularity)],
+                                subscription.id
+                            );
+                        }
                         const address = [symbol, Number(granularity)];
                         this.updateCandlesAndCallListeners(
                             address,
@@ -268,7 +275,21 @@ export default class TicksService {
                 resolve([]);
                 return;
             }
-            doUntilDone(() => api_base.api.send(request_object), [], api_base)
+            const request_history = () => {
+                if (typeof api_base.api.subscribe !== 'function') {
+                    return doUntilDone(() => api_base.api.send(request_object), [], api_base);
+                }
+
+                return new Promise((resolve, reject) => {
+                    const source = api_base.api.subscribe(request_object);
+                    source.subscribe(
+                        response => resolve(response),
+                        error => reject(error)
+                    );
+                });
+            };
+
+            request_history()
                 .then(r => {
                     if (r?.error) {
                         throw new Error(r.error.message || r.error.code || 'The tick history request failed.');
@@ -279,6 +300,10 @@ export default class TicksService {
                         }
                         const ticks = historyToTicks(r.history);
 
+                        if (r.subscription?.id) {
+                            this.subscriptions = this.subscriptions.setIn(['tick', symbol], r.subscription.id);
+                        }
+
                         this.updateTicksAndCallListeners(symbol, ticks);
                         resolve(ticks);
                     } else {
@@ -286,6 +311,13 @@ export default class TicksService {
                             throw new Error('The candle history response did not include candle data.');
                         }
                         const candles = parseCandles(r.candles);
+
+                        if (r.subscription?.id) {
+                            this.subscriptions = this.subscriptions.setIn(
+                                ['ohlc', symbol, Number(granularity)],
+                                r.subscription.id
+                            );
+                        }
 
                         this.updateCandlesAndCallListeners([symbol, Number(granularity)], candles);
 

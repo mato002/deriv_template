@@ -19,6 +19,36 @@ import './app-root.scss';
 
 const AppContent = lazy(() => import('./app-content'));
 
+const adaptLegacyBotRequest = (request: unknown): unknown => {
+    if (!request || typeof request !== 'object' || Array.isArray(request)) return request;
+
+    const payload = { ...(request as Record<string, unknown>) };
+    const is_direct_buy = payload.buy === 1 && payload.parameters && typeof payload.parameters === 'object';
+    const is_proposal = payload.proposal === 1;
+    if (!is_direct_buy && !is_proposal) return request;
+
+    const fields = is_direct_buy ? { ...(payload.parameters as Record<string, unknown>) } : payload;
+    if (typeof fields.symbol === 'string') {
+        fields.underlying_symbol = fields.symbol;
+        delete fields.symbol;
+    }
+
+    const unsupported_fields = is_direct_buy
+        ? [
+              'app_markup_percentage',
+              'barrier_range',
+              'date_start',
+              'product_type',
+              'trade_risk_profile',
+              'trading_period_start',
+          ]
+        : ['barrier_range', 'date_start', 'product_type', 'trade_risk_profile', 'trading_period_start'];
+    unsupported_fields.forEach(field => delete fields[field]);
+    if (is_direct_buy) payload.parameters = fields;
+
+    return payload;
+};
+
 const AppRootLoader = () => {
     return <ChunkLoader message={localize('Loading...')} />;
 };
@@ -89,14 +119,21 @@ const AppRoot = () => {
                 };
                 return api_facade.get?.() || api_facade;
             };
-            const shared_api = new Proxy<Record<string, unknown>>({}, {
-                get(_target, property) {
-                    if (property === 'disconnect') return () => undefined;
-                    const target = get_shared_api();
-                    const value = Reflect.get(target, property, target);
-                    return typeof value === 'function' ? value.bind(target) : value;
-                },
-            });
+            const shared_api = new Proxy<Record<string, unknown>>(
+                {},
+                {
+                    get(_target, property) {
+                        if (property === 'disconnect') return () => undefined;
+                        const target = get_shared_api();
+                        const value = Reflect.get(target, property, target);
+                        if ((property === 'send' || property === 'subscribe') && typeof value === 'function') {
+                            return (request: unknown, ...args: unknown[]) =>
+                                Reflect.apply(value, target, [adaptLegacyBotRequest(request), ...args]);
+                        }
+                        return typeof value === 'function' ? value.bind(target) : value;
+                    },
+                }
+            );
             api_base.api = shared_api as typeof api_base.api;
             // AppContent creates the helpers before the parent bridge is ready.
             // Refresh the captured socket references so trading times and

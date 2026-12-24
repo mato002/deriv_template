@@ -43,3 +43,31 @@
 strong {
     font-weight: bold;
 }
+
+@media (min-width: 1025px) {
+    .bot .run-panel__container {
+        inset: 0 0 0 auto !important;
+        height: 100% !important;
+        min-height: 0 !important;
+
+        .dc-drawer__container {
+            display: flex;
+            flex: 1 1 auto;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .dc-drawer__content {
+            flex: 1 1 auto;
+            min-height: 0;
+        }
+
+        .dc-drawer__footer {
+            flex: 0 0 auto;
+            margin-top: auto;
+            height: max-content !important;
+            min-height: 0 !important;
+            padding: 0 !important;
+        }
+    }
+}
