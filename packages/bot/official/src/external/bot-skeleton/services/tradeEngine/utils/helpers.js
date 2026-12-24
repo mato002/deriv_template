@@ -43,20 +43,30 @@ export const tradeOptionToProposal = (trade_option, purchase_reference) =>
     });
 
 export const tradeOptionToBuy = (contract_type, trade_option) => {
+    const amount = Number(trade_option.amount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+        throw new Error('The contract amount must be a positive number.');
+    }
+
     const buy = {
-        buy: '1',
-        price: trade_option.amount,
+        buy: 1,
+        price: amount,
         parameters: {
-            amount: trade_option.amount,
+            amount,
             basis: trade_option.basis,
             contract_type,
             currency: trade_option.currency,
             duration: trade_option.duration,
             duration_unit: trade_option.duration_unit,
-            multiplier: trade_option.multiplier,
             symbol: trade_option.symbol,
         },
     };
+    if (['MULTUP', 'MULTDOWN'].includes(contract_type)) {
+        buy.parameters.multiplier = trade_option.multiplier;
+    }
+    if (contract_type === 'ACCU') {
+        buy.parameters.growth_rate = trade_option.growth_rate;
+    }
     if (trade_option.prediction !== undefined) {
         buy.parameters.selected_tick = trade_option.prediction;
     }
@@ -92,16 +102,13 @@ export const tradeOptionToBuy = (contract_type, trade_option) => {
     }
     // This will be required only in the case of multiplier contracts
     if (['MULTUP', 'MULTDOWN'].includes(contract_type)) {
-        buy.parameters.duration = undefined;
-        buy.parameters.duration_unit = undefined;
-
-        buy.parameters.multiplier = trade_option.multiplier;
+        delete buy.parameters.duration;
+        delete buy.parameters.duration_unit;
     }
     // This will be required only in the case of accumulator contracts
     if (['ACCU'].includes(contract_type)) {
-        buy.parameters.duration = undefined;
-        buy.parameters.duration_unit = undefined;
-        buy.parameters.growth_rate = trade_option.growth_rate;
+        delete buy.parameters.duration;
+        delete buy.parameters.duration_unit;
     }
     return buy;
 };
@@ -140,7 +147,7 @@ const getBackoffDelayInMs = (error_obj, delay_index) => {
     const { error = {}, msg_type = '', echo_req = {} } = error_obj;
     const { code = '', message = '' } = error;
     let message_to_print = '';
-    const trade_type_block = Blockly.derivWorkspace
+    const trade_type_block = window.Blockly.derivWorkspace
         .getAllBlocks(true)
         .find(block => block.type === 'trade_definition_tradetype');
     const selected_trade_type = trade_type_block?.getFieldValue('TRADETYPECAT_LIST') || '';

@@ -213,6 +213,47 @@
     }
 }
 
+// The hosted platform shell imports this component after the layout stylesheet.
+// Keep the desktop drawer sizing here as well so the panel reaches the bottom
+// of the page even when the component styles are injected later.
+@include desktop-screen {
+    .run-panel__container {
+        position: fixed !important;
+        inset: 0 0 0 auto !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        width: 36.6rem !important;
+        transform: none !important;
+
+        .dc-drawer__container {
+            display: flex;
+            flex: 1 1 auto;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .dc-drawer__content {
+            flex: 1 1 auto;
+            min-height: 0;
+        }
+
+        .dc-drawer__footer {
+            flex: 0 0 auto;
+            margin-top: auto;
+            height: max-content !important;
+            min-height: 0 !important;
+            padding: 0 !important;
+        }
+
+        .dc-drawer__toggle {
+            display: none;
+        }
+        .dc-drawer__container--right {
+            padding-inline-start: 0;
+        }
+    }
+}
+
 .controls {
     &__section {
         @include flex-center(space-between);

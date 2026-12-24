@@ -137,14 +137,16 @@ export default class TicksService {
     async unsubscribeIfEmptyListeners(options) {
         const { symbol, granularity } = options;
 
-        let needToUnsubscribe = false;
+        const subscription_ids = [];
 
         const tickListener = this.tickListeners.get(symbol);
 
         if (tickListener && !tickListener.size) {
             this.tickListeners = this.tickListeners.delete(symbol);
             this.ticks = this.ticks.delete(symbol);
-            needToUnsubscribe = true;
+            const subscription_id = this.subscriptions.getIn(['tick', symbol]);
+            if (subscription_id) subscription_ids.push(subscription_id);
+            this.subscriptions = this.subscriptions.deleteIn(['tick', symbol]);
         }
 
         const ohlcListener = this.ohlcListeners.getIn([symbol, Number(granularity)]);
@@ -152,22 +154,19 @@ export default class TicksService {
         if (ohlcListener && !ohlcListener.size) {
             this.ohlcListeners = this.ohlcListeners.deleteIn([symbol, Number(granularity)]);
             this.candles = this.candles.deleteIn([symbol, Number(granularity)]);
-            needToUnsubscribe = true;
+            const subscription_id = this.subscriptions.getIn(['ohlc', symbol, Number(granularity)]);
+            if (subscription_id) subscription_ids.push(subscription_id);
+            this.subscriptions = this.subscriptions.deleteIn(['ohlc', symbol, Number(granularity)]);
         }
 
-        if (needToUnsubscribe) {
-            await this.unsubscribeAllAndSubscribeListeners(symbol);
-        }
-    }
-
-    unsubscribeAllAndSubscribeListeners(symbol) {
-        const ohlcSubscriptions = this.subscriptions.getIn(['ohlc', symbol]);
-
-        const subscription = [...(ohlcSubscriptions ? Array.from(ohlcSubscriptions.values()) : [])];
-
-        Promise.all(subscription.map(id => doUntilDone(() => api_base.api.forget(id))));
-
-        this.subscriptions = new Map();
+        await Promise.all(
+            subscription_ids.map(id =>
+                doUntilDone(() => api_base.api?.forget(id)).catch(error => {
+                    // A closed socket will clear its subscriptions during reconnect.
+                    if (api_base.api?.connection?.readyState === 1) throw error;
+                })
+            )
+        );
     }
 
     updateTicksAndCallListeners(symbol, ticks) {

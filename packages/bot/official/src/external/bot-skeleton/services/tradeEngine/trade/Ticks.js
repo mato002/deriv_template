@@ -14,13 +14,13 @@ export default Engine =>
     class Ticks extends Engine {
         async watchTicks(symbol) {
             if (symbol && this.symbol !== symbol) {
+                const previous_symbol = this.symbol;
                 this.symbol = symbol;
                 const { ticksService } = this.$scope;
 
-                await ticksService.stopMonitor({
-                    symbol,
-                    key: tickListenerKey,
-                });
+                if (previous_symbol && tickListenerKey) {
+                    await ticksService.stopMonitor({ symbol: previous_symbol, key: tickListenerKey });
+                }
                 const callback = ticks => {
                     if (this.is_proposal_subscription_required) {
                         this.checkProposalReady();

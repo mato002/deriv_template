@@ -58,22 +58,31 @@ class APIBase {
     is_stopping = false;
     active_symbols = [];
     current_auth_subscriptions: SubscriptionPromise[] = [];
+    auth_subscribe_promise: Promise<void> | null = null;
+    auth_subscriptions_active = false;
     is_authorized = false;
     active_symbols_promise: Promise<void> | null = null;
     common_store: CommonStore | undefined;
     landing_company: string | null = null;
 
-    unsubscribeAllSubscriptions = () => {
-        this.current_auth_subscriptions?.forEach(subscription_promise => {
-            subscription_promise.then(({ subscription }) => {
-                if (subscription?.id) {
-                    this.api?.send({
-                        forget: subscription.id,
-                    });
-                }
-            });
-        });
+    unsubscribeAllSubscriptions = async () => {
+        const subscriptions = this.current_auth_subscriptions;
         this.current_auth_subscriptions = [];
+        this.auth_subscriptions_active = false;
+        this.auth_subscribe_promise = null;
+
+        await Promise.all(
+            subscriptions.map(async subscription_promise => {
+                try {
+                    const { subscription } = await subscription_promise;
+                    if (subscription?.id && this.api?.connection.readyState === 1) {
+                        await this.api.send({ forget: subscription.id });
+                    }
+                } catch {
+                    // Socket reconnects discard its subscriptions; proceed with reauthorization.
+                }
+            })
+        );
     };
 
     onsocketopen() {
@@ -89,7 +98,7 @@ class APIBase {
         this.toggleRunButton(true);
 
         if (this.api) {
-            this.unsubscribeAllSubscriptions();
+            await this.unsubscribeAllSubscriptions();
         }
 
         if (!this.api || this.api?.connection.readyState !== 1 || force_create_connection) {
@@ -223,6 +232,9 @@ class APIBase {
     }
 
     async subscribe() {
+        if (this.auth_subscribe_promise) return this.auth_subscribe_promise;
+        if (this.auth_subscriptions_active) return;
+
         const subscribeToStream = (streamName: string) => {
             return doUntilDone(
                 () => {
@@ -243,7 +255,14 @@ class APIBase {
 
         const streamsToSubscribe = ['balance', 'transaction', 'proposal_open_contract'];
 
-        await Promise.all(streamsToSubscribe.map(subscribeToStream));
+        this.auth_subscribe_promise = Promise.all(streamsToSubscribe.map(subscribeToStream))
+            .then(() => {
+                this.auth_subscriptions_active = true;
+            })
+            .finally(() => {
+                this.auth_subscribe_promise = null;
+            });
+        await this.auth_subscribe_promise;
     }
 
     getActiveSymbols = async () => {
