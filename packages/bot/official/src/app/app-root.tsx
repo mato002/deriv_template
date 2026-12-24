@@ -27,6 +27,10 @@ const adaptLegacyBotRequest = (request: unknown): unknown => {
     const is_proposal = payload.proposal === 1;
     if (!is_direct_buy && !is_proposal) return request;
 
+    // The current trading API schema defines the direct-buy selector as a
+    // string ("1"); the legacy bot engine sends it as the number 1.
+    if (is_direct_buy) payload.buy = '1';
+
     const fields = is_direct_buy ? { ...(payload.parameters as Record<string, unknown>) } : payload;
     if (typeof fields.symbol === 'string') {
         fields.underlying_symbol = fields.symbol;
