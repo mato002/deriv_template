@@ -18,7 +18,11 @@ export default Engine =>
 
             const onSuccess = response => {
                 // Don't unnecessarily send a forget request for a purchased contract.
-                const { buy } = response;
+                const buy = response?.buy;
+                if (!buy?.transaction_id || !buy?.contract_id) {
+                    const message = response?.error?.message || 'The purchase response did not include contract details.';
+                    throw new Error(message);
+                }
 
                 contractStatus({
                     id: 'contract.purchase_received',

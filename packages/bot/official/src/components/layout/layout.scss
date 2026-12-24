@@ -61,6 +61,7 @@
             top: 0 !important;
             bottom: 0 !important;
             height: 100% !important;
+            min-height: 0 !important;
             width: 36.6rem !important;
             transform: none !important;
             z-index: 10 !important;
@@ -71,6 +72,23 @@
 
             .dc-drawer__container--right {
                 padding-inline-start: 0;
+            }
+
+            .dc-drawer__container {
+                display: flex;
+                flex: 1 1 auto;
+                flex-direction: column;
+                min-height: 0;
+            }
+
+            .dc-drawer__content {
+                flex: 1 1 auto;
+                min-height: 0;
+            }
+
+            .dc-drawer__footer {
+                flex: 0 0 auto;
+                margin-top: auto;
             }
         }
 
@@ -193,6 +211,7 @@
         top: 0 !important;
         bottom: 0 !important;
         height: 100% !important;
+        min-height: 0 !important;
         width: 36.6rem !important;
         transform: none !important;
         z-index: 10 !important;
@@ -202,6 +221,23 @@
         }
         .dc-drawer__container--right {
             padding-inline-start: 0;
+        }
+
+        .dc-drawer__container {
+            display: flex;
+            flex: 1 1 auto;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .dc-drawer__content {
+            flex: 1 1 auto;
+            min-height: 0;
+        }
+
+        .dc-drawer__footer {
+            flex: 0 0 auto;
+            margin-top: auto;
         }
     }
 

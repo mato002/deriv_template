@@ -400,7 +400,7 @@ const AppContent = observer(() => {
     }
 
     return is_loading && !(is_embedded_builder && app.dbot_store) ? (
-        <ChunkLoader message={getLoadingMessage()} />
+        <ChunkLoader message={getLoadingMessage()} compact />
     ) : (
         <AuthLoadingWrapper>
             <ThemeProvider theme={is_dark_mode_on ? 'dark' : 'light'}>

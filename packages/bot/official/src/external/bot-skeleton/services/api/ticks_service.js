@@ -265,15 +265,27 @@ export default class TicksService {
             style,
         };
         return new Promise((resolve, reject) => {
-            if (!api_base.api) resolve([]);
+            if (!api_base.api) {
+                resolve([]);
+                return;
+            }
             doUntilDone(() => api_base.api.send(request_object), [], api_base)
                 .then(r => {
+                    if (r?.error) {
+                        throw new Error(r.error.message || r.error.code || 'The tick history request failed.');
+                    }
                     if (style === 'ticks') {
+                        if (!r?.history || !Array.isArray(r.history.times) || !Array.isArray(r.history.prices)) {
+                            throw new Error('The tick history response did not include times and prices.');
+                        }
                         const ticks = historyToTicks(r.history);
 
                         this.updateTicksAndCallListeners(symbol, ticks);
                         resolve(ticks);
                     } else {
+                        if (!Array.isArray(r?.candles)) {
+                            throw new Error('The candle history response did not include candle data.');
+                        }
                         const candles = parseCandles(r.candles);
 
                         this.updateCandlesAndCallListeners([symbol, Number(granularity)], candles);

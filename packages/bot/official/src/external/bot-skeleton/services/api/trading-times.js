@@ -52,13 +52,15 @@ export default class TradingTimes {
                     const is_open_map = {};
 
                     Object.keys(this.trading_times).forEach(symbol_name => {
-                        is_open_map[symbol_name] = this.trading_times[symbol_name].is_opened;
+                        const symbol = this.trading_times[symbol_name];
+                        if (symbol) is_open_map[symbol_name] = symbol.is_opened;
                     });
 
                     await this.updateTradingTimes();
 
                     Object.keys(this.trading_times).forEach(symbol_name => {
-                        this.trading_times[symbol_name].is_opened = is_open_map[symbol_name];
+                        const symbol = this.trading_times[symbol_name];
+                        if (symbol) symbol.is_opened = is_open_map[symbol_name];
                     });
 
                     // next update date will be 00:00 hours (UTC) of the following day:
@@ -152,7 +154,9 @@ export default class TradingTimes {
 
     calcIsMarketOpened(symbol_name) {
         const now = this.server_time.local().unix();
-        const { times, is_open_all_day, is_closed_all_day } = this.trading_times[symbol_name];
+        const symbol = this.trading_times[symbol_name];
+        if (!symbol) return false;
+        const { times = [], is_open_all_day, is_closed_all_day } = symbol;
 
         if (is_closed_all_day) {
             return false;
@@ -174,7 +178,9 @@ export default class TradingTimes {
         let nextDate;
 
         Object.keys(this.trading_times).forEach(symbol_name => {
-            const { times, is_open_all_day, is_closed_all_day } = this.trading_times[symbol_name];
+            const symbol = this.trading_times[symbol_name];
+            if (!symbol) return;
+            const { times = [], is_open_all_day, is_closed_all_day } = symbol;
 
             if (is_open_all_day || is_closed_all_day) {
                 return;

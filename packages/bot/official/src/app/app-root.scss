@@ -11,6 +11,18 @@
     }
 }
 
+.app-root--compact-loader {
+    position: fixed;
+    z-index: 10000;
+    inset: 0;
+    flex-direction: column;
+    gap: 1.2rem;
+    background: var(--general-main-1, #fff);
+    color: var(--text-general, #333);
+
+    .load-message { margin-top: 0; }
+}
+
 .app-root--branded {
     position: fixed;
     z-index: 10000;
