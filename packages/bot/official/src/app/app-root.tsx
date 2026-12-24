@@ -83,10 +83,17 @@ const AppRoot = () => {
                       ).matechBotBridge;
             if (!bridge?.api) return;
 
-            const shared_api = new Proxy(bridge.api, {
-                get(target, property, receiver) {
+            const get_shared_api = () => {
+                const api_facade = bridge.api as Record<string, unknown> & {
+                    get?: () => Record<string, unknown> | undefined;
+                };
+                return api_facade.get?.() || api_facade;
+            };
+            const shared_api = new Proxy<Record<string, unknown>>({}, {
+                get(_target, property) {
                     if (property === 'disconnect') return () => undefined;
-                    const value = Reflect.get(target, property, receiver);
+                    const target = get_shared_api();
+                    const value = Reflect.get(target, property, target);
                     return typeof value === 'function' ? value.bind(target) : value;
                 },
             });
