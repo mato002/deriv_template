@@ -89,6 +89,9 @@
             .dc-drawer__footer {
                 flex: 0 0 auto;
                 margin-top: auto;
+                height: max-content !important;
+                min-height: 0 !important;
+                padding: 0 !important;
             }
         }
 
@@ -238,6 +241,9 @@
         .dc-drawer__footer {
             flex: 0 0 auto;
             margin-top: auto;
+            height: max-content !important;
+            min-height: 0 !important;
+            padding: 0 !important;
         }
     }
 
