@@ -1,6 +1,12 @@
 import React, { useEffect } from 'react';
-import { observer } from 'mobx-react-lite';
 import { ToastContainer } from 'react-toastify';
+import { reaction } from 'mobx';
+import { observer } from 'mobx-react-lite';
+
+import { setSmartChartsPublicPath } from '@deriv/deriv-charts';
+import { ThemeProvider } from '@deriv-com/quill-ui';
+import { localize } from '@deriv-com/translations';
+
 import AuthLoadingWrapper from '@/components/auth-loading-wrapper';
 import useLiveChat from '@/components/chat/useLiveChat';
 import { BOT_RESTRICTED_COUNTRIES_LIST } from '@/components/layout/header/utils';
@@ -10,6 +16,7 @@ import PWAInstallModal from '@/components/pwa-install-modal';
 import { getUrlBase } from '@/components/shared';
 import TncStatusUpdateModal from '@/components/tnc-status-update-modal';
 import TransactionDetailsModal from '@/components/transaction-details';
+import { contract_stages } from '@/constants/contract-stage';
 import { api_base, ApiHelpers, ServerTime } from '@/external/bot-skeleton';
 import { V2GetActiveToken } from '@/external/bot-skeleton/services/api/appId';
 import { CONNECTION_STATUS } from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
@@ -21,14 +28,13 @@ import useThemeSwitcher from '@/hooks/useThemeSwitcher';
 import useTrackjs from '@/hooks/useTrackjs';
 import initDatadog from '@/utils/datadog';
 import initHotjar from '@/utils/hotjar';
-import { setSmartChartsPublicPath } from '@deriv/deriv-charts';
-import { ThemeProvider } from '@deriv-com/quill-ui';
-import { localize } from '@deriv-com/translations';
+
 import Audio from '../components/audio';
 import BlocklyLoading from '../components/blockly-loading';
 import BotStopped from '../components/bot-stopped';
 import BotBuilder from '../pages/bot-builder';
 import Main from '../pages/main';
+
 import './app.scss';
 import 'react-toastify/dist/ReactToastify.css';
 import '../components/bot-notification/bot-notification.scss';
@@ -90,8 +96,10 @@ const AppContent = observer(() => {
     // Handle offline scenarios - don't wait indefinitely for API
     useEffect(() => {
         if (!isOnline && is_loading) {
+            // eslint-disable-next-line no-console
             console.log('[Offline] Detected offline state, setting timeout to show dashboard');
             const timeout = setTimeout(() => {
+                // eslint-disable-next-line no-console
                 console.log('[Offline] Timeout reached, showing dashboard in offline mode');
                 setIsLoading(false);
                 setIsApiInitialized(true);
@@ -137,12 +145,10 @@ const AppContent = observer(() => {
                 const is_restricted = !!bot_restricted_countries[clients_logged_out_country_code];
                 setIsEuErrorLoading(client.is_eu_country && is_restricted);
             }
-        } else {
+        } else if (clients_logged_in_country_code) {
             // For logged in users
-            if (clients_logged_in_country_code) {
-                const is_restricted = !!bot_restricted_countries[clients_logged_in_country_code];
-                setIsEuErrorLoading(is_restricted);
-            }
+            const is_restricted = !!bot_restricted_countries[clients_logged_in_country_code];
+            setIsEuErrorLoading(is_restricted);
         }
     }, [is_eu_country, clients_logged_out_country_code, clients_logged_in_country_code, is_client_logged_in]);
 
@@ -247,8 +253,7 @@ const AppContent = observer(() => {
             store.journal.unfiltered_messages = journal_entries.map(entry => ({
                 unique_id: entry.id,
                 message: entry.message,
-                message_type:
-                    entry.type === 'error' ? 'error' : entry.type === 'success' ? 'success' : 'notify',
+                message_type: entry.type === 'error' ? 'error' : entry.type === 'success' ? 'success' : 'notify',
                 date: entry.time ? new Date(entry.time).toISOString().slice(0, 10) : '',
                 time: entry.time ? new Date(entry.time).toISOString().slice(11, 19) : '',
                 extra: {},
@@ -260,6 +265,110 @@ const AppContent = observer(() => {
         return () => window.removeEventListener('message', on_message);
     }, [client, is_embedded_panel, store, transactions]);
 
+    // Send the builder's native activity to the host page so its Deriv-style
+    // summary, transactions, and journal panels reflect the same bot session.
+    useEffect(() => {
+        if (!is_embedded_builder || window.parent === window) return;
+
+        const getTimestamp = value => {
+            if (typeof value === 'number' && Number.isFinite(value)) {
+                return value > 1e12 ? Math.floor(value / 1000) : Math.floor(value);
+            }
+            const parsed = Date.parse(String(value || ''));
+            return Number.isFinite(parsed) ? Math.floor(parsed / 1000) : Math.floor(Date.now() / 1000);
+        };
+
+        const dispose = reaction(
+            () => {
+                const stats = transactions.statistics;
+                const rows = transactions.transactions
+                    .filter(item => item.type === 'contract' && item.data && typeof item.data === 'object')
+                    .map(({ data }) => {
+                        const contract = data;
+                        const transaction_ids = contract.transaction_ids || {};
+                        const completed =
+                            !!contract.is_completed || ['won', 'lost', 'sold'].includes(String(contract.status));
+
+                        return {
+                            id: String(contract.contract_id || transaction_ids.buy || transaction_ids.sell || ''),
+                            contract_id: contract.contract_id,
+                            reference: String(transaction_ids.buy || contract.contract_id || ''),
+                            trade_type: contract.contract_type || '',
+                            contract_type: contract.contract_type || '',
+                            symbol: contract.underlying || contract.underlying_symbol || contract.symbol || '',
+                            barrier: contract.barrier,
+                            entry_spot: contract.entry_tick_display_value ?? contract.entry_tick,
+                            exit_spot: contract.exit_tick_display_value ?? contract.exit_tick,
+                            buy_reference: transaction_ids.buy,
+                            sell_reference: transaction_ids.sell,
+                            buy_price: Number(contract.buy_price) || 0,
+                            payout: Number(contract.payout ?? contract.bid_price) || 0,
+                            profit: Number(contract.profit) || 0,
+                            status:
+                                contract.status ||
+                                (completed ? (Number(contract.profit) >= 0 ? 'won' : 'lost') : 'open'),
+                            time: getTimestamp(contract.purchase_time || contract.date_start),
+                            currency: contract.currency || client.currency || 'USD',
+                            duration: contract.duration,
+                            duration_unit: contract.duration_unit,
+                            ticks_elapsed: contract.tick_count,
+                            started_at: getTimestamp(contract.purchase_time || contract.date_start),
+                            expires_at: getTimestamp(contract.date_expiry),
+                            current_value: Number(contract.bid_price ?? contract.payout) || 0,
+                            can_sell: !completed && contract.is_valid_to_sell !== 0,
+                        };
+                    });
+                const journal = store.journal.unfiltered_messages.slice(0, 100).map(entry => ({
+                    id: String(entry.unique_id),
+                    time: getTimestamp(`${entry.date || ''} ${entry.time || ''} GMT`),
+                    type: String(entry.message_type).toLowerCase().includes('error') ? 'error' : 'notify',
+                    message: String(entry.message || ''),
+                }));
+
+                return {
+                    account_id: client.loginid || 'guest',
+                    is_running: !!store.run_panel.is_running,
+                    run_status: !store.run_panel.is_running
+                        ? 'Ready'
+                        : store.run_panel.contract_stage === contract_stages.PURCHASE_SENT
+                          ? 'Buying contract'
+                          : store.run_panel.has_open_contract
+                            ? 'Contract active'
+                            : 'Your bot is running and waiting for a signal to buy a contract.',
+                    run_error: '',
+                    stats: {
+                        total_stake: stats.total_stake,
+                        total_payout: stats.total_payout,
+                        number_of_runs: stats.number_of_runs,
+                        contracts_lost: stats.lost_contracts,
+                        contracts_won: stats.won_contracts,
+                        profit: stats.total_profit,
+                    },
+                    transactions: rows,
+                    journal,
+                };
+            },
+            activity => {
+                try {
+                    const prefix = `deriv_bot_v1_${encodeURIComponent(activity.account_id)}_`;
+                    localStorage.setItem(`${prefix}stats`, JSON.stringify(activity.stats));
+                    localStorage.setItem(`${prefix}transactions`, JSON.stringify(activity.transactions));
+                    localStorage.setItem(`${prefix}journal`, JSON.stringify(activity.journal));
+                    localStorage.setItem(
+                        `${prefix}activity`,
+                        JSON.stringify({ run_status: activity.run_status, run_error: activity.run_error })
+                    );
+                } catch {
+                    // Keep the live panel in sync even if browser storage is unavailable.
+                }
+                window.parent.postMessage({ type: 'deriv-bot-activity-update', activity }, window.location.origin);
+            },
+            { fireImmediately: true }
+        );
+
+        return dispose;
+    }, [client.currency, client.loginid, is_embedded_builder, store, transactions]);
+
     const changeActiveSymbolLoadingState = () => {
         init();
 
@@ -268,6 +377,7 @@ const AppContent = observer(() => {
 
             // Handle offline scenario
             if (!isOnline) {
+                // eslint-disable-next-line no-console
                 console.log('[Offline] Skipping active symbols retrieval, showing dashboard');
                 setIsLoading(false);
                 return;
@@ -279,6 +389,7 @@ const AppContent = observer(() => {
                     setIsLoading(false);
                 })
                 .catch(error => {
+                    // eslint-disable-next-line no-console
                     console.error('[API] Failed to retrieve active symbols:', error);
                     // Don't stay in loading state if API fails
                     setIsLoading(false);
@@ -297,6 +408,7 @@ const AppContent = observer(() => {
                 } else if (!isOnline) {
                     // If offline, don't wait indefinitely
                     clearInterval(intervalId);
+                    // eslint-disable-next-line no-console
                     console.log('[Offline] Stopping active symbols wait, showing dashboard');
                     setIsLoading(false);
                 }
@@ -306,6 +418,7 @@ const AppContent = observer(() => {
             setTimeout(() => {
                 clearInterval(intervalId);
                 if (is_loading) {
+                    // eslint-disable-next-line no-console
                     console.log('[Timeout] Active symbols loading timeout, showing dashboard');
                     setIsLoading(false);
                 }
@@ -377,6 +490,7 @@ const AppContent = observer(() => {
 
     // Skip loading entirely when offline - show dashboard directly
     if (!isOnline) {
+        // eslint-disable-next-line no-console
         console.log('[Offline] Bypassing loader, showing dashboard directly');
         return (
             <AuthLoadingWrapper>

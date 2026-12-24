@@ -2,17 +2,18 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 
+import { bot_store } from '@deriv/bot/src/Stores/bot-store';
 import { DataTable, IconTradeTypes, SymbolIconsMapper } from '@deriv/components';
 import { redirectToLogin, routes, useWS } from '@deriv/shared';
 import { observer, StoreProvider, useStore } from '@deriv/stores';
-import { Localize, localize } from '@deriv-com/translations';
-import { bot_store } from '@deriv/bot/src/Stores/bot-store';
-import { getStoredToken } from 'Services/oauth';
 import {
     PositionsDrawerContent,
     PositionsDrawerFooter,
 } from '@deriv/trader/src/AppV2/Components/Layout/Sidebar/PositionsDrawer';
 import TraderRootStore, { TraderStoreProvider } from '@deriv/trader/src/Stores';
+import { Localize, localize } from '@deriv-com/translations';
+
+import { getStoredToken } from 'Services/oauth';
 
 import { useDisplayMoney } from './Header/currency-display';
 
@@ -350,6 +351,13 @@ const BotActivityPanel = observer(() => {
         };
         window.addEventListener('deriv-bot-activity', on_activity);
         window.addEventListener('storage', refresh);
+        const on_builder_activity = (event: MessageEvent) => {
+            if (event.origin !== window.location.origin || event.data?.type !== 'deriv-bot-activity-update') return;
+            const builder = document.getElementById('deriv-official-bot-frame') as HTMLIFrameElement | null;
+            const next_activity = event.data.activity as TActivity | undefined;
+            if (event.source !== builder?.contentWindow || next_activity?.account_id !== account_id) return;
+            setActivity(next_activity);
+        };
         const on_runtime_status = (event: MessageEvent) => {
             if (event.origin !== window.location.origin || event.data?.type !== 'deriv-bot-runtime-status') return;
             const runtime = document.getElementById('deriv-bot-runtime-frame') as HTMLIFrameElement | null;
@@ -376,10 +384,12 @@ const BotActivityPanel = observer(() => {
                 journal: Array.isArray(event.data.journal) ? event.data.journal : current.journal,
             }));
         };
+        window.addEventListener('message', on_builder_activity);
         window.addEventListener('message', on_runtime_status);
         return () => {
             window.removeEventListener('deriv-bot-activity', on_activity);
             window.removeEventListener('storage', refresh);
+            window.removeEventListener('message', on_builder_activity);
             window.removeEventListener('message', on_runtime_status);
         };
     }, [account_id]);
