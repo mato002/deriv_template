@@ -1,5 +1,5 @@
 import React from 'react';
-import { useWS } from '@deriv/shared';
+import { consumePendingBotParameters, consumePendingWorkspace, useWS } from '@deriv/shared';
 import { useStore } from '@deriv/stores';
 import { getStoredToken } from 'Services/oauth';
 
@@ -38,6 +38,16 @@ const Bot = () => {
     const api_instance = api?.get?.() || api;
     const auth_token = getStoredToken();
     const iframe_ref = React.useRef<HTMLIFrameElement>(null);
+    const pending_strategy_sent = React.useRef(false);
+    const pending_strategy = React.useMemo(() => {
+        const pending_workspace = consumePendingWorkspace();
+        const parameters = consumePendingBotParameters();
+        if (pending_workspace.action === 'load' && pending_workspace.xml) {
+            return { kind: 'xml' as const, xml: pending_workspace.xml, name: 'Free Bot' };
+        }
+        if (parameters) return { kind: 'parameters' as const, parameters };
+        return null;
+    }, []);
 
     React.useEffect(() => {
         if (!api) return;
@@ -56,6 +66,7 @@ const Bot = () => {
         };
         window.dispatchEvent(new Event('matech-bot-bridge-updated'));
     }, [
+        api,
         api_instance,
         auth_token,
         client.account_list,
@@ -78,6 +89,27 @@ const Bot = () => {
         window.addEventListener('deriv-bot-command', on_bot_command);
         return () => window.removeEventListener('deriv-bot-command', on_bot_command);
     }, []);
+
+    React.useEffect(() => {
+        if (!pending_strategy) return undefined;
+        const on_builder_ready = (event: MessageEvent) => {
+            if (
+                pending_strategy_sent.current ||
+                event.origin !== window.location.origin ||
+                event.source !== iframe_ref.current?.contentWindow ||
+                event.data?.type !== 'deriv-bot-builder-ready'
+            ) {
+                return;
+            }
+            pending_strategy_sent.current = true;
+            iframe_ref.current?.contentWindow?.postMessage(
+                { type: 'deriv-bot-load-strategy', strategy: pending_strategy },
+                window.location.origin
+            );
+        };
+        window.addEventListener('message', on_builder_ready);
+        return () => window.removeEventListener('message', on_builder_ready);
+    }, [pending_strategy]);
 
     return (
         <iframe

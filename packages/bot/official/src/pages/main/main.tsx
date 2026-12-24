@@ -8,7 +8,7 @@ import Dialog from '@/components/shared_ui/dialog';
 import Tabs from '@/components/shared_ui/tabs/tabs';
 import TradingViewModal from '@/components/trading-view-chart/trading-view-modal';
 import { DBOT_TABS, TAB_IDS } from '@/constants/bot-contents';
-import { api_base, updateWorkspaceName } from '@/external/bot-skeleton';
+import { api_base, load, save_types, updateWorkspaceName } from '@/external/bot-skeleton';
 import { CONNECTION_STATUS } from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
 import { isDbotRTL } from '@/external/bot-skeleton/utils/workspace';
 import { useOauth2 } from '@/hooks/auth/useOauth2';
@@ -133,12 +133,130 @@ const AppWrapper = observer(() => {
     React.useEffect(() => {
         if (!is_embedded_builder) return;
         const on_command = (event: MessageEvent) => {
-            if (event.origin !== window.location.origin || event.data?.type !== 'deriv-bot-command') return;
+            if (event.origin !== window.location.origin) return;
+            if (event.data?.type === 'deriv-bot-load-strategy') {
+                const strategy = event.data.strategy as
+                    | { kind: 'xml'; xml: string; name?: string }
+                    | {
+                          kind: 'parameters';
+                          parameters: {
+                              symbol: string;
+                              mode: 'even_odd' | 'over_under' | 'match_diff';
+                              digit: number;
+                              barrier: number;
+                              over_under_direction?: 'over' | 'under';
+                              duration?: number;
+                              duration_unit?: 't' | 's' | 'm' | 'h' | 'd';
+                              amount?: number;
+                          };
+                      };
+                const wait_for_blockly = () =>
+                    new Promise<void>(resolve => {
+                        window.setTimeout(() => {
+                            resolve();
+                        }, 0);
+                    });
+                const apply_strategy = async () => {
+                    const workspace = window.Blockly?.derivWorkspace;
+                    if (!workspace) return false;
+                    if (strategy?.kind === 'xml') {
+                        await load({
+                            block_string: strategy.xml,
+                            file_name: strategy.name || 'Free Bot',
+                            workspace,
+                            from: save_types.UNSAVED,
+                            drop_event: null,
+                            strategy_id: null,
+                            showIncompatibleStrategyDialog: false,
+                            show_snackbar: true,
+                        });
+                        return true;
+                    }
+                    if (strategy?.kind !== 'parameters') return true;
+
+                    await toolbar.resetDefaultStrategy();
+                    const market = workspace.getBlocksByType('trade_definition_market', false)[0];
+                    const trade_type = workspace.getBlocksByType('trade_definition_tradetype', false)[0];
+                    const contract_type = workspace.getBlocksByType('trade_definition_contracttype', false)[0];
+                    const trade_options = workspace.getBlocksByType('trade_definition_tradeoptions', false)[0];
+                    const purchase = workspace.getBlocksByType('purchase', false)[0];
+                    if (!market || !trade_type || !contract_type || !trade_options || !purchase) return false;
+
+                    const parameters = strategy.parameters;
+                    market.setFieldValue('synthetic_index', 'MARKET_LIST');
+                    await wait_for_blockly();
+                    market.setFieldValue('random_index', 'SUBMARKET_LIST');
+                    await wait_for_blockly();
+                    market.setFieldValue(parameters.symbol, 'SYMBOL_LIST');
+
+                    let selected_trade_type = 'matchesdiffers';
+                    let purchase_type = 'DIGITMATCH';
+                    if (parameters.mode === 'even_odd') {
+                        selected_trade_type = 'evenodd';
+                        purchase_type = parameters.digit % 2 === 0 ? 'DIGITEVEN' : 'DIGITODD';
+                    } else if (parameters.mode === 'over_under') {
+                        selected_trade_type = 'overunder';
+                        purchase_type = parameters.over_under_direction === 'under' ? 'DIGITUNDER' : 'DIGITOVER';
+                    }
+                    trade_type.setFieldValue('digits', 'TRADETYPECAT_LIST');
+                    await wait_for_blockly();
+                    trade_type.setFieldValue(selected_trade_type, 'TRADETYPE_LIST');
+                    contract_type.setFieldValue('BOTH', 'TYPE_LIST');
+                    purchase.setFieldValue(purchase_type, 'PURCHASE_LIST');
+
+                    const set_number = (input_name: string, value: number | undefined) => {
+                        if (!value || !Number.isFinite(value)) return;
+                        const number_block = trade_options.getInputTargetBlock(input_name);
+                        if (number_block?.getField('NUM')) number_block.setFieldValue(String(value), 'NUM');
+                    };
+                    trade_options.setFieldValue(parameters.duration_unit || 't', 'DURATIONTYPE_LIST');
+                    set_number('DURATION', parameters.duration || 1);
+                    set_number('AMOUNT', parameters.amount || 1);
+                    const prediction = parameters.mode === 'over_under' ? parameters.barrier : parameters.digit;
+                    set_number('PREDICTION', prediction);
+                    set_number('BARRIER', prediction);
+                    workspace.cleanUp();
+                    workspace.clearUndo();
+                    workspace.strategy_to_load = window.Blockly.Xml.domToText(
+                        window.Blockly.Xml.workspaceToDom(workspace)
+                    );
+                    return true;
+                };
+
+                let attempts = 0;
+                let is_applying = false;
+                const wait_for_workspace = window.setInterval(() => {
+                    if (is_applying) return;
+                    attempts += 1;
+                    is_applying = true;
+                    apply_strategy()
+                        .then(is_done => {
+                            is_applying = false;
+                            if (!is_done && attempts < 100) return;
+                            window.clearInterval(wait_for_workspace);
+                        })
+                        .catch(error => {
+                            is_applying = false;
+                            window.clearInterval(wait_for_workspace);
+                            window.parent.postMessage(
+                                {
+                                    type: 'deriv-bot-load-error',
+                                    message: error instanceof Error ? error.message : String(error),
+                                },
+                                window.location.origin
+                            );
+                        });
+                    if (attempts >= 100) window.clearInterval(wait_for_workspace);
+                }, 100);
+                return;
+            }
+            if (event.data?.type !== 'deriv-bot-command') return;
             if (event.data.command === 'run') run_panel.onRunButtonClick();
             if (event.data.command === 'stop') run_panel.onStopButtonClick();
             if (event.data.command === 'reset' && !run_panel.is_running) toolbar.onResetOkButtonClick();
         };
         window.addEventListener('message', on_command);
+        window.parent.postMessage({ type: 'deriv-bot-builder-ready' }, window.location.origin);
         return () => window.removeEventListener('message', on_command);
     }, [is_embedded_builder, run_panel, toolbar]);
 
