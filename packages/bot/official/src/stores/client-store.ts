@@ -17,6 +17,7 @@ const eu_shortcode_regex = /^maltainvest$/;
 const eu_excluded_regex = /^mt$/;
 export default class ClientStore {
     loginid = '';
+    private embedded_token = '';
     account_list: TAuthData['account_list'] = [];
     balance = '0';
     currency = 'AUD';
@@ -252,6 +253,10 @@ export default class ClientStore {
         this.loginid = loginid;
     };
 
+    setToken = (loginid: string, token: string) => {
+        this.embedded_token = loginid === this.loginid ? token : '';
+    };
+
     setAccountList = (account_list?: TAuthData['account_list']) => {
         this.accounts = {};
         account_list?.forEach(account => {
@@ -278,6 +283,7 @@ export default class ClientStore {
     };
 
     getToken = () => {
+        if (this.embedded_token) return this.embedded_token;
         const accountList = JSON.parse(localStorage.getItem('accountsList') ?? '{}');
         return accountList[this.loginid] ?? '';
     };

@@ -69,6 +69,7 @@ const AppRoot = () => {
                           window.parent as Window & {
                               matechBotBridge?: {
                                   api?: Record<string, unknown>;
+                                  token?: string | null;
                                   client?: {
                                       is_logged_in?: boolean;
                                       loginid?: string;
@@ -105,6 +106,7 @@ const AppRoot = () => {
             const active_account = account_list.find(account => account.loginid === bridge.client?.loginid);
             store.client.setLoginId(bridge.client?.loginid || '');
             store.client.setAccountList(account_list);
+            store.client.setToken(bridge.client?.loginid || '', bridge.token || '');
             store.client.setIsLoggedIn(!!bridge.client?.is_logged_in);
             store.client.setCurrency(bridge.client?.currency || 'USD');
             store.client.setBalance(String(bridge.client?.balance || 0));

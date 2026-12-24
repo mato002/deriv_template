@@ -1,9 +1,11 @@
 import React from 'react';
 import { useWS } from '@deriv/shared';
 import { useStore } from '@deriv/stores';
+import { getStoredToken } from 'Services/oauth';
 
 type TBotBridge = {
     api: unknown;
+    token: string | null;
     client: {
         is_logged_in: boolean;
         loginid: string;
@@ -34,6 +36,7 @@ const Bot = () => {
     // platform BinarySocket facade delegates API calls, but does not itself
     // expose the connection object the Builder needs for readiness tracking.
     const api_instance = api?.get?.() || api;
+    const auth_token = getStoredToken();
     const iframe_ref = React.useRef<HTMLIFrameElement>(null);
 
     React.useEffect(() => {
@@ -41,6 +44,7 @@ const Bot = () => {
 
         window.matechBotBridge = {
             api: api_instance,
+            token: auth_token,
             client: {
                 is_logged_in: client.is_logged_in,
                 loginid: client.loginid || '',
@@ -53,6 +57,7 @@ const Bot = () => {
         window.dispatchEvent(new Event('matech-bot-bridge-updated'));
     }, [
         api_instance,
+        auth_token,
         client.account_list,
         client.balance,
         client.currency,

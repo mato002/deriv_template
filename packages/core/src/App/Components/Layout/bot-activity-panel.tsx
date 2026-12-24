@@ -7,6 +7,7 @@ import { redirectToLogin, routes, useWS } from '@deriv/shared';
 import { observer, StoreProvider, useStore } from '@deriv/stores';
 import { Localize, localize } from '@deriv-com/translations';
 import { bot_store } from '@deriv/bot/src/Stores/bot-store';
+import { getStoredToken } from 'Services/oauth';
 import {
     PositionsDrawerContent,
     PositionsDrawerFooter,
@@ -245,6 +246,7 @@ const BotActivityPanel = observer(() => {
     const [is_detail_open, setIsDetailOpen] = React.useState(false);
     const api = useWS();
     const api_instance = api?.get?.() || api;
+    const auth_token = getStoredToken();
     const panel_iframe_ref = React.useRef<HTMLIFrameElement>(null);
     const [panel_ready, setPanelReady] = React.useState(false);
     const closeSelectedDetail = React.useCallback(() => setSelectedDetail(null), []);
@@ -254,6 +256,7 @@ const BotActivityPanel = observer(() => {
         const win = window as Window & {
             matechBotBridge?: {
                 api: unknown;
+                token: string | null;
                 client: {
                     is_logged_in: boolean;
                     loginid: string;
@@ -272,6 +275,7 @@ const BotActivityPanel = observer(() => {
         };
         win.matechBotBridge = {
             api: api_instance,
+            token: auth_token,
             client: {
                 is_logged_in: client.is_logged_in,
                 loginid: client.loginid || '',
@@ -284,6 +288,7 @@ const BotActivityPanel = observer(() => {
         window.dispatchEvent(new Event('matech-bot-bridge-updated'));
     }, [
         api_instance,
+        auth_token,
         client.account_list,
         client.balance,
         client.currency,
