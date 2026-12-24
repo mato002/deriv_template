@@ -114,9 +114,7 @@
         height: 100%;
         padding: clamp(2rem, 6vw, 6rem);
         box-sizing: border-box;
-        background:
-            radial-gradient(ellipse at 50% 34%, rgb(0 229 192 / 10%), transparent 42%),
-            var(--general-main-1);
+        background: radial-gradient(ellipse at 50% 34%, rgb(0 229 192 / 10%), transparent 42%), var(--general-main-1);
     }
 
     .dc-page-error__box {
@@ -128,7 +126,7 @@
         background: var(--general-section-1, var(--general-main-1));
         box-shadow: 0 2.4rem 6rem rgb(4 18 39 / 20%);
 
-        &::before {
+        &:before {
             content: '!';
             display: grid;
             place-items: center;
