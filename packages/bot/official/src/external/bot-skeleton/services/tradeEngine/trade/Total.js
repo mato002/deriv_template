@@ -3,6 +3,7 @@ import { localize } from '@deriv-com/translations';
 import { LogTypes } from '../../../constants/messages';
 import { createError } from '../../../utils/error';
 import { observer as globalObserver } from '../../../utils/observer';
+import { api_base } from '../../api/api-base';
 import { info, log } from '../utils/broadcast';
 
 const skeleton = {
@@ -30,7 +31,8 @@ export default Engine =>
             this.sessionRuns = 0;
             this.sessionProfit = 0;
             if (!this.accountInfo) return;
-            const { loginid: accountID } = this.accountInfo;
+            const accountID = this.accountInfo.loginid || api_base.account_id;
+            if (!accountID) return;
             globalStat[accountID] = { ...skeleton };
         }
 
@@ -58,7 +60,7 @@ export default Engine =>
             info({
                 profit,
                 contract,
-                accountID: this.accountInfo.loginid,
+                accountID: this.accountInfo?.loginid || api_base.account_id,
                 totalProfit: accountStat.totalProfit,
                 totalWins: accountStat.totalWins,
                 totalLosses: accountStat.totalLosses,
@@ -126,7 +128,7 @@ export default Engine =>
         }
 
         getAccountStat() {
-            const { loginid: accountID } = this.accountInfo;
+            const accountID = this.accountInfo?.loginid || api_base.account_id || 'default';
 
             if (!(accountID in globalStat)) {
                 globalStat[accountID] = { ...skeleton };

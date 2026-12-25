@@ -20,7 +20,8 @@ export default Engine =>
                 // Don't unnecessarily send a forget request for a purchased contract.
                 const buy = response?.buy;
                 if (!buy?.transaction_id || !buy?.contract_id) {
-                    const message = response?.error?.message || 'The purchase response did not include contract details.';
+                    const message =
+                        response?.error?.message || 'The purchase response did not include contract details.';
                     throw new Error(message);
                 }
 
@@ -32,6 +33,7 @@ export default Engine =>
 
                 this.contractId = buy.contract_id;
                 this.store.dispatch(purchaseSuccessful());
+                this.subscribeToOpenContract?.(buy.contract_id);
 
                 if (this.is_proposal_subscription_required) {
                     this.renewProposalsOnPurchase();
@@ -40,7 +42,7 @@ export default Engine =>
                 delayIndex = 0;
                 log(LogTypes.PURCHASE, { longcode: buy.longcode, transaction_id: buy.transaction_id });
                 info({
-                    accountID: this.accountInfo.loginid,
+                    accountID: this.accountInfo?.loginid || api_base.account_id,
                     totalRuns: this.updateAndReturnTotalRuns(),
                     transaction_ids: { buy: buy.transaction_id },
                     contract_type,

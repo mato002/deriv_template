@@ -17,27 +17,28 @@ import Sell from './Sell';
 import Ticks from './Ticks';
 import Total from './Total';
 
-const watchBefore = store =>
+const watchBefore = (store, engine) =>
     watchScope({
         store,
+        engine,
         stopScope: constants.DURING_PURCHASE,
         passScope: constants.BEFORE_PURCHASE,
         passFlag: 'proposalsReady',
     });
 
-const watchDuring = store =>
+const watchDuring = (store, engine) =>
     watchScope({
         store,
+        engine,
         stopScope: constants.STOP,
         passScope: constants.DURING_PURCHASE,
         passFlag: 'openContract',
     });
 
-/* The watchScope function is called randomly and resets the prevTick
- * which leads to the same problem we try to solve. So prevTick is isolated
+/* Track prevTick per TradeEngine session so duplicate ticks are ignored
+ * within a session without leaking stale state across restarts.
  */
-let prevTick;
-const watchScope = ({ store, stopScope, passScope, passFlag }) => {
+const watchScope = ({ store, engine, stopScope, passScope, passFlag }) => {
     // in case watch is called after stop is fired
     if (store.getState().scope === stopScope) {
         return Promise.resolve(false);
@@ -46,8 +47,8 @@ const watchScope = ({ store, stopScope, passScope, passFlag }) => {
         const unsubscribe = store.subscribe(() => {
             const newState = store.getState();
 
-            if (newState.newTick === prevTick) return;
-            prevTick = newState.newTick;
+            if (newState.newTick === engine.prev_tick) return;
+            engine.prev_tick = newState.newTick;
 
             if (newState.scope === passScope && newState[passFlag]) {
                 unsubscribe();
@@ -67,6 +68,8 @@ export default class TradeEngine extends Balance(Purchase(Sell(OpenContract(Prop
         super();
         this.observer = $scope.observer;
         this.$scope = $scope;
+        this.observed_api = null;
+        this.prev_tick = undefined;
         this.observe();
         this.data = {
             contract: {},
@@ -81,11 +84,13 @@ export default class TradeEngine extends Balance(Purchase(Sell(OpenContract(Prop
         const [token, options] = expectInitArg(args);
         const { symbol } = options;
 
+        this.observe();
+        this.$scope?.ticksService?.observe?.();
         this.initArgs = args;
         this.options = options;
         this.startPromise = this.loginAndGetBalance(token);
 
-        if (!this.checkTicksPromiseExists()) this.watchTicks(symbol);
+        if (!this.checkTicksPromiseExists() || this.symbol !== symbol) this.watchTicks(symbol);
     }
 
     start(tradeOptions) {
@@ -93,6 +98,11 @@ export default class TradeEngine extends Balance(Purchase(Sell(OpenContract(Prop
             throw createError('NotInitialized', localize('Bot.init is not called'));
         }
 
+        this.observe();
+        this.$scope?.ticksService?.observe?.();
+        if (api_base.account_info?.loginid) {
+            this.accountInfo = api_base.account_info;
+        }
         globalObserver.emit('bot.running');
 
         const validated_trade_options = this.validateTradeOptions(tradeOptions);
@@ -105,14 +115,17 @@ export default class TradeEngine extends Balance(Purchase(Sell(OpenContract(Prop
     }
 
     loginAndGetBalance(token) {
-        if (this.token === token) {
+        this.accountInfo = api_base.account_info;
+        if (this.token === token && this.tx_recovery_subscription) {
+            return Promise.resolve();
+        }
+        this.token = api_base.token;
+        if (!api_base.api || typeof api_base.api.onMessage !== 'function') {
             return Promise.resolve();
         }
         // for strategies using total runs, GetTotalRuns function is trying to get loginid and it gets called before Proposals calls.
         // the below required loginid to be set in Proposal calls where loginAndGetBalance gets resolved.
         // Earlier this used to happen as soon as we get ticks_history response and by the time GetTotalRuns gets called we have required info.
-        this.accountInfo = api_base.account_info;
-        this.token = api_base.token;
         return new Promise(resolve => {
             // Try to recover from a situation where API doesn't give us a correct response on
             // "proposal_open_contract" which would make the bot run forever. When there's a "sell"
@@ -134,11 +147,17 @@ export default class TradeEngine extends Balance(Purchase(Sell(OpenContract(Prop
                 }
                 resolve();
             });
+            this.tx_recovery_subscription = subscription;
             api_base.pushSubscription(subscription);
+            if (api_base.is_authorized) {
+                resolve();
+            }
         });
     }
 
     observe() {
+        if (!api_base.api || this.observed_api === api_base.api) return;
+        this.observed_api = api_base.api;
         this.observeOpenContract();
         this.observeBalance();
         this.observeProposals();
@@ -146,9 +165,9 @@ export default class TradeEngine extends Balance(Purchase(Sell(OpenContract(Prop
 
     watch(watchName) {
         if (watchName === 'before') {
-            return watchBefore(this.store);
+            return watchBefore(this.store, this);
         }
-        return watchDuring(this.store);
+        return watchDuring(this.store, this);
     }
 
     makeDirectPurchaseDecision() {

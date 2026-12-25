@@ -84,6 +84,7 @@ const AppRoot = () => {
     const is_embedded = is_embedded_builder || is_embedded_panel;
     const api_base_initialized = useRef(false);
     const catalog_bridge_key = useRef('');
+    const shared_api_cache = useRef<{ source: unknown; proxy: Record<string, unknown> } | null>(null);
     const [is_api_initialized, setIsApiInitialized] = useState(false);
     const [is_tmb_check_complete, setIsTmbCheckComplete] = useState(false);
     const [, setIsTmbEnabled] = useState(false);
@@ -123,21 +124,26 @@ const AppRoot = () => {
                 };
                 return api_facade.get?.() || api_facade;
             };
-            const shared_api = new Proxy<Record<string, unknown>>(
-                {},
-                {
-                    get(_target, property) {
-                        if (property === 'disconnect') return () => undefined;
-                        const target = get_shared_api();
-                        const value = Reflect.get(target, property, target);
-                        if ((property === 'send' || property === 'subscribe') && typeof value === 'function') {
-                            return (request: unknown, ...args: unknown[]) =>
-                                Reflect.apply(value, target, [adaptLegacyBotRequest(request), ...args]);
-                        }
-                        return typeof value === 'function' ? value.bind(target) : value;
-                    },
-                }
-            );
+            const underlying_api = get_shared_api();
+            if (!shared_api_cache.current || shared_api_cache.current.source !== underlying_api) {
+                const proxy = new Proxy<Record<string, unknown>>(
+                    {},
+                    {
+                        get(_target, property) {
+                            if (property === 'disconnect') return () => undefined;
+                            const target = get_shared_api();
+                            const value = Reflect.get(target, property, target);
+                            if ((property === 'send' || property === 'subscribe') && typeof value === 'function') {
+                                return (request: unknown, ...args: unknown[]) =>
+                                    Reflect.apply(value, target, [adaptLegacyBotRequest(request), ...args]);
+                            }
+                            return typeof value === 'function' ? value.bind(target) : value;
+                        },
+                    }
+                );
+                shared_api_cache.current = { source: underlying_api, proxy };
+            }
+            const shared_api = shared_api_cache.current.proxy;
             api_base.api = shared_api as typeof api_base.api;
             // AppContent creates the helpers before the parent bridge is ready.
             // Refresh the captured socket references so trading times and
@@ -148,18 +154,9 @@ const AppRoot = () => {
                 api_helpers.trading_times.ws = shared_api;
                 api_helpers.contracts_for.ws = shared_api;
             }
-            api_base.account_id = bridge.client?.loginid || '';
-            api_base.is_authorized = !!bridge.client?.is_logged_in;
             const account_list = (bridge.client?.account_list || []) as TAuthData['account_list'];
             const active_account = account_list.find(account => account.loginid === bridge.client?.loginid);
-            store.client.setLoginId(bridge.client?.loginid || '');
-            store.client.setAccountList(account_list);
-            store.client.setToken(bridge.client?.loginid || '', bridge.token || '');
-            store.client.setIsLoggedIn(!!bridge.client?.is_logged_in);
-            store.client.setCurrency(bridge.client?.currency || 'USD');
-            store.client.setBalance(String(bridge.client?.balance || 0));
-            setSharedAccountList(account_list);
-            setAuthData(
+            const auth_data =
                 bridge.client?.is_logged_in && active_account
                     ? ({
                           account_list,
@@ -179,8 +176,28 @@ const AppRoot = () => {
                           upgradeable_landing_companies: [],
                           user_id: 0,
                       } satisfies TAuthData)
-                    : null
-            );
+                    : null;
+            api_base.account_id = bridge.client?.loginid || '';
+            api_base.token = bridge.token || '';
+            api_base.is_authorized = !!bridge.client?.is_logged_in;
+            api_base.account_info =
+                auth_data ||
+                (bridge.client?.loginid
+                    ? {
+                          loginid: bridge.client.loginid,
+                          currency: bridge.client.currency || 'USD',
+                          balance: Number(bridge.client.balance || 0),
+                          account_list,
+                      }
+                    : {});
+            store.client.setLoginId(bridge.client?.loginid || '');
+            store.client.setAccountList(account_list);
+            store.client.setToken(bridge.client?.loginid || '', bridge.token || '');
+            store.client.setIsLoggedIn(!!bridge.client?.is_logged_in);
+            store.client.setCurrency(bridge.client?.currency || 'USD');
+            store.client.setBalance(String(bridge.client?.balance || 0));
+            setSharedAccountList(account_list);
+            setAuthData(auth_data);
             if (bridge.language) store.common.setCurrentLanguage(bridge.language);
 
             const ready_state = (bridge.api.connection as { readyState?: number } | undefined)?.readyState;
@@ -252,6 +269,12 @@ const AppRoot = () => {
     // Initialize API when TMB check is complete with timeout fallback
     useEffect(() => {
         if (is_embedded) {
+            setIsApiInitialized(true);
+            return;
+        }
+        if (['localhost', '127.0.0.1'].includes(window.location.hostname)) {
+            // Local standalone development has no host bridge to authorize.
+            // Render the bot shell immediately; login can initialize the API later.
             setIsApiInitialized(true);
             return;
         }

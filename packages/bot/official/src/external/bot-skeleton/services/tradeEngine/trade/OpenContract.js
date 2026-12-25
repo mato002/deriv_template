@@ -35,42 +35,73 @@ const normalizeOpenContract = contract => {
 export default Engine =>
     class OpenContract extends Engine {
         observeOpenContract() {
-            if (!api_base.api) return;
+            if (!api_base.api || typeof api_base.api.onMessage !== 'function') return;
             const subscription = api_base.api.onMessage().subscribe(({ data }) => {
                 if (data.msg_type === 'proposal_open_contract') {
-                    const contract = data.proposal_open_contract && normalizeOpenContract(data.proposal_open_contract);
-
-                    if (!contract || !this.expectedContractId(contract?.contract_id)) {
-                        return;
-                    }
-
-                    this.setContractFlags(contract);
-
-                    this.data.contract = contract;
-
-                    broadcastContract({ accountID: api_base.account_info.loginid, ...contract });
-
-                    if (this.isSold) {
-                        this.contractId = '';
-                        clearTimeout(this.transaction_recovery_timeout);
-                        this.updateTotals(contract);
-                        contractStatus({
-                            id: 'contract.sold',
-                            data: contract.transaction_ids.sell,
-                            contract,
-                        });
-
-                        if (this.afterPromise) {
-                            this.afterPromise();
-                        }
-
-                        this.store.dispatch(sell());
-                    } else {
-                        this.store.dispatch(openContractReceived());
-                    }
+                    this.handleOpenContract(data.proposal_open_contract);
                 }
             });
             api_base.pushSubscription(subscription);
+        }
+
+        handleOpenContract(raw_contract) {
+            const contract = raw_contract && normalizeOpenContract(raw_contract);
+
+            if (!contract || !this.expectedContractId(contract?.contract_id)) {
+                return;
+            }
+
+            this.setContractFlags(contract);
+
+            this.data.contract = contract;
+
+            broadcastContract({ accountID: api_base.account_info?.loginid || api_base.account_id, ...contract });
+
+            if (this.isSold) {
+                this.contractId = '';
+                this.unsubscribeOpenContract();
+                clearTimeout(this.transaction_recovery_timeout);
+                this.updateTotals(contract);
+                contractStatus({
+                    id: 'contract.sold',
+                    data: contract.transaction_ids?.sell,
+                    contract,
+                });
+
+                if (this.afterPromise) {
+                    this.afterPromise();
+                }
+
+                this.store.dispatch(sell());
+            } else {
+                this.store.dispatch(openContractReceived());
+            }
+        }
+
+        subscribeToOpenContract(contract_id) {
+            this.unsubscribeOpenContract();
+            if (!contract_id || !api_base.api || typeof api_base.api.subscribe !== 'function') return;
+            const subscription = api_base.api
+                .subscribe({ proposal_open_contract: 1, contract_id, subscribe: 1 })
+                .subscribe(
+                    response => {
+                        if (response?.msg_type === 'proposal_open_contract' || response?.proposal_open_contract) {
+                            this.handleOpenContract(response.proposal_open_contract);
+                        }
+                    },
+                    () => {
+                        // Errors on the backup per-contract stream are handled via onMessage/recovery.
+                    }
+                );
+            this.open_contract_subscription = subscription;
+            api_base.pushSubscription(subscription);
+        }
+
+        unsubscribeOpenContract() {
+            if (this.open_contract_subscription) {
+                this.open_contract_subscription.unsubscribe?.();
+                this.open_contract_subscription = null;
+            }
         }
 
         waitForAfter() {
@@ -89,7 +120,7 @@ export default Engine =>
         }
 
         expectedContractId(contractId) {
-            return this.contractId && contractId === this.contractId;
+            return Boolean(this.contractId) && contractId != null && String(contractId) === String(this.contractId);
         }
 
         getSellPrice() {

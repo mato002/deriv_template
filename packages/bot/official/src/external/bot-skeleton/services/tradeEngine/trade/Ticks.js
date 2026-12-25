@@ -23,7 +23,8 @@ export default Engine =>
                     if (this.is_proposal_subscription_required) {
                         this.checkProposalReady();
                     }
-                    const lastTick = ticks.slice(-1)[0];
+                    const lastTick = ticks?.slice(-1)[0];
+                    if (!lastTick) return;
                     const { epoch } = lastTick;
                     this.store.dispatch({ type: constants.NEW_TICK, payload: epoch });
                 };
@@ -38,22 +39,25 @@ export default Engine =>
         }
 
         getTicks(toString = false) {
-            return new Promise(resolve => {
-                this.$scope.ticksService.request({ symbol: this.symbol }).then(ticks => {
-                    const ticks_list = ticks.map(tick => {
-                        if (toString) {
-                            return tick.quote.toFixed(this.getPipSize());
-                        }
-                        return tick.quote;
-                    });
+            return new Promise((resolve, reject) => {
+                this.$scope.ticksService
+                    .request({ symbol: this.symbol })
+                    .then(ticks => {
+                        const ticks_list = ticks.map(tick => {
+                            if (toString) {
+                                return tick.quote.toFixed(this.getPipSize());
+                            }
+                            return tick.quote;
+                        });
 
-                    resolve(ticks_list);
-                });
+                        resolve(ticks_list);
+                    })
+                    .catch(reject);
             });
         }
 
         getLastTick(raw, toString = false) {
-            return new Promise(resolve =>
+            return new Promise((resolve, reject) =>
                 this.$scope.ticksService
                     .request({ symbol: this.symbol })
                     .then(ticks => {
@@ -64,9 +68,11 @@ export default Engine =>
                         resolve(last_tick);
                     })
                     .catch(e => {
-                        if (e.code === 'MarketIsClosed') {
+                        if (e?.code === 'MarketIsClosed') {
                             globalObserver.emit('Error', e);
                             resolve(e.code);
+                        } else {
+                            reject(e);
                         }
                     })
             );
