@@ -579,7 +579,16 @@ window.Blockly.Blocks.trade_definition_tradeoptions = {
                 const duration = this.durations.find(d => d.unit === this.selected_duration);
 
                 if (duration) {
-                    const { min, max } = duration;
+                    const min = Number(duration.min);
+                    const max = Number(duration.max);
+
+                    // Some v4 contracts_for responses omit a usable upper bound.
+                    // Do not reject a valid Blockly value based on an incomplete
+                    // local cache; the proposal/buy API remains authoritative.
+                    if (!Number.isFinite(min) || !Number.isFinite(max) || max <= 0 || max < min) {
+                        return false;
+                    }
+
                     const is_valid_duration = input_number >= min && input_number <= max;
 
                     if (min === max) {
