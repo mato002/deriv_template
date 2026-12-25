@@ -95,10 +95,25 @@ export default Engine =>
             if (!api_base.api) return;
             const subscription = api_base.api.onMessage().subscribe(response => {
                 if (response.data.msg_type === 'proposal') {
-                    const { passthrough, proposal } = response.data;
-                    if (proposal && this.data.proposals.findIndex(p => p.id === proposal.id) === -1) {
+                    const { passthrough, proposal, echo_req } = response.data;
+                    const proposal_metadata = {
+                        ...(echo_req?.passthrough || {}),
+                        ...(passthrough || {}),
+                    };
+                    const normalized_proposal = proposal && {
+                        ...proposal,
+                        ...proposal_metadata,
+                        contract_type:
+                            proposal.contract_type || proposal_metadata.contract_type || echo_req?.contract_type,
+                        purchase_reference:
+                            proposal_metadata.purchase_reference || echo_req?.passthrough?.purchase_reference,
+                    };
+                    if (
+                        normalized_proposal &&
+                        this.data.proposals.findIndex(p => p.id === normalized_proposal.id) === -1
+                    ) {
                         // Add proposals based on the ID returned by the API.
-                        this.data.proposals.push({ ...proposal, ...passthrough });
+                        this.data.proposals.push(normalized_proposal);
                         this.checkProposalReady();
                     }
                 }

@@ -200,7 +200,14 @@ export default class TicksService {
             const subscription = api_base.api.onMessage().subscribe(({ data }) => {
                 if (data.msg_type === 'tick') {
                     const { tick } = data;
-                    const { symbol } = tick;
+                    // New API tick payloads may omit `symbol` or expose the
+                    // market as `underlying_symbol`. This service already
+                    // knows which symbol its ticks_history stream requested.
+                    const symbol =
+                        tick.symbol ||
+                        tick.underlying_symbol ||
+                        data.echo_req?.ticks_history ||
+                        data.echo_req?.ticks?.[0];
                     if (this.ticks.has(symbol)) {
                         const subscription_id = data.subscription?.id;
                         if (subscription_id)
