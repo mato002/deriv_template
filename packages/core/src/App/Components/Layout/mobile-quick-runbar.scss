@@ -85,6 +85,19 @@
             background: #45b9ad;
         }
     }
+
+    &__activity {
+        min-width: 8rem;
+        margin: 0.6rem;
+        padding: 0 1.2rem;
+        border: 1px solid #c8d7d0;
+        border-radius: 0.6rem;
+        background: #fff;
+        color: #20342e;
+        font-size: 1.2rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
 }
 
 @media (max-width: 380px) {

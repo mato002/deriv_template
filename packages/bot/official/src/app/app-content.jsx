@@ -214,6 +214,11 @@ const AppContent = observer(() => {
         const on_message = event => {
             if (event.origin !== window.location.origin) return;
             const { type, activity } = event.data || {};
+            if (type === 'deriv-bot-panel-command') {
+                if (event.data.command === 'open') store.run_panel?.toggleDrawer(true);
+                if (event.data.command === 'close') store.run_panel?.toggleDrawer(false);
+                return;
+            }
             if (type !== 'deriv-bot-activity-sync' || !activity) return;
             const loginid = client.loginid || activity.account_id || 'guest';
             if (!client.loginid && activity.account_id) {
@@ -262,8 +267,49 @@ const AppContent = observer(() => {
         };
         window.addEventListener('message', on_message);
         window.parent?.postMessage({ type: 'deriv-bot-panel-ready' }, window.location.origin);
-        return () => window.removeEventListener('message', on_message);
+        const dispose_panel_state = reaction(
+            () => store.run_panel?.is_drawer_open,
+            is_open => {
+                window.parent?.postMessage(
+                    { type: 'deriv-bot-panel-state', is_open: !!is_open },
+                    window.location.origin
+                );
+            }
+        );
+        return () => {
+            window.removeEventListener('message', on_message);
+            dispose_panel_state();
+        };
     }, [client, is_embedded_panel, store, transactions]);
+
+    // The platform's mobile activity control opens the same native drawer that
+    // desktop users see beside the Builder. Keep the actual Summary,
+    // Transactions, and Journal views inside Deriv Bot so their existing stores
+    // and controls remain authoritative.
+    useEffect(() => {
+        if (!is_embedded_builder) return;
+        const on_panel_command = event => {
+            if (event.origin !== window.location.origin) return;
+            const { type, command } = event.data || {};
+            if (type !== 'deriv-bot-panel-command') return;
+            if (command === 'open') store.run_panel?.toggleDrawer(true);
+            if (command === 'close') store.run_panel?.toggleDrawer(false);
+        };
+        window.addEventListener('message', on_panel_command);
+        const dispose_panel_state = reaction(
+            () => store.run_panel?.is_drawer_open,
+            is_open => {
+                window.parent?.postMessage(
+                    { type: 'deriv-bot-panel-state', is_open: !!is_open },
+                    window.location.origin
+                );
+            }
+        );
+        return () => {
+            window.removeEventListener('message', on_panel_command);
+            dispose_panel_state();
+        };
+    }, [is_embedded_builder, store]);
 
     // Send the builder's native activity to the host page so its Deriv-style
     // summary, transactions, and journal panels reflect the same bot session.

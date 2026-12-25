@@ -226,7 +226,7 @@ const downloadCsv = (filename: string, rows: unknown[][]) => {
     URL.revokeObjectURL(url);
 };
 
-const BotActivityPanel = observer(() => {
+const BotActivityPanel = observer(({ is_mobile = false }: { is_mobile?: boolean }) => {
     const { pathname } = useLocation();
     const core_store = useStore();
     const { client, common, portfolio } = core_store;
@@ -250,6 +250,7 @@ const BotActivityPanel = observer(() => {
     const auth_token = getStoredToken();
     const panel_iframe_ref = React.useRef<HTMLIFrameElement>(null);
     const [panel_ready, setPanelReady] = React.useState(false);
+    const [is_mobile_panel_open, setIsMobilePanelOpen] = React.useState(false);
     const closeSelectedDetail = React.useCallback(() => setSelectedDetail(null), []);
 
     React.useEffect(() => {
@@ -304,10 +305,17 @@ const BotActivityPanel = observer(() => {
             if (event.data?.type === 'deriv-bot-panel-ready') {
                 setPanelReady(true);
             }
+            if (
+                is_mobile &&
+                event.source === panel_iframe_ref.current?.contentWindow &&
+                event.data?.type === 'deriv-bot-panel-state'
+            ) {
+                setIsMobilePanelOpen(!!event.data.is_open);
+            }
         };
         window.addEventListener('message', on_panel_ready);
         return () => window.removeEventListener('message', on_panel_ready);
-    }, []);
+    }, [is_mobile]);
 
     React.useEffect(() => {
         if (!panel_ready) return;
@@ -514,6 +522,18 @@ const BotActivityPanel = observer(() => {
         }
         setActivity(empty_activity(account_id));
     };
+    const toggleMobileActivity = () => {
+        if (is_mobile_panel_open) {
+            panel_iframe_ref.current?.contentWindow?.postMessage(
+                { type: 'deriv-bot-panel-command', command: 'close' },
+                window.location.origin
+            );
+            setIsMobilePanelOpen(false);
+            return;
+        }
+        setPanelReady(false);
+        setIsMobilePanelOpen(true);
+    };
     const money = (value: number, source_currency = client.currency || 'USD') =>
         formatAmount(Number(value || 0), source_currency);
     const formatProfit = (value: number, source_currency = client.currency || 'USD') =>
@@ -681,6 +701,64 @@ const BotActivityPanel = observer(() => {
         return true;
     });
 
+    if (is_mobile) {
+        return (
+            <>
+                <div className='mobile-activity-bar'>
+                    <button
+                        type='button'
+                        className={activity.is_running ? 'is-running' : ''}
+                        onClick={activity.is_running ? requestStop : requestRun}
+                    >
+                        {activity.is_running ? (
+                            <Localize i18n_default_text='Stop' />
+                        ) : (
+                            <Localize i18n_default_text='Run' />
+                        )}
+                    </button>
+                    <div role='status' aria-live='polite'>
+                        <strong className={activity.run_error ? 'is-error' : ''}>
+                            {activity.run_error || activity.run_status}
+                        </strong>
+                    </div>
+                    <button type='button' className='mobile-activity-bar__open' onClick={toggleMobileActivity}>
+                        <Localize i18n_default_text='Activity' />
+                    </button>
+                </div>
+                {is_mobile_panel_open && (
+                    <div className='mobile-activity-panel' role='dialog' aria-label={localize('Bot activity')}>
+                        <button
+                            type='button'
+                            className='mobile-activity-panel__close'
+                            aria-label={localize('Close activity panel')}
+                            onClick={toggleMobileActivity}
+                        >
+                            ×
+                        </button>
+                        <iframe
+                            ref={panel_iframe_ref}
+                            className='mobile-activity-panel__frame'
+                            title={localize('Deriv Run Panel')}
+                            src='/bot/official/?embed=panel#bot_builder'
+                            allow='clipboard-read; clipboard-write'
+                            onLoad={() => {
+                                const frame = panel_iframe_ref.current?.contentWindow;
+                                frame?.postMessage(
+                                    { type: 'deriv-bot-activity-sync', activity },
+                                    window.location.origin
+                                );
+                                frame?.postMessage(
+                                    { type: 'deriv-bot-panel-command', command: 'open' },
+                                    window.location.origin
+                                );
+                            }}
+                        />
+                    </div>
+                )}
+            </>
+        );
+    }
+
     return (
         <aside
             className={`bot-activity-panel${is_collapsed ? ' bot-activity-panel--collapsed' : ''}`}
@@ -729,6 +807,30 @@ const BotActivityPanel = observer(() => {
                         );
                     }}
                 />
+            )}
+            {!is_collapsed && pathname !== routes.bulk_trader && !pathname.startsWith(routes.bot) && (
+                <section className='bot-activity-panel__stake-summary' aria-label={localize('Run summary')}>
+                    <div>
+                        <span>
+                            <Localize i18n_default_text='Total stake' />
+                        </span>
+                        <strong>{money(summary.total_stake)}</strong>
+                    </div>
+                    <div>
+                        <span>
+                            <Localize i18n_default_text='Total payout' />
+                        </span>
+                        <strong>{money(summary.total_payout)}</strong>
+                    </div>
+                    <div>
+                        <span>
+                            <Localize i18n_default_text='Total profit/loss' />
+                        </span>
+                        <strong className={summary.profit >= 0 ? 'is-profit' : 'is-loss'}>
+                            {formatProfit(summary.profit)}
+                        </strong>
+                    </div>
+                </section>
             )}
         </aside>
     );

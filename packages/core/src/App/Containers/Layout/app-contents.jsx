@@ -165,7 +165,9 @@ const AppContents = observer(({ children }) => {
         >
             {show_platform_header && <PlatformNavHeader />}
             {isMobile && page_content}
+            {isMobile && show_shared_bot_activity && <BotActivityPanel is_mobile />}
             {isMobile &&
+                !show_shared_bot_activity &&
                 location.pathname !== routes.free_bots &&
                 location.pathname !== routes.speedbot &&
                 location.pathname !== routes.quickbot &&

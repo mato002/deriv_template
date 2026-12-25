@@ -91,6 +91,19 @@ const Bot = () => {
     }, []);
 
     React.useEffect(() => {
+        const on_panel_command = (event: Event) => {
+            const command = (event as CustomEvent<{ command?: string }>).detail?.command;
+            if (command !== 'open' && command !== 'close') return;
+            iframe_ref.current?.contentWindow?.postMessage(
+                { type: 'deriv-bot-panel-command', command },
+                window.location.origin
+            );
+        };
+        window.addEventListener('deriv-bot-panel-command', on_panel_command);
+        return () => window.removeEventListener('deriv-bot-panel-command', on_panel_command);
+    }, []);
+
+    React.useEffect(() => {
         if (!pending_strategy) return undefined;
         const on_builder_ready = (event: MessageEvent) => {
             if (
