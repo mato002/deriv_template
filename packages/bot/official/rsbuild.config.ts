@@ -1,9 +1,9 @@
+import path from 'path';
+
 import { defineConfig } from '@rsbuild/core';
+import { pluginBasicSsl } from '@rsbuild/plugin-basic-ssl';
 import { pluginReact } from '@rsbuild/plugin-react';
 import { pluginSass } from '@rsbuild/plugin-sass';
-import { pluginBasicSsl } from '@rsbuild/plugin-basic-ssl';
-
-const path = require('path');
 
 export default defineConfig({
     plugins: [
@@ -18,7 +18,7 @@ export default defineConfig({
             exclude: /node_modules/,
         }),
         pluginReact(),
-        pluginBasicSsl(),
+        ...(process.env.LOCAL_HTTP === 'true' ? [] : [pluginBasicSsl()]),
     ],
     source: {
         entry: {
@@ -60,7 +60,7 @@ export default defineConfig({
         distPath: {
             root: path.resolve(__dirname, '../dist/bot/official'),
         },
-        assetPrefix: '/bot/official/',
+        assetPrefix: process.env.LOCAL_HTTP === 'true' ? '/' : '/bot/official/',
         copy: [
             {
                 from: 'node_modules/@deriv/deriv-charts/dist/*',

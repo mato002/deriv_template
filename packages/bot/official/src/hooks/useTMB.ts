@@ -182,6 +182,15 @@ const useTMB = (): UseTMBReturn => {
         // Create a new promise to determine the status
         tmbStatusPromiseRef.current = (async () => {
             try {
+                // A local development origin has no Trader's Hub OAuth session
+                // and should not wait for the production remote-config request.
+                if (['localhost', '127.0.0.1'].includes(window.location.hostname)) {
+                    window.is_tmb_enabled = false;
+                    setIsTmbEnabled(false);
+                    tmbStatusDeterminedRef.current = true;
+                    return false;
+                }
+
                 // Check if we have a manually set value in localStorage
                 const storedValue = localStorage.getItem('is_tmb_enabled');
 
