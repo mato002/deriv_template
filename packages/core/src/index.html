@@ -182,6 +182,15 @@
                 line-height: 1.1;
             }
 
+            .arrow-trader-launch-screen__brand-image {
+                display: none;
+                width: auto;
+                max-width: min(220px, 48vw);
+                height: 48px;
+                object-fit: contain;
+                margin: 0 auto 12px;
+            }
+
             .arrow-trader-launch-screen__logo-arrow-trader {
                 color: var(--arrow-trader-primary);
                 text-shadow: 0 0 30px rgba(0, 229, 192, 0.4);
@@ -433,6 +442,11 @@
                     font-size: clamp(32px, 9vw, 42px);
                 }
 
+                .arrow-trader-launch-screen__brand-image {
+                    max-width: min(180px, 56vw);
+                    height: 40px;
+                }
+
                 .arrow-trader-launch-screen__tagline-row {
                     margin-bottom: 22px;
                 }
@@ -594,16 +608,25 @@
             </div>
             <div class="arrow-trader-launch-screen__card">
                 <h1 class="arrow-trader-launch-screen__logo">
-                    <span class="arrow-trader-launch-screen__logo-arrow-trader"><%= brand_name %></span>
+                    <img id="arrow-trader-brand-image" class="arrow-trader-launch-screen__brand-image" alt="" hidden />
+                    <span id="arrow-trader-brand-name" class="arrow-trader-launch-screen__logo-arrow-trader"
+                        ><%= brand_name %></span
+                    >
                 </h1>
                 <div class="arrow-trader-launch-screen__tagline-row">
-                    <span class="arrow-trader-launch-screen__tagline"><%= launch_tagline %></span>
+                    <span id="arrow-trader-launch-tagline" class="arrow-trader-launch-screen__tagline"
+                        ><%= launch_tagline %></span
+                    >
                     <span class="arrow-trader-launch-screen__live"
                         ><span class="arrow-trader-launch-screen__live-dot"></span>+ LIVE</span
                     >
                 </div>
-                <p class="arrow-trader-launch-screen__welcome"><%= launch_welcome %></p>
-                <p class="arrow-trader-launch-screen__subtitle"><%= launch_subtitle %></p>
+                <p id="arrow-trader-launch-welcome" class="arrow-trader-launch-screen__welcome">
+                    <%= launch_welcome %>
+                </p>
+                <p id="arrow-trader-launch-subtitle" class="arrow-trader-launch-screen__subtitle">
+                    <%= launch_subtitle %>
+                </p>
                 <div class="arrow-trader-launch-screen__progress-wrap">
                     <div class="arrow-trader-launch-screen__progress-bar">
                         <div class="arrow-trader-launch-screen__progress-fill" id="arrow-trader-progress-fill"></div>
@@ -671,7 +694,7 @@
                         <span class="arrow-trader-launch-screen__feature-label">Copy Trading</span>
                     </div>
                 </div>
-                <p class="arrow-trader-launch-screen__footer"><%= launch_footer %></p>
+                <p id="arrow-trader-launch-footer" class="arrow-trader-launch-screen__footer"><%= launch_footer %></p>
             </div>
             <div class="arrow-trader-launch-screen__ticker">
                 <div class="arrow-trader-launch-screen__ticker-track" id="arrow-trader-ticker"></div>

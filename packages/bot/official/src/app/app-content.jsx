@@ -317,69 +317,6 @@ const AppContent = observer(() => {
     // summary, transactions, and journal panels reflect the same bot session.
     useEffect(() => {
         if (!is_embedded_builder || window.parent === window) return;
-        let bound_workspace = null;
-        const publish_stake = () => {
-            const workspace = window.Blockly?.derivWorkspace || window.Blockly?.getMainWorkspace?.();
-            const trade_options = workspace
-                ?.getAllBlocks?.(false)
-                .find(
-                    block => block.type === 'trade_definition_tradeoptions' && block.isDescendantOf('trade_definition')
-                );
-            const amount_block = trade_options?.getInput('AMOUNT')?.connection?.targetBlock();
-            const amount = Number(amount_block?.getFieldValue('NUM'));
-            if (Number.isFinite(amount) && amount > 0) {
-                window.parent.postMessage(
-                    { type: 'deriv-bot-stake-update', stake_amount: amount },
-                    window.location.origin
-                );
-            }
-        };
-        const bind_workspace = () => {
-            const workspace = window.Blockly?.derivWorkspace || window.Blockly?.getMainWorkspace?.();
-            if (!workspace || workspace === bound_workspace) return;
-            bound_workspace = workspace;
-            workspace.addChangeListener(publish_stake);
-            publish_stake();
-        };
-        bind_workspace();
-        const workspace_timer = window.setInterval(bind_workspace, 250);
-        return () => {
-            window.clearInterval(workspace_timer);
-            if (bound_workspace) bound_workspace.removeChangeListener(publish_stake);
-        };
-    }, [is_embedded_builder]);
-
-    useEffect(() => {
-        if (!is_embedded_builder || window.parent === window) return;
-
-        const on_set_stake = event => {
-            if (event.origin !== window.location.origin || event.data?.type !== 'deriv-bot-set-stake') return;
-            const amount = Number(event.data.amount);
-            if (!Number.isFinite(amount) || amount <= 0) return;
-            const workspace = window.Blockly?.derivWorkspace || window.Blockly?.getMainWorkspace?.();
-            const trade_options = workspace
-                ?.getAllBlocks?.(false)
-                .find(
-                    block => block.type === 'trade_definition_tradeoptions' && block.isDescendantOf('trade_definition')
-                );
-            const amount_input = trade_options?.getInput('AMOUNT');
-            let amount_block = amount_input?.connection?.targetBlock();
-            if (!trade_options || !amount_input?.connection) return;
-            if (!amount_block) {
-                amount_block = workspace.newBlock('math_number_positive');
-                amount_block.setShadow(true);
-                amount_block.outputConnection.connect(amount_input.connection);
-                amount_block.initSvg();
-                amount_block.renderEfficiently();
-            }
-            amount_block.setFieldValue(String(amount), 'NUM');
-        };
-        window.addEventListener('message', on_set_stake);
-        return () => window.removeEventListener('message', on_set_stake);
-    }, [is_embedded_builder]);
-
-    useEffect(() => {
-        if (!is_embedded_builder || window.parent === window) return;
 
         const getTimestamp = value => {
             if (typeof value === 'number' && Number.isFinite(value)) {
@@ -447,20 +384,6 @@ const AppContent = observer(() => {
                             ? 'Contract active'
                             : 'Your bot is running and waiting for a signal to buy a contract.',
                     run_error: '',
-                    currency: client.currency || 'USD',
-                    stake_amount: (() => {
-                        const workspace = window.Blockly?.derivWorkspace || window.Blockly?.getMainWorkspace?.();
-                        const trade_options = workspace
-                            ?.getAllBlocks?.(false)
-                            .find(
-                                block =>
-                                    block.type === 'trade_definition_tradeoptions' &&
-                                    block.isDescendantOf('trade_definition')
-                            );
-                        const amount_block = trade_options?.getInput('AMOUNT')?.connection?.targetBlock();
-                        const amount = Number(amount_block?.getFieldValue('NUM'));
-                        return Number.isFinite(amount) && amount > 0 ? amount : 1;
-                    })(),
                     stats: {
                         total_stake: stats.total_stake,
                         total_payout: stats.total_payout,

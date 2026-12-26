@@ -27,22 +27,14 @@ const AppContents = observer(({ children }) => {
     const { isDesktop, isMobile } = useDevice();
     const location = useLocation();
     const has_access_denied_error = location.search.includes('access_denied');
-    const is_dashboard = location.pathname === routes.dashboard;
     const is_bot_builder = location.pathname.startsWith(routes.bot);
     const is_dtrader =
         location.pathname === routes.index ||
         location.pathname.startsWith(routes.trader_positions) ||
         location.pathname.startsWith('/contract');
-    const is_charts = location.pathname === routes.charts;
     const is_mobile_bot_builder = isMobile && is_bot_builder;
     const show_platform_header = !location.pathname.startsWith('/endpoint');
-    const show_shared_bot_activity =
-        show_platform_header &&
-        !is_dashboard &&
-        !is_charts &&
-        !is_dtrader &&
-        (!is_bot_builder || isMobile) &&
-        !location.pathname.startsWith(routes.manual_digit_trader);
+    const show_shared_bot_activity = show_platform_header && (!is_bot_builder || isMobile);
     const is_mobile_scrollable_page =
         isMobile &&
         [

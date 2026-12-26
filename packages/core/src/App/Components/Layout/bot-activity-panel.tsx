@@ -20,8 +20,6 @@ import { useDisplayMoney } from './Header/currency-display';
 type TActivity = {
     account_id: string;
     is_running: boolean;
-    stake_amount: number;
-    currency: string;
     run_status: string;
     run_error: string;
     stats: {
@@ -67,8 +65,6 @@ const storage_key = (account_id: string, key: string) =>
 const empty_activity = (account_id: string): TActivity => ({
     account_id,
     is_running: false,
-    stake_amount: 1,
-    currency: 'USD',
     run_status: 'Ready',
     run_error: '',
     stats: { total_stake: 0, total_payout: 0, number_of_runs: 0, contracts_lost: 0, contracts_won: 0, profit: 0 },
@@ -314,20 +310,6 @@ const BotActivityPanel = observer(({ is_mobile = false }: { is_mobile?: boolean 
                 window.dispatchEvent(new CustomEvent('deriv-bot-command', { detail: { command: event.data.command } }));
                 return;
             }
-            if (
-                event.source === panel_iframe_ref.current?.contentWindow &&
-                event.data?.type === 'deriv-bot-set-stake'
-            ) {
-                const amount = Number(event.data.amount);
-                const builder = document.getElementById('deriv-official-bot-frame') as HTMLIFrameElement | null;
-                if (Number.isFinite(amount) && amount > 0) {
-                    builder?.contentWindow?.postMessage(
-                        { type: 'deriv-bot-set-stake', amount },
-                        window.location.origin
-                    );
-                }
-                return;
-            }
             if (event.data?.type === 'deriv-bot-panel-ready') {
                 setPanelReady(true);
             }
@@ -389,13 +371,6 @@ const BotActivityPanel = observer(({ is_mobile = false }: { is_mobile?: boolean 
             if (event.origin !== window.location.origin) return;
             const builder = document.getElementById('deriv-official-bot-frame') as HTMLIFrameElement | null;
             if (event.source !== builder?.contentWindow) return;
-            if (event.data?.type === 'deriv-bot-stake-update') {
-                const stake_amount = Number(event.data.stake_amount);
-                if (Number.isFinite(stake_amount) && stake_amount > 0) {
-                    setActivity(current => ({ ...current, stake_amount }));
-                }
-                return;
-            }
             if (event.data?.type !== 'deriv-bot-activity-update') return;
             const next_activity = event.data.activity as TActivity | undefined;
             if (next_activity?.account_id !== account_id) return;
@@ -421,8 +396,6 @@ const BotActivityPanel = observer(({ is_mobile = false }: { is_mobile?: boolean 
             setActivity(current => ({
                 ...current,
                 is_running: !!event.data.is_running,
-                stake_amount:
-                    Number(event.data.stake_amount) > 0 ? Number(event.data.stake_amount) : current.stake_amount,
                 run_status: event.data.run_status || (event.data.is_running ? 'Running' : 'Ready'),
                 stats: event.data.stats || current.stats,
                 transactions: Array.isArray(event.data.transactions) ? event.data.transactions : current.transactions,
