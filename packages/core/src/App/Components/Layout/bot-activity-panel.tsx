@@ -386,10 +386,19 @@ const BotActivityPanel = observer(({ is_mobile = false }: { is_mobile?: boolean 
         window.addEventListener('deriv-bot-activity', on_activity);
         window.addEventListener('storage', refresh);
         const on_builder_activity = (event: MessageEvent) => {
-            if (event.origin !== window.location.origin || event.data?.type !== 'deriv-bot-activity-update') return;
+            if (event.origin !== window.location.origin) return;
             const builder = document.getElementById('deriv-official-bot-frame') as HTMLIFrameElement | null;
+            if (event.source !== builder?.contentWindow) return;
+            if (event.data?.type === 'deriv-bot-stake-update') {
+                const stake_amount = Number(event.data.stake_amount);
+                if (Number.isFinite(stake_amount) && stake_amount > 0) {
+                    setActivity(current => ({ ...current, stake_amount }));
+                }
+                return;
+            }
+            if (event.data?.type !== 'deriv-bot-activity-update') return;
             const next_activity = event.data.activity as TActivity | undefined;
-            if (event.source !== builder?.contentWindow || next_activity?.account_id !== account_id) return;
+            if (next_activity?.account_id !== account_id) return;
             setActivity(next_activity);
         };
         const on_runtime_status = (event: MessageEvent) => {
