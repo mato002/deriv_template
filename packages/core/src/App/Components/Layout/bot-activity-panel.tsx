@@ -667,30 +667,34 @@ const BotActivityPanel = observer(({ is_mobile = false }: { is_mobile?: boolean 
             className={`bot-activity-panel${is_collapsed ? ' bot-activity-panel--collapsed' : ''}`}
             aria-label={localize('Bot activity')}
         >
-            <button
-                type='button'
-                className='bot-activity-panel__toggle bot-activity-panel__toggle--floating'
-                aria-label={localize(is_collapsed ? 'Show activity panel' : 'Hide activity panel')}
-                onClick={() => setIsCollapsed(value => !value)}
-            >
-                <svg viewBox='0 0 16 24' aria-hidden='true' focusable='false'>
-                    {is_collapsed ? <path d='m2 3 5 5-5 5m6-10 5 5-5 5' /> : <path d='m14 3-5 5 5 5M8 3 3 8l5 5' />}
-                </svg>
-            </button>
+            <div className='bot-activity-panel__divider'>
+                <button
+                    type='button'
+                    className='bot-activity-panel__toggle bot-activity-panel__toggle--floating'
+                    aria-label={localize(is_collapsed ? 'Show activity panel' : 'Hide activity panel')}
+                    onClick={() => setIsCollapsed(value => !value)}
+                >
+                    <svg viewBox='0 0 16 24' aria-hidden='true' focusable='false'>
+                        {is_collapsed ? <path d='m2 3 5 5-5 5m6-10 5 5-5 5' /> : <path d='m14 3-5 5 5 5M8 3 3 8l5 5' />}
+                    </svg>
+                </button>
+            </div>
             {!is_collapsed && (
-                <iframe
-                    ref={panel_iframe_ref}
-                    className='bot-activity-panel__deriv-frame'
-                    title={localize('Deriv Run Panel')}
-                    src='/bot/official/?embed=panel&host=desktop#bot_builder'
-                    allow='clipboard-read; clipboard-write'
-                    onLoad={() => {
-                        panel_iframe_ref.current?.contentWindow?.postMessage(
-                            { type: 'deriv-bot-activity-sync', activity },
-                            window.location.origin
-                        );
-                    }}
-                />
+                <div className='bot-activity-panel__content'>
+                    <iframe
+                        ref={panel_iframe_ref}
+                        className='bot-activity-panel__deriv-frame'
+                        title={localize('Deriv Run Panel')}
+                        src='/bot/official/?embed=panel&host=desktop#bot_builder'
+                        allow='clipboard-read; clipboard-write'
+                        onLoad={() => {
+                            panel_iframe_ref.current?.contentWindow?.postMessage(
+                                { type: 'deriv-bot-activity-sync', activity },
+                                window.location.origin
+                            );
+                        }}
+                    />
+                </div>
             )}
         </aside>
     );

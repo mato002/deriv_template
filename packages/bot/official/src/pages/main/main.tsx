@@ -41,6 +41,7 @@ const AppWrapper = observer(() => {
         active_tab,
         active_tour,
         is_chart_modal_visible,
+        is_digit_distribution_modal_visible,
         is_trading_view_modal_visible,
         setActiveTab,
         setWebSocketState,
@@ -507,7 +508,9 @@ const AppWrapper = observer(() => {
                                         </>
                                     }
                                     id={
-                                        is_chart_modal_visible || is_trading_view_modal_visible
+                                        is_chart_modal_visible ||
+                                        is_digit_distribution_modal_visible ||
+                                        is_trading_view_modal_visible
                                             ? 'id-charts--disabled'
                                             : 'id-charts'
                                     }

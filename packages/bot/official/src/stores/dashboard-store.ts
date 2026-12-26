@@ -59,7 +59,9 @@ export interface IDashboardStore {
     strategy_save_type: string;
     toast_message: string;
     is_chart_modal_visible: boolean;
+    is_digit_distribution_modal_visible: boolean;
     is_trading_view_modal_visible: boolean;
+    setDigitDistributionModalVisibility: () => void;
     setPreviewOnPopup: (is_preview_on_popup: boolean) => void;
 }
 
@@ -119,6 +121,8 @@ export default class DashboardStore implements IDashboardStore {
             setStrategySaveType: action.bound,
             setShowMobileTourDialog: action.bound,
             is_chart_modal_visible: observable,
+            is_digit_distribution_modal_visible: observable,
+            setDigitDistributionModalVisibility: action.bound,
             is_trading_view_modal_visible: observable,
             bot_builder_symbol: observable,
         });
@@ -204,6 +208,7 @@ export default class DashboardStore implements IDashboardStore {
     quick_strategy_tab_content = quick_strategy_content;
     filtered_tab_list = [];
     is_chart_modal_visible = false;
+    is_digit_distribution_modal_visible = false;
     is_trading_view_modal_visible = false;
     faq_title = '';
 
@@ -289,7 +294,13 @@ export default class DashboardStore implements IDashboardStore {
     };
 
     setChartModalVisibility = () => {
+        if (!this.is_chart_modal_visible) this.is_digit_distribution_modal_visible = false;
         this.is_chart_modal_visible = !this.is_chart_modal_visible;
+    };
+
+    setDigitDistributionModalVisibility = () => {
+        if (!this.is_digit_distribution_modal_visible) this.is_chart_modal_visible = false;
+        this.is_digit_distribution_modal_visible = !this.is_digit_distribution_modal_visible;
     };
 
     setTradingViewModalVisibility = () => {

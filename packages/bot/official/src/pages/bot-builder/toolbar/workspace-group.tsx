@@ -20,7 +20,12 @@ import ToolbarIcon from './toolbar-icon';
 
 const WorkspaceGroup = observer(() => {
     const { dashboard, toolbar, load_modal, save_modal } = useStore();
-    const { setPreviewOnPopup, setChartModalVisibility, setTradingViewModalVisibility } = dashboard;
+    const {
+        setPreviewOnPopup,
+        setChartModalVisibility,
+        setDigitDistributionModalVisibility,
+        setTradingViewModalVisibility,
+    } = dashboard;
     const { has_redo_stack, has_undo_stack, onResetClick, onSortClick, onUndoClick, onZoomInOutClick } = toolbar;
     const { toggleSaveModal } = save_modal;
     const { toggleLoadModal } = load_modal;
@@ -119,6 +124,28 @@ const WorkspaceGroup = observer(() => {
                             }
                         />
                     </>
+                )}
+                {isDesktop && (
+                    <ToolbarIcon
+                        popover_message={localize('Digit Distribution')}
+                        icon={
+                            <span
+                                className='toolbar__icon toolbar__icon--digit-distribution'
+                                id='db-toolbar__digit-distribution-button'
+                                data-testid='dt_toolbar_digit_distribution_button'
+                                role='button'
+                                aria-label={localize('Digit Distribution')}
+                                onClick={setDigitDistributionModalVisibility}
+                            >
+                                <svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'>
+                                    <path d='M3 14h3v7H3z' fill='#00b894' />
+                                    <path d='M8 9h3v12H8z' fill='#478ecc' />
+                                    <path d='M13 5h3v16h-3z' fill='#ff9f43' />
+                                    <path d='M18 2h3v19h-3z' fill='#d946ef' />
+                                </svg>
+                            </span>
+                        }
+                    />
                 )}
                 <div className='vertical-divider' />
                 <ToolbarIcon

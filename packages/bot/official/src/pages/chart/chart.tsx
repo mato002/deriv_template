@@ -58,7 +58,7 @@ const Chart = observer(({ show_digits_stats }: { show_digits_stats: boolean }) =
     const chartSubscriptionIdRef = useRef(chart_subscription_id);
     const { isDesktop, isMobile } = useDevice();
     const { is_drawer_open } = run_panel;
-    const { is_chart_modal_visible } = dashboard;
+    const { is_chart_modal_visible, is_digit_distribution_modal_visible } = dashboard;
     const settings = {
         assetInformation: false, // ui.is_chart_asset_info_visible,
         countdown: true,
@@ -99,7 +99,7 @@ const Chart = observer(({ show_digits_stats }: { show_digits_stats: boolean }) =
                 setActiveSymbols(response.active_symbols);
             }
         } catch (error) {
-            console.error('Failed to fetch active symbols:', error);
+            setActiveSymbols([]);
         }
     };
 
@@ -134,7 +134,6 @@ const Chart = observer(({ show_digits_stats }: { show_digits_stats: boolean }) =
         } catch (e) {
             // eslint-disable-next-line no-console
             (e as TError)?.error?.code === 'MarketIsClosed' && callback([]); //if market is closed sending a empty array  to resolve
-            console.log((e as TError)?.error?.message);
         }
     };
 
@@ -144,7 +143,8 @@ const Chart = observer(({ show_digits_stats }: { show_digits_stats: boolean }) =
         <div
             className={classNames('dashboard__chart-wrapper', {
                 'dashboard__chart-wrapper--expanded': is_drawer_open && isDesktop,
-                'dashboard__chart-wrapper--modal': is_chart_modal_visible && isDesktop,
+                'dashboard__chart-wrapper--modal':
+                    (is_chart_modal_visible || is_digit_distribution_modal_visible) && isDesktop,
                 'dashboard__chart-wrapper--safari': isSafari,
             })}
             dir='ltr'
@@ -154,7 +154,9 @@ const Chart = observer(({ show_digits_stats }: { show_digits_stats: boolean }) =
                     type='button'
                     role='tab'
                     aria-selected={chartView === 'charts'}
-                    className={classNames('chart-view-switch__button', { 'chart-view-switch__button--active': chartView === 'charts' })}
+                    className={classNames('chart-view-switch__button', {
+                        'chart-view-switch__button--active': chartView === 'charts',
+                    })}
                     onClick={() => setChartView('charts')}
                 >
                     Charts
@@ -163,47 +165,49 @@ const Chart = observer(({ show_digits_stats }: { show_digits_stats: boolean }) =
                     type='button'
                     role='tab'
                     aria-selected={chartView === 'tradingview'}
-                    className={classNames('chart-view-switch__button', { 'chart-view-switch__button--active': chartView === 'tradingview' })}
+                    className={classNames('chart-view-switch__button', {
+                        'chart-view-switch__button--active': chartView === 'tradingview',
+                    })}
                     onClick={() => setChartView('tradingview')}
                 >
                     TradingView
                 </button>
             </div>
             {chartView === 'charts' ? (
-            <SmartChart
-                id='dbot'
-                barriers={barriers}
-                showLastDigitStats={show_digits_stats}
-                chartControlsWidgets={null}
-                enabledChartFooter={false}
-                chartStatusListener={(v: boolean) => setChartStatus(!v)}
-                toolbarWidget={() => (
-                    <ToolbarWidgets
-                        updateChartType={updateChartType}
-                        updateGranularity={updateGranularity}
-                        position={!isDesktop ? 'bottom' : 'top'}
-                        isDesktop={isDesktop}
-                    />
-                )}
-                chartType={chart_type}
-                isMobile={isMobile}
-                enabledNavigationWidget={isDesktop}
-                granularity={granularity}
-                requestAPI={requestAPI}
-                requestForget={() => {}}
-                requestForgetStream={() => {}}
-                requestSubscribe={requestSubscribe}
-                settings={settings}
-                symbol={symbol}
-                topWidgets={() => <ChartTitle onChange={onSymbolChange} />}
-                isConnectionOpened={is_connection_opened}
-                getMarketsOrder={getMarketsOrder}
-                chartData={{
-                    activeSymbols: JSON.parse(JSON.stringify(activeSymbols)),
-                }}
-                isLive
-                leftMargin={80}
-            />
+                <SmartChart
+                    id='dbot'
+                    barriers={barriers}
+                    showLastDigitStats={show_digits_stats}
+                    chartControlsWidgets={null}
+                    enabledChartFooter={false}
+                    chartStatusListener={(v: boolean) => setChartStatus(!v)}
+                    toolbarWidget={() => (
+                        <ToolbarWidgets
+                            updateChartType={updateChartType}
+                            updateGranularity={updateGranularity}
+                            position={!isDesktop ? 'bottom' : 'top'}
+                            isDesktop={isDesktop}
+                        />
+                    )}
+                    chartType={chart_type}
+                    isMobile={isMobile}
+                    enabledNavigationWidget={isDesktop}
+                    granularity={granularity}
+                    requestAPI={requestAPI}
+                    requestForget={() => {}}
+                    requestForgetStream={() => {}}
+                    requestSubscribe={requestSubscribe}
+                    settings={settings}
+                    symbol={symbol}
+                    topWidgets={() => <ChartTitle onChange={onSymbolChange} />}
+                    isConnectionOpened={is_connection_opened}
+                    getMarketsOrder={getMarketsOrder}
+                    chartData={{
+                        activeSymbols: JSON.parse(JSON.stringify(activeSymbols)),
+                    }}
+                    isLive
+                    leftMargin={80}
+                />
             ) : (
                 <div className='chart-view-switch__panel' role='tabpanel' aria-label='TradingView chart'>
                     <TradingViewComponent />

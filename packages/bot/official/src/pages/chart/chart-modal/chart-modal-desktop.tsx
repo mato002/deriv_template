@@ -7,7 +7,12 @@ import ChartWrapper from '../chart-wrapper';
 
 const ChartModalDesktop = observer(() => {
     const { dashboard } = useStore();
-    const { is_chart_modal_visible, setChartModalVisibility } = dashboard;
+    const {
+        is_chart_modal_visible,
+        is_digit_distribution_modal_visible,
+        setChartModalVisibility,
+        setDigitDistributionModalVisibility,
+    } = dashboard;
 
     return (
         <React.Fragment>
@@ -24,6 +29,22 @@ const ChartModalDesktop = observer(() => {
                 >
                     <div className='chart-modal-dialog' data-testid='chart-modal-dialog'>
                         <ChartWrapper show_digits_stats={false} />
+                    </div>
+                </DraggableResizeWrapper>
+            )}
+            {is_digit_distribution_modal_visible && (
+                <DraggableResizeWrapper
+                    boundary='.main'
+                    header={localize('Digit Distribution')}
+                    onClose={setDigitDistributionModalVisibility}
+                    modalWidth={660}
+                    modalHeight={650}
+                    minWidth={526}
+                    minHeight={524}
+                    enableResizing
+                >
+                    <div className='chart-modal-dialog' data-testid='digit-distribution-modal-dialog'>
+                        <ChartWrapper show_digits_stats />
                     </div>
                 </DraggableResizeWrapper>
             )}
