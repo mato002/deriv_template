@@ -130,7 +130,10 @@ const DrawerHeader = ({ is_clear_stat_disabled, is_mobile, is_drawer_open, onCle
     );
 
 const DrawerContent = ({ active_index, is_drawer_open, active_tour, setActiveTabIndex, ...props }: TDrawerContent) => {
-    const { isDesktop } = useDevice();
+    const { isDesktop: is_device_desktop } = useDevice();
+    const search_params = new URLSearchParams(window.location.search);
+    const is_desktop_panel = search_params.get('embed') === 'panel' && search_params.get('host') === 'desktop';
+    const isDesktop = is_device_desktop || is_desktop_panel;
     // Use the useBlockScroll hook to prevent body scrolling when drawer is open on mobile
 
     React.useEffect(() => {

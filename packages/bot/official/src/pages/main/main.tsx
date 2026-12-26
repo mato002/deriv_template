@@ -65,12 +65,22 @@ const AppWrapper = observer(() => {
     const { DASHBOARD, BOT_BUILDER } = DBOT_TABS;
     const init_render = React.useRef(true);
     const hash = ['dashboard', 'bot_builder', 'chart', 'tutorial'];
-    const { isDesktop } = useDevice();
+    const { isDesktop: is_device_desktop } = useDevice();
     const location = useLocation();
     const embed_mode = new URLSearchParams(location.search).get('embed');
     const is_embedded_builder = embed_mode === 'builder';
     const is_embedded_panel = embed_mode === 'panel';
+    const is_desktop_panel = is_embedded_panel && new URLSearchParams(location.search).get('host') === 'desktop';
+    const isDesktop = is_device_desktop || is_desktop_panel;
     const navigate = useNavigate();
+
+    useEffect(() => {
+        if (!is_desktop_panel) return undefined;
+
+        document.body.classList.add('bot-panel-embed-active');
+        return () => document.body.classList.remove('bot-panel-embed-active');
+    }, [is_desktop_panel]);
+
     const [left_tab_shadow, setLeftTabShadow] = useState<boolean>(false);
     const [right_tab_shadow, setRightTabShadow] = useState<boolean>(false);
 

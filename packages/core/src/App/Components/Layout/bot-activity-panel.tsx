@@ -20,6 +20,8 @@ import { useDisplayMoney } from './Header/currency-display';
 type TActivity = {
     account_id: string;
     is_running: boolean;
+    stake_amount: number;
+    currency: string;
     run_status: string;
     run_error: string;
     stats: {
@@ -65,6 +67,8 @@ const storage_key = (account_id: string, key: string) =>
 const empty_activity = (account_id: string): TActivity => ({
     account_id,
     is_running: false,
+    stake_amount: 1,
+    currency: 'USD',
     run_status: 'Ready',
     run_error: '',
     stats: { total_stake: 0, total_payout: 0, number_of_runs: 0, contracts_lost: 0, contracts_won: 0, profit: 0 },
@@ -310,6 +314,20 @@ const BotActivityPanel = observer(({ is_mobile = false }: { is_mobile?: boolean 
                 window.dispatchEvent(new CustomEvent('deriv-bot-command', { detail: { command: event.data.command } }));
                 return;
             }
+            if (
+                event.source === panel_iframe_ref.current?.contentWindow &&
+                event.data?.type === 'deriv-bot-set-stake'
+            ) {
+                const amount = Number(event.data.amount);
+                const builder = document.getElementById('deriv-official-bot-frame') as HTMLIFrameElement | null;
+                if (Number.isFinite(amount) && amount > 0) {
+                    builder?.contentWindow?.postMessage(
+                        { type: 'deriv-bot-set-stake', amount },
+                        window.location.origin
+                    );
+                }
+                return;
+            }
             if (event.data?.type === 'deriv-bot-panel-ready') {
                 setPanelReady(true);
             }
@@ -394,6 +412,8 @@ const BotActivityPanel = observer(({ is_mobile = false }: { is_mobile?: boolean 
             setActivity(current => ({
                 ...current,
                 is_running: !!event.data.is_running,
+                stake_amount:
+                    Number(event.data.stake_amount) > 0 ? Number(event.data.stake_amount) : current.stake_amount,
                 run_status: event.data.run_status || (event.data.is_running ? 'Running' : 'Ready'),
                 stats: event.data.stats || current.stats,
                 transactions: Array.isArray(event.data.transactions) ? event.data.transactions : current.transactions,
@@ -622,7 +642,7 @@ const BotActivityPanel = observer(({ is_mobile = false }: { is_mobile?: boolean 
                             ref={panel_iframe_ref}
                             className='mobile-activity-panel__frame'
                             title={localize('Deriv Run Panel')}
-                            src='/bot/official/?embed=panel#bot_builder'
+                            src='/bot/official/?embed=panel&host=mobile#bot_builder'
                             allow='clipboard-read; clipboard-write'
                             onLoad={() => {
                                 const frame = panel_iframe_ref.current?.contentWindow;
@@ -653,14 +673,16 @@ const BotActivityPanel = observer(({ is_mobile = false }: { is_mobile?: boolean 
                 aria-label={localize(is_collapsed ? 'Show activity panel' : 'Hide activity panel')}
                 onClick={() => setIsCollapsed(value => !value)}
             >
-                <span aria-hidden='true'>{is_collapsed ? '‹' : '›'}</span>
+                <svg viewBox='0 0 16 24' aria-hidden='true' focusable='false'>
+                    {is_collapsed ? <path d='m2 3 5 5-5 5m6-10 5 5-5 5' /> : <path d='m14 3-5 5 5 5M8 3 3 8l5 5' />}
+                </svg>
             </button>
             {!is_collapsed && (
                 <iframe
                     ref={panel_iframe_ref}
                     className='bot-activity-panel__deriv-frame'
                     title={localize('Deriv Run Panel')}
-                    src='/bot/official/?embed=panel#bot_builder'
+                    src='/bot/official/?embed=panel&host=desktop#bot_builder'
                     allow='clipboard-read; clipboard-write'
                     onLoad={() => {
                         panel_iframe_ref.current?.contentWindow?.postMessage(

@@ -253,11 +253,50 @@
     justify-content: center;
 }
 
-@media (min-width: 1025px) {
-    .bot-panel-embed .run-panel__container {
-        bottom: 7.2rem !important;
-        height: calc(100% - 7.2rem) !important;
+.bot-shared-run-strategy {
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+}
+
+.bot-shared-run-strategy__stake {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--text-general);
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+.bot-shared-run-strategy__stake input {
+    width: 8rem;
+    height: 3.6rem;
+    padding: 0 0.8rem;
+    border: 1px solid var(--border-normal);
+    border-radius: 0.4rem;
+    background: var(--general-main-1);
+    color: var(--text-general);
+    font: inherit;
+}
+
+@media (max-width: 600px) {
+    .bot-shared-run-strategy {
+        gap: 0.6rem;
     }
+
+    .bot-shared-run-strategy__stake {
+        gap: 0.4rem;
+        font-size: 1rem;
+    }
+
+    .bot-shared-run-strategy__stake input {
+        width: 6rem;
+    }
+}
+
+.bot-panel-embed-active .run-panel__container {
+    bottom: 7.2rem !important;
+    height: calc(100% - 7.2rem) !important;
 }
 
 .bot-stopped-dialog {
