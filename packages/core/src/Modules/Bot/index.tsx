@@ -1,5 +1,6 @@
 import React from 'react';
 import { consumePendingBotParameters, consumePendingWorkspace, useWS } from '@deriv/shared';
+import type { TPendingBotParameters } from '@deriv/shared';
 import { useStore } from '@deriv/stores';
 import { getStoredToken } from 'Services/oauth';
 
@@ -28,8 +29,12 @@ declare global {
     }
 }
 
-/** Embed Deriv's compiled Blockly Builder and share Matech's existing API socket. */
-const Bot = () => {
+type TPendingStrategy =
+    | { kind: 'xml'; xml: string; name?: string }
+    | { kind: 'parameters'; parameters: TPendingBotParameters };
+
+/** Keep the Deriv Blockly runtime mounted while the user moves between platform pages. */
+export const BotRuntime = ({ is_visible }: { is_visible: boolean }) => {
     const { client, common } = useStore();
     const api = useWS();
     // Expose the actual DerivAPIBasic instance to the embedded Builder. The
@@ -38,16 +43,94 @@ const Bot = () => {
     const api_instance = api?.get?.() || api;
     const auth_token = getStoredToken();
     const iframe_ref = React.useRef<HTMLIFrameElement>(null);
-    const pending_strategy_sent = React.useRef(false);
-    const pending_strategy = React.useMemo(() => {
-        const pending_workspace = consumePendingWorkspace();
-        const parameters = consumePendingBotParameters();
-        if (pending_workspace.action === 'load' && pending_workspace.xml) {
-            return { kind: 'xml' as const, xml: pending_workspace.xml, name: 'Free Bot' };
-        }
-        if (parameters) return { kind: 'parameters' as const, parameters };
-        return null;
+    const pending_strategy = React.useRef<TPendingStrategy | null>(null);
+    const builder_ready = React.useRef(false);
+
+    const sendPendingStrategy = React.useCallback(() => {
+        if (!pending_strategy.current || !builder_ready.current || !iframe_ref.current?.contentWindow) return;
+        iframe_ref.current.contentWindow.postMessage(
+            { type: 'deriv-bot-load-strategy', strategy: pending_strategy.current },
+            window.location.origin
+        );
+        pending_strategy.current = null;
     }, []);
+
+    React.useEffect(() => {
+        const take_queued_strategy = () => {
+            const pending_workspace = consumePendingWorkspace();
+            const parameters = consumePendingBotParameters();
+            if (pending_workspace.action === 'load' && pending_workspace.xml) {
+                pending_strategy.current = { kind: 'xml', xml: pending_workspace.xml, name: 'Free Bot' };
+            } else if (parameters) {
+                pending_strategy.current = { kind: 'parameters', parameters };
+            }
+            sendPendingStrategy();
+        };
+        const on_queued = (event: Event) => {
+            const detail = (event as CustomEvent<{ kind?: string; xml?: string; parameters?: unknown }>).detail;
+            if (detail?.kind === 'xml' && detail.xml) {
+                pending_strategy.current = { kind: 'xml', xml: detail.xml, name: 'Free Bot' };
+            } else if (detail?.kind === 'parameters' && detail.parameters) {
+                pending_strategy.current = {
+                    kind: 'parameters',
+                    parameters: detail.parameters as TPendingBotParameters,
+                };
+            }
+            sendPendingStrategy();
+        };
+        const on_builder_ready = (event: MessageEvent) => {
+            if (
+                event.origin !== window.location.origin ||
+                event.source !== iframe_ref.current?.contentWindow ||
+                event.data?.type !== 'deriv-bot-builder-ready'
+            )
+                return;
+            builder_ready.current = true;
+            sendPendingStrategy();
+        };
+        take_queued_strategy();
+        window.addEventListener('deriv-bot-workspace-queued', on_queued);
+        window.addEventListener('message', on_builder_ready);
+        return () => {
+            window.removeEventListener('deriv-bot-workspace-queued', on_queued);
+            window.removeEventListener('message', on_builder_ready);
+        };
+    }, [sendPendingStrategy]);
+
+    React.useEffect(() => {
+        if (!is_visible) return;
+        const query = new URLSearchParams(window.location.search);
+        const symbol = query.get('scan_market') || '';
+        const digit = Number(query.get('scan_digit'));
+        const amount = Number(query.get('scan_stake'));
+        if (
+            !/^(R_(10|25|50|75|100)|1HZ(10|25|50|75|100)V)$/.test(symbol) ||
+            !Number.isInteger(digit) ||
+            digit < 0 ||
+            digit > 9
+        )
+            return;
+        pending_strategy.current = {
+            kind: 'parameters',
+            parameters: {
+                symbol,
+                mode: 'match_diff',
+                digit,
+                barrier: digit,
+                ...(Number.isFinite(amount) && amount >= 0.35 ? { amount } : {}),
+            },
+        };
+        query.delete('scan_market');
+        query.delete('scan_digit');
+        query.delete('scan_stake');
+        const remaining_query = query.toString();
+        window.history.replaceState(
+            window.history.state,
+            '',
+            `${window.location.pathname}${remaining_query ? `?${remaining_query}` : ''}${window.location.hash}`
+        );
+        sendPendingStrategy();
+    }, [is_visible, sendPendingStrategy]);
 
     React.useEffect(() => {
         if (!api) return;
@@ -103,37 +186,24 @@ const Bot = () => {
         return () => window.removeEventListener('deriv-bot-panel-command', on_panel_command);
     }, []);
 
-    React.useEffect(() => {
-        if (!pending_strategy) return undefined;
-        const on_builder_ready = (event: MessageEvent) => {
-            if (
-                pending_strategy_sent.current ||
-                event.origin !== window.location.origin ||
-                event.source !== iframe_ref.current?.contentWindow ||
-                event.data?.type !== 'deriv-bot-builder-ready'
-            ) {
-                return;
-            }
-            pending_strategy_sent.current = true;
-            iframe_ref.current?.contentWindow?.postMessage(
-                { type: 'deriv-bot-load-strategy', strategy: pending_strategy },
-                window.location.origin
-            );
-        };
-        window.addEventListener('message', on_builder_ready);
-        return () => window.removeEventListener('message', on_builder_ready);
-    }, [pending_strategy]);
-
     return (
-        <iframe
-            ref={iframe_ref}
-            id='deriv-official-bot-frame'
-            title='Deriv Bot Builder'
-            src='/bot/official/?embed=builder#bot_builder'
-            allow='clipboard-read; clipboard-write; fullscreen'
-            style={{ display: 'block', width: '100%', height: '100%', minHeight: 0, border: 0 }}
-        />
+        <div
+            className={`deriv-bot-runtime${is_visible ? ' deriv-bot-runtime--visible' : ''}`}
+            aria-hidden={!is_visible}
+        >
+            <iframe
+                ref={iframe_ref}
+                id='deriv-official-bot-frame'
+                title='Deriv Bot Builder'
+                src='/bot/official/?embed=builder#bot_builder'
+                allow='clipboard-read; clipboard-write; fullscreen'
+                style={{ display: 'block', width: '100%', height: '100%', minHeight: 0, border: 0 }}
+            />
+        </div>
     );
 };
+
+// The route itself is rendered by the persistent BotRuntime in AppContents.
+const Bot = () => null;
 
 export default Bot;

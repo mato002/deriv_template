@@ -263,7 +263,32 @@
     }
 }
 
+.deriv-bot-runtime {
+    position: fixed;
+    z-index: 20;
+    top: 0;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.deriv-bot-runtime--visible {
+    top: var(--platform-nav-header-height, 10rem);
+    right: 0;
+    bottom: var(--platform-statusbar-height, 4.4rem);
+    left: 0;
+    width: 100%;
+    height: auto;
+    pointer-events: auto;
+}
+
 @media (max-width: 768px) {
+    .deriv-bot-runtime--visible {
+        bottom: 5.6rem;
+    }
+
     .app-contents--with-platform-header .dc-themed-scrollbars {
         height: calc(100vh - 9rem);
     }

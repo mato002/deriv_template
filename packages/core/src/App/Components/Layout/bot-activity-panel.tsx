@@ -407,6 +407,10 @@ const BotActivityPanel = observer(({ is_mobile = false }: { is_mobile?: boolean 
             redirectToLogin(common.current_language);
             return;
         }
+        if (runtime_ready) {
+            window.dispatchEvent(new CustomEvent('deriv-bot-command', { detail: { command: 'run' } }));
+            return;
+        }
         if (pathname.startsWith(routes.speedbot)) {
             window.dispatchEvent(new CustomEvent('deriv-speedbot-command', { detail: { command: 'run' } }));
             return;
@@ -458,6 +462,10 @@ const BotActivityPanel = observer(({ is_mobile = false }: { is_mobile?: boolean 
         }));
     };
     const requestStop = () => {
+        if (runtime_ready) {
+            window.dispatchEvent(new CustomEvent('deriv-bot-command', { detail: { command: 'stop' } }));
+            return;
+        }
         if (pathname.startsWith(routes.speedbot)) {
             window.dispatchEvent(new CustomEvent('deriv-speedbot-command', { detail: { command: 'stop' } }));
             return;
@@ -788,10 +796,10 @@ const BotActivityPanel = observer(({ is_mobile = false }: { is_mobile?: boolean 
             <button
                 type='button'
                 className='bot-activity-panel__toggle bot-activity-panel__toggle--floating'
-                aria-label={localize('Toggle panel')}
+                aria-label={localize(is_collapsed ? 'Show activity panel' : 'Hide activity panel')}
                 onClick={() => setIsCollapsed(value => !value)}
             >
-                {is_collapsed ? '?' : '?'}
+                <span aria-hidden='true'>{is_collapsed ? '‹' : '›'}</span>
             </button>
             {!is_collapsed && (
                 <iframe

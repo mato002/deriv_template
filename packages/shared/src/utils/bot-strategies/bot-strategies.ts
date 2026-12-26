@@ -44,6 +44,7 @@ const BOT_PENDING_PARAMETERS_KEY = 'bot_pending_parameters';
 export const queueBotParameters = (parameters: TPendingBotParameters) => {
     if (typeof sessionStorage === 'undefined') return;
     sessionStorage.setItem(BOT_PENDING_PARAMETERS_KEY, JSON.stringify(parameters));
+    window.dispatchEvent(new CustomEvent('deriv-bot-workspace-queued', { detail: { kind: 'parameters', parameters } }));
 };
 
 export const consumePendingBotParameters = (): TPendingBotParameters | null => {
@@ -92,26 +93,31 @@ export const consumePendingBotParameters = (): TPendingBotParameters | null => {
                   entry_enabled: raw_matches.entry_enabled === true,
                   entry_length: Math.min(50, Math.max(1, Math.floor(Number(raw_matches.entry_length) || 1))),
                   entry_condition: ['all_most', 'all_least', 'all_either'].includes(String(raw_matches.entry_condition))
-                      ? raw_matches.entry_condition as TPendingMatchesConfig['entry_condition']
-                      : 'all_most' as const,
+                      ? (raw_matches.entry_condition as TPendingMatchesConfig['entry_condition'])
+                      : ('all_most' as const),
                   entry_digits: valid_digits(raw_matches.entry_digits),
                   trade_mode: ['most', 'least', 'opposite_entry'].includes(String(raw_matches.trade_mode))
-                      ? raw_matches.trade_mode as TPendingMatchesConfig['trade_mode']
-                      : 'most' as const,
+                      ? (raw_matches.trade_mode as TPendingMatchesConfig['trade_mode'])
+                      : ('most' as const),
                   single_trade: raw_matches.single_trade === true,
                   take_profit: Math.max(0, Number(raw_matches.take_profit) || 0),
                   stop_loss: Math.max(0, Number(raw_matches.stop_loss) || 0),
               }
             : undefined;
-        if (matches && !matches.digits.length && !matches.most_digits.length && !matches.least_digits.length) return null;
+        if (matches && !matches.digits.length && !matches.most_digits.length && !matches.least_digits.length)
+            return null;
         return {
             ...(value as TPendingBotParameters),
             over_under_direction: value.over_under_direction === 'under' ? 'under' : 'over',
             run_after_apply: value.run_after_apply === true,
-            amount: Number.isFinite(Number(value.amount)) && Number(value.amount) > 0 ? Number(value.amount) : undefined,
-            duration: Number.isFinite(Number(value.duration)) && Number(value.duration) > 0 ? Number(value.duration) : undefined,
+            amount:
+                Number.isFinite(Number(value.amount)) && Number(value.amount) > 0 ? Number(value.amount) : undefined,
+            duration:
+                Number.isFinite(Number(value.duration)) && Number(value.duration) > 0
+                    ? Number(value.duration)
+                    : undefined,
             duration_unit: ['t', 's', 'm', 'h', 'd'].includes(String(value.duration_unit))
-                ? value.duration_unit as TPendingBotParameters['duration_unit']
+                ? (value.duration_unit as TPendingBotParameters['duration_unit'])
                 : undefined,
             matches,
         };
@@ -166,6 +172,9 @@ export const queueWorkspaceXml = (xml: string) => {
     sessionStorage.setItem(BOT_PENDING_XML_KEY, xml);
     sessionStorage.setItem(BOT_PENDING_ACTION_KEY, 'load');
     setActiveWorkspaceXml(xml);
+    if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('deriv-bot-workspace-queued', { detail: { kind: 'xml', xml } }));
+    }
 };
 
 export const queueQuickStrategy = () => {

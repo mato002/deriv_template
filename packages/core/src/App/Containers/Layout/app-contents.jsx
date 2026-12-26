@@ -15,9 +15,12 @@ import MobileQuickRunBar from '../../Components/Layout/mobile-quick-runbar';
 import BotActivityPanel from '../../Components/Layout/bot-activity-panel';
 import RiskDisclaimer from '../../Components/Layout/risk-disclaimer';
 import AccountLoginGate from '../../Components/Layout/account-login-gate';
-
 import '../../Components/Layout/bot-activity-panel.scss';
 import '../../Components/Layout/bot-activity-executions.scss';
+
+const PersistentBotRuntime = React.lazy(() =>
+    import(/* webpackChunkName: "bot" */ 'Modules/Bot').then(module => ({ default: module.BotRuntime }))
+);
 
 const AppContents = observer(({ children }) => {
     const [show_cookie_banner, setShowCookieBanner] = React.useState(false);
@@ -165,6 +168,9 @@ const AppContents = observer(({ children }) => {
         >
             {show_platform_header && <PlatformNavHeader />}
             {isMobile && page_content}
+            <React.Suspense fallback={null}>
+                <PersistentBotRuntime is_visible={is_bot_builder} />
+            </React.Suspense>
             {isMobile && show_shared_bot_activity && <BotActivityPanel is_mobile />}
             {isMobile &&
                 !show_shared_bot_activity &&
