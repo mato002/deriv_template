@@ -179,10 +179,14 @@ const DigitDistribution = observer(() => {
                 <React.Fragment>
                     <div className='digit-distribution__digits'>
                         {digit_counts.map((count, digit) => {
-                            const frequency = percentage(count, digit_history.length);
+                            const frequency = digit_history.length ? percentage(count, digit_history.length) : 0;
                             const is_latest = digit_history[digit_history.length - 1] === digit;
                             return (
-                                <div className={`digit-distribution__digit${is_latest ? ' digit-distribution__digit--latest' : ''}`} key={digit}>
+                                <div
+                                    className={`digit-distribution__digit${is_latest ? ' digit-distribution__digit--latest' : ''}`}
+                                    key={digit}
+                                    style={{ '--frequency': `${frequency}%` } as React.CSSProperties}
+                                >
                                     <span className='digit-distribution__digit-value'>{digit}</span>
                                     <span className='digit-distribution__digit-rate'>{frequency.toFixed(1)}%</span>
                                 </div>

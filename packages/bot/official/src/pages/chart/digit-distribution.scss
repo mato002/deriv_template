@@ -86,16 +86,42 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        border: 0.35rem solid #e7edf5;
         border-radius: 50%;
-        background: #f6f8fb;
+        padding: 0.35rem;
+        background: conic-gradient(from 0deg, var(--digit-ring-color, #4f46e5) 0 var(--frequency), #e7edf5 var(--frequency) 100%);
         box-shadow: 0 0.4rem 1.2rem rgb(30 50 80 / 12%);
 
+        &::before {
+            position: absolute;
+            inset: 0.35rem;
+            border-radius: 50%;
+            background: #f6f8fb;
+            content: '';
+        }
+
+        &:nth-child(4n + 1) {
+            --digit-ring-color: #fb7185;
+        }
+
+        &:nth-child(4n + 2) {
+            --digit-ring-color: #60a5fa;
+        }
+
+        &:nth-child(4n + 3) {
+            --digit-ring-color: #a78bfa;
+        }
+
+        &:nth-child(4n) {
+            --digit-ring-color: #2dd4bf;
+        }
+
         &--latest {
-            border-color: #5145df;
-            background: #252966;
             color: #fff;
             box-shadow: 0 0.5rem 1.5rem rgb(63 70 200 / 25%);
+
+            &::before {
+                background: #252966;
+            }
 
             &::after {
                 position: absolute;
@@ -225,7 +251,11 @@
 
         &__digit {
             width: clamp(4.4rem, 16vw, 6.4rem);
-            border-width: 0.25rem;
+            padding: 0.25rem;
+
+            &::before {
+                inset: 0.25rem;
+            }
         }
 
         &__digit-value {
