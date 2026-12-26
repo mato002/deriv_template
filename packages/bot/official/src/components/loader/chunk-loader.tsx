@@ -1,8 +1,9 @@
 import { Loader } from '@deriv-com/ui';
 
 export default function ChunkLoader({ message, compact = false }: { message: string; compact?: boolean }) {
-    const is_embedded_panel =
-        typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('embed') === 'panel';
+    const embed_mode = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('embed') : null;
+    const is_embedded_panel = embed_mode === 'panel';
+    const is_embedded_builder = embed_mode === 'builder';
 
     if (is_embedded_panel) {
         return (
@@ -24,7 +25,7 @@ export default function ChunkLoader({ message, compact = false }: { message: str
         );
     }
 
-    if (compact) {
+    if (compact || is_embedded_builder) {
         return (
             <div className='app-root app-root--compact-loader' role='status' aria-live='polite'>
                 <Loader />
