@@ -221,7 +221,7 @@
         box-shadow: 0 8px 16px 0 var(--color-shadow-medium);
         right: 0;
         top: calc(100% + 4px);
-        width: 19.6rem;
+        width: 30rem;
         padding: 0.8rem;
         background: var(--color-modal-bg);
         border: 1px solid var(--color-surface-border);
@@ -233,6 +233,31 @@
                 background: var(--color-text-secondary);
             }
         }
+    }
+    &__tabs {
+        display: flex;
+        width: calc(100% + 1.6rem);
+        margin: -0.8rem -0.8rem 0.8rem;
+        border-bottom: 1px solid var(--color-surface-border);
+    }
+    &__tab {
+        flex: 1;
+        min-height: 4.4rem;
+        border: 0;
+        border-bottom: 0.3rem solid transparent;
+        background: transparent;
+        color: var(--color-text-secondary);
+        cursor: pointer;
+        font: inherit;
+
+        &--selected {
+            border-bottom-color: var(--color-button-primary-bg, #ff444f);
+            color: var(--color-text-primary);
+            font-weight: 700;
+        }
+    }
+    &__section-title {
+        padding: 0.8rem 1.2rem;
     }
     &__list {
         display: flex;
@@ -252,7 +277,7 @@
         align-items: center;
         justify-content: space-between;
         cursor: pointer;
-        padding: 0.8rem 1.6rem;
+        padding: 1rem 1.2rem;
         position: relative;
         text-decoration: none;
         border-radius: 8px;
@@ -328,7 +353,26 @@
     &__account-details {
         display: flex;
         flex-direction: column;
-        width: 100%;
+        align-items: flex-start;
+        min-width: 0;
+    }
+    &__account-balance {
+        margin-left: 0.8rem;
+        white-space: nowrap;
+    }
+    &__hub-link {
+        display: block;
+        margin: 0.8rem -0.8rem;
+        padding: 1.2rem 0.8rem;
+        border-top: 0.4rem solid var(--color-surface-section, #f5f7fa);
+        border-bottom: 0.4rem solid var(--color-surface-section, #f5f7fa);
+        color: var(--color-text-danger, #ec3f3f);
+        text-align: center;
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline;
+        }
     }
 
     &__demo-reset {
@@ -348,7 +392,9 @@
         color: var(--color-text-primary, #0e1720);
         font-weight: 700;
 
-        .dc-btn__text { color: inherit; }
+        .dc-btn__text {
+            color: inherit;
+        }
     }
 
     &__demo-reset-message {

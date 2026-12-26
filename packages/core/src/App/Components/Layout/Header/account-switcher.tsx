@@ -9,7 +9,7 @@ import {
     StandaloneArrowsRotateRegularIcon,
     StandaloneCircleExclamationRegularIcon,
 } from '@deriv/quill-icons';
-import { addComma, getCurrencyDisplayCode } from '@deriv/shared';
+import { addComma, getBrandUrl, getCurrencyDisplayCode } from '@deriv/shared';
 import { observer, useStore } from '@deriv/stores';
 import { ActionSheet, Button } from '@deriv-com/quill-ui';
 import { Localize, localize } from '@deriv-com/translations';
@@ -50,6 +50,14 @@ const AccountSwitcher = observer(
         const { isMobile } = useDevice();
         const { client } = useStore();
         const { sendBridgeEvent, isBridgeAvailable } = useMobileBridge();
+        const current_account = accounts.find(account => account.account_id === current_loginid);
+        const [selected_account_type, setSelectedAccountType] = React.useState<'real' | 'demo'>(
+            current_account?.account_type === 'demo' ? 'demo' : 'real'
+        );
+
+        React.useEffect(() => {
+            if (current_account?.account_type) setSelectedAccountType(current_account.account_type);
+        }, [current_account?.account_type, current_loginid]);
 
         const handleAccountClick = (account: TDerivativesAccount) => {
             // Switch account if different from current
@@ -123,8 +131,30 @@ const AccountSwitcher = observer(
 
             return (
                 <div className='acc-switcher__wrapper'>
+                    <div className='acc-switcher__tabs' role='tablist' aria-label={localize('Account type')}>
+                        {(['real', 'demo'] as const).map(account_type => (
+                            <button
+                                key={account_type}
+                                type='button'
+                                role='tab'
+                                aria-selected={selected_account_type === account_type}
+                                className={classNames('acc-switcher__tab', {
+                                    'acc-switcher__tab--selected': selected_account_type === account_type,
+                                })}
+                                onClick={() => setSelectedAccountType(account_type)}
+                            >
+                                {account_type === 'real' ? localize('Real') : localize('Demo')}
+                            </button>
+                        ))}
+                    </div>
+                    <div className='acc-switcher__section-title'>
+                        <Text size='s' weight='bold' color='primary'>
+                            <Localize i18n_default_text='Deriv account' />
+                        </Text>
+                    </div>
                     <div className='acc-switcher__accounts'>
                         {[...accounts]
+                            .filter(account => account.account_type === selected_account_type)
                             .sort((a, b) => {
                                 // Sort real accounts first, then demo accounts
                                 if (a.account_type === 'real' && b.account_type === 'demo') return -1;
@@ -135,13 +165,6 @@ const AccountSwitcher = observer(
                                 const is_selected = account.account_id === current_loginid;
                                 const formatted_balance = addComma(account.balance, 2);
                                 const currency_display = getCurrencyDisplayCode(account.currency);
-                                const account_type_label =
-                                    account.account_type === 'real' ? (
-                                        <Localize i18n_default_text='Real account' />
-                                    ) : (
-                                        <Localize i18n_default_text='Demo account' />
-                                    );
-
                                 return (
                                     <button
                                         key={account.account_id}
@@ -158,14 +181,14 @@ const AccountSwitcher = observer(
                                         type='button'
                                     >
                                         <div className='acc-switcher__account-details'>
-                                            <Text
-                                                size='xs'
-                                                color={
-                                                    account.account_type === 'demo' ? 'tertiary' : 'secondary-alternate'
-                                                }
-                                            >
-                                                {account_type_label}
+                                            <Text size='s' color='primary' weight='bold'>
+                                                {account.account_type === 'demo' ? localize('Demo') : localize('Real')}
                                             </Text>
+                                            <Text size='xs' color='secondary'>
+                                                {account.account_id}
+                                            </Text>
+                                        </div>
+                                        <div className='acc-switcher__account-balance'>
                                             <Text size='s' color='primary' weight='bold'>
                                                 {formatted_balance} {currency_display}
                                             </Text>
@@ -174,7 +197,7 @@ const AccountSwitcher = observer(
                                 );
                             })}
                     </div>
-                    {accounts.some(account => account.account_id === current_loginid && account.account_type === 'demo') && (
+                    {selected_account_type === 'demo' && accounts.some(account => account.account_type === 'demo') && (
                         <div className='acc-switcher__demo-reset'>
                             <Button
                                 className='acc-switcher__demo-reset-button'
@@ -183,11 +206,26 @@ const AccountSwitcher = observer(
                                 size={isMobile ? 'lg' : 'md'}
                                 fullWidth
                                 disabled={is_resetting_demo_balance}
-                                label={is_resetting_demo_balance ? <Localize i18n_default_text='Resetting…' /> : <Localize i18n_default_text='Reset demo balance' />}
+                                label={
+                                    is_resetting_demo_balance ? (
+                                        <Localize i18n_default_text='Resetting…' />
+                                    ) : (
+                                        <Localize i18n_default_text='Reset demo balance' />
+                                    )
+                                }
                                 onClick={onResetDemoBalance}
                             />
-                            {reset_demo_balance_message && <p className='acc-switcher__demo-reset-message' role='status'>{reset_demo_balance_message}</p>}
+                            {reset_demo_balance_message && (
+                                <p className='acc-switcher__demo-reset-message' role='status'>
+                                    {reset_demo_balance_message}
+                                </p>
+                            )}
                         </div>
+                    )}
+                    {selected_account_type === 'real' && (
+                        <a className='acc-switcher__hub-link' href={`${getBrandUrl()}/traders-hub`}>
+                            <Localize i18n_default_text="Looking for CFD accounts? Go to Trader's Hub" />
+                        </a>
                     )}
                     {!isBridgeAvailable && (
                         <button
