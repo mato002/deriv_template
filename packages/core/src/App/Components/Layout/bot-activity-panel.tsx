@@ -4,7 +4,7 @@ import { useLocation } from 'react-router-dom';
 
 import { bot_store } from '@deriv/bot/src/Stores/bot-store';
 import { DataTable, IconTradeTypes, SymbolIconsMapper } from '@deriv/components';
-import { redirectToLogin, routes, useWS } from '@deriv/shared';
+import { routes, useWS } from '@deriv/shared';
 import { observer, StoreProvider, useStore } from '@deriv/stores';
 import {
     PositionsDrawerContent,
@@ -302,6 +302,14 @@ const BotActivityPanel = observer(({ is_mobile = false }: { is_mobile?: boolean 
     React.useEffect(() => {
         const on_panel_ready = (event: MessageEvent) => {
             if (event.origin !== window.location.origin) return;
+            if (
+                event.source === panel_iframe_ref.current?.contentWindow &&
+                event.data?.type === 'deriv-bot-command' &&
+                (event.data.command === 'run' || event.data.command === 'stop')
+            ) {
+                window.dispatchEvent(new CustomEvent('deriv-bot-command', { detail: { command: event.data.command } }));
+                return;
+            }
             if (event.data?.type === 'deriv-bot-panel-ready') {
                 setPanelReady(true);
             }
@@ -402,110 +410,6 @@ const BotActivityPanel = observer(({ is_mobile = false }: { is_mobile?: boolean 
         };
     }, [account_id]);
 
-    const requestRun = () => {
-        if (!client.is_logged_in) {
-            redirectToLogin(common.current_language);
-            return;
-        }
-        if (runtime_ready) {
-            window.dispatchEvent(new CustomEvent('deriv-bot-command', { detail: { command: 'run' } }));
-            return;
-        }
-        if (pathname.startsWith(routes.speedbot)) {
-            window.dispatchEvent(new CustomEvent('deriv-speedbot-command', { detail: { command: 'run' } }));
-            return;
-        }
-        if (pathname.startsWith(routes.quickbot)) {
-            window.dispatchEvent(new CustomEvent('deriv-quickbot-command', { detail: { command: 'run' } }));
-            return;
-        }
-        if (pathname.startsWith(routes.double_double)) {
-            window.dispatchEvent(new CustomEvent('deriv-double-double-command', { detail: { command: 'run' } }));
-            return;
-        }
-        if (pathname.startsWith(routes.bot)) {
-            window.dispatchEvent(new CustomEvent('deriv-bot-command', { detail: { command: 'run' } }));
-            return;
-        }
-        if (
-            pathname.includes('/matches') ||
-            pathname.includes('/bulk-trader') ||
-            pathname.includes('/analyser') ||
-            pathname.includes('/hedging-tool')
-        ) {
-            setActivity(current => ({ ...current, run_status: 'Preparing trade…', run_error: '' }));
-            let acknowledged = false;
-            const report = (status: string, is_error = false) => {
-                acknowledged = true;
-                const is_running =
-                    !is_error &&
-                    /preparing|starting|placing trade|trade \d+ of \d+ placed|trade submitted|auto trading started|signal trade started/i.test(
-                        status
-                    );
-                setActivity(current => ({
-                    ...current,
-                    is_running,
-                    run_status: status,
-                    run_error: is_error ? status : '',
-                }));
-            };
-            window.dispatchEvent(new CustomEvent('deriv-page-trade-command', { detail: { command: 'run', report } }));
-            window.setTimeout(() => {
-                if (!acknowledged) report('Trade action is not available on this page.', true);
-            }, 0);
-            return;
-        }
-        setActivity(current => ({
-            ...current,
-            run_status: 'Configure a trade on this page before running.',
-            run_error: 'No trade action is connected to this page.',
-        }));
-    };
-    const requestStop = () => {
-        if (runtime_ready) {
-            window.dispatchEvent(new CustomEvent('deriv-bot-command', { detail: { command: 'stop' } }));
-            return;
-        }
-        if (pathname.startsWith(routes.speedbot)) {
-            window.dispatchEvent(new CustomEvent('deriv-speedbot-command', { detail: { command: 'stop' } }));
-            return;
-        }
-        if (pathname.startsWith(routes.quickbot)) {
-            window.dispatchEvent(new CustomEvent('deriv-quickbot-command', { detail: { command: 'stop' } }));
-            return;
-        }
-        if (pathname.startsWith(routes.double_double)) {
-            window.dispatchEvent(new CustomEvent('deriv-double-double-command', { detail: { command: 'stop' } }));
-            return;
-        }
-        if (pathname.startsWith(routes.bot)) {
-            window.dispatchEvent(new CustomEvent('deriv-bot-command', { detail: { command: 'stop' } }));
-            return;
-        }
-        if (
-            pathname.includes('/matches') ||
-            pathname.includes('/bulk-trader') ||
-            pathname.includes('/analyser') ||
-            pathname.includes('/hedging-tool')
-        ) {
-            window.dispatchEvent(
-                new CustomEvent('deriv-page-trade-command', {
-                    detail: {
-                        command: 'stop',
-                        report: (status: string, is_error = false) =>
-                            setActivity(current => ({
-                                ...current,
-                                is_running: false,
-                                run_status: status,
-                                run_error: is_error ? status : '',
-                            })),
-                    },
-                })
-            );
-            return;
-        }
-        setActivity(current => ({ ...current, run_status: 'No active trade action on this page.', run_error: '' }));
-    };
     const requestReset = () => {
         if (activity.is_running) return;
         if (
@@ -600,24 +504,6 @@ const BotActivityPanel = observer(({ is_mobile = false }: { is_mobile?: boolean 
             transaction => !transaction.contract_id || !live_contract_ids.has(transaction.contract_id)
         ),
     ].sort((first, second) => second.time - first.time);
-    const closed_transactions = transactions.filter(
-        transaction => transaction.status === 'won' || transaction.status === 'lost'
-    );
-    const summary = {
-        total_stake: transactions.reduce((total, transaction) => total + Number(transaction.buy_price || 0), 0),
-        total_payout: closed_transactions.reduce(
-            (total, transaction) =>
-                total +
-                (transaction.status === 'won'
-                    ? Number(transaction.buy_price || 0) + Number(transaction.profit || 0)
-                    : 0),
-            0
-        ),
-        number_of_runs: transactions.length,
-        contracts_lost: closed_transactions.filter(transaction => transaction.status === 'lost').length,
-        contracts_won: closed_transactions.filter(transaction => transaction.status === 'won').length,
-        profit: transactions.reduce((total, transaction) => total + Number(transaction.profit || 0), 0),
-    };
     React.useEffect(() => {
         let newly_settled: TActivity['transactions'][number] | undefined;
         transactions.forEach(transaction => {
@@ -713,17 +599,6 @@ const BotActivityPanel = observer(({ is_mobile = false }: { is_mobile?: boolean 
         return (
             <>
                 <div className='mobile-activity-bar'>
-                    <button
-                        type='button'
-                        className={activity.is_running ? 'is-running' : ''}
-                        onClick={activity.is_running ? requestStop : requestRun}
-                    >
-                        {activity.is_running ? (
-                            <Localize i18n_default_text='Stop' />
-                        ) : (
-                            <Localize i18n_default_text='Run' />
-                        )}
-                    </button>
                     <div role='status' aria-live='polite'>
                         <strong className={activity.run_error ? 'is-error' : ''}>
                             {activity.run_error || activity.run_status}
@@ -772,27 +647,6 @@ const BotActivityPanel = observer(({ is_mobile = false }: { is_mobile?: boolean 
             className={`bot-activity-panel${is_collapsed ? ' bot-activity-panel--collapsed' : ''}`}
             aria-label={localize('Bot activity')}
         >
-            {!is_collapsed && pathname !== routes.bulk_trader && !pathname.startsWith(routes.bot) && (
-                <div className='bot-activity-panel__runbar'>
-                    <button
-                        type='button'
-                        className={activity.is_running ? 'is-running' : ''}
-                        onClick={activity.is_running ? requestStop : requestRun}
-                    >
-                        {activity.is_running ? (
-                            <Localize i18n_default_text='Stop' />
-                        ) : (
-                            <Localize i18n_default_text='Run' />
-                        )}
-                    </button>
-                    <div role='status' aria-live='polite'>
-                        <strong className={activity.run_error ? 'is-error' : ''}>
-                            {activity.run_error || activity.run_status}
-                        </strong>
-                        <span className={activity.is_running ? 'is-running' : ''} />
-                    </div>
-                </div>
-            )}
             <button
                 type='button'
                 className='bot-activity-panel__toggle bot-activity-panel__toggle--floating'
@@ -815,30 +669,6 @@ const BotActivityPanel = observer(({ is_mobile = false }: { is_mobile?: boolean 
                         );
                     }}
                 />
-            )}
-            {!is_collapsed && pathname !== routes.bulk_trader && !pathname.startsWith(routes.bot) && (
-                <section className='bot-activity-panel__stake-summary' aria-label={localize('Run summary')}>
-                    <div>
-                        <span>
-                            <Localize i18n_default_text='Total stake' />
-                        </span>
-                        <strong>{money(summary.total_stake)}</strong>
-                    </div>
-                    <div>
-                        <span>
-                            <Localize i18n_default_text='Total payout' />
-                        </span>
-                        <strong>{money(summary.total_payout)}</strong>
-                    </div>
-                    <div>
-                        <span>
-                            <Localize i18n_default_text='Total profit/loss' />
-                        </span>
-                        <strong className={summary.profit >= 0 ? 'is-profit' : 'is-loss'}>
-                            {formatProfit(summary.profit)}
-                        </strong>
-                    </div>
-                </section>
             )}
         </aside>
     );

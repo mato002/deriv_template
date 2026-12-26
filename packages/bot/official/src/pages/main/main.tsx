@@ -434,7 +434,16 @@ const AppWrapper = observer(() => {
         }
     };
     if (is_embedded_panel) {
-        return <RunPanel />;
+        return isDesktop ? (
+            <div className='bot-panel-embed'>
+                <RunPanel />
+                <div className='bot-panel-embed__run-strategy'>
+                    <RunStrategy />
+                </div>
+            </div>
+        ) : (
+            <RunPanel />
+        );
     }
     return (
         <React.Fragment>

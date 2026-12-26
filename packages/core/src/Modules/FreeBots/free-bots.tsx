@@ -3,7 +3,6 @@ import { useHistory } from 'react-router-dom';
 
 import { queueWorkspaceXml, routes } from '@deriv/shared';
 import { Localize } from '@deriv-com/translations';
-import { bot_store } from '@deriv/bot/src/Stores/bot-store';
 
 import { createFreeBotXml, MATECH_BOT_TEMPLATES } from './matech-bot-templates';
 
@@ -159,7 +158,6 @@ const FreeBots = () => {
     const history = useHistory();
     const [tab, setTab] = React.useState<'bots' | 'providers'>('bots');
     const [copy_status, setCopyStatus] = React.useState('');
-    const [is_fast, setIsFast] = React.useState(bot_store.speed === 'fast');
     const items = tab === 'bots' ? free_bots : wealth_providers;
 
     const loadBot = (bot: TFreeBot) => {
@@ -188,11 +186,6 @@ const FreeBots = () => {
         URL.revokeObjectURL(url);
     };
 
-    const toggleExecutionSpeed = () => {
-        const next_is_fast = !is_fast;
-        setIsFast(next_is_fast);
-        bot_store.setSpeed(next_is_fast ? 'fast' : 'normal');
-    };
 
     return (
         <div className='free-bots-page' data-testid='dt_free_bots_page'>
@@ -292,27 +285,6 @@ const FreeBots = () => {
                 </p>
             </main>
 
-            <div className='free-bots-page__runbar'>
-                <button type='button' className='free-bots-page__run' onClick={() => history.push(routes.bot)}>
-                    <span aria-hidden='true'>▶</span>
-                    <Localize i18n_default_text='Run' />
-                </button>
-                <div className='free-bots-page__execution'>
-                    <span>
-                        <Localize i18n_default_text='Execution' />
-                    </span>
-                    <strong>{is_fast ? 'FAST' : 'NORMAL'}</strong>
-                </div>
-                <button
-                    type='button'
-                    className={`free-bots-page__speed-toggle${is_fast ? ' is-fast' : ''}`}
-                    onClick={toggleExecutionSpeed}
-                    aria-label='Toggle fast execution'
-                    aria-pressed={is_fast}
-                >
-                    <span />
-                </button>
-            </div>
         </div>
     );
 };

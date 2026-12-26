@@ -11,7 +11,6 @@ import { useDevice } from '@deriv-com/ui';
 import CookieBanner from '../../Components/Elements/CookieBanner/cookie-banner.jsx';
 import PlatformNavHeader from '../../Components/Layout/platform-nav-header';
 import AppStatusBar from '../../Components/Layout/app-status-bar';
-import MobileQuickRunBar from '../../Components/Layout/mobile-quick-runbar';
 import BotActivityPanel from '../../Components/Layout/bot-activity-panel';
 import RiskDisclaimer from '../../Components/Layout/risk-disclaimer';
 import AccountLoginGate from '../../Components/Layout/account-login-gate';
@@ -42,7 +41,7 @@ const AppContents = observer(({ children }) => {
         !is_dashboard &&
         !is_charts &&
         !is_dtrader &&
-        !is_bot_builder &&
+        (!is_bot_builder || isMobile) &&
         !location.pathname.startsWith(routes.manual_digit_trader);
     const is_mobile_scrollable_page =
         isMobile &&
@@ -172,12 +171,6 @@ const AppContents = observer(({ children }) => {
                 <PersistentBotRuntime is_visible={is_bot_builder} />
             </React.Suspense>
             {isMobile && show_shared_bot_activity && <BotActivityPanel is_mobile />}
-            {isMobile &&
-                !show_shared_bot_activity &&
-                location.pathname !== routes.free_bots &&
-                location.pathname !== routes.speedbot &&
-                location.pathname !== routes.quickbot &&
-                location.pathname !== routes.double_double && <MobileQuickRunBar />}
             {!isMobile && (
                 <div className='app-contents__main'>
                     <ThemedScrollbars

@@ -237,97 +237,6 @@
         font-size: 1.1rem;
     }
 
-    &__runbar {
-        position: fixed;
-        z-index: 25;
-        right: 0;
-        bottom: env(safe-area-inset-bottom, 0px);
-        left: 0;
-        display: flex;
-        width: 100%;
-        min-height: 5.2rem;
-        align-items: stretch;
-        border-top: 1px solid #c8d7d0;
-        background: #effbf5;
-        box-shadow: 0 -0.3rem 1rem #18203320;
-    }
-
-    &__run {
-        display: flex;
-        min-width: 10rem;
-        align-items: center;
-        justify-content: center;
-        gap: 0.8rem;
-        border: 0;
-        border-radius: 0.7rem 0 0 0.7rem;
-        background: #42bcb0;
-        color: #fff;
-        font-size: 1.45rem;
-        font-weight: 800;
-        cursor: pointer;
-
-        &:hover {
-            background: #30a99e;
-        }
-    }
-
-    &__execution {
-        display: flex;
-        min-width: 0;
-        flex: 1;
-        flex-direction: column;
-        justify-content: center;
-        gap: 0.2rem;
-        padding: 0.4rem 1.2rem;
-        color: #737f7d;
-        font-size: 1rem;
-
-        strong {
-            color: #283b36;
-            font-size: 1.25rem;
-        }
-    }
-
-    &__speed-toggle {
-        display: flex;
-        width: 6rem;
-        align-items: center;
-        margin: auto 1rem auto 0;
-        padding: 0;
-        border: 0;
-        background: transparent;
-        cursor: pointer;
-
-        > span {
-            position: relative;
-            width: 4.8rem;
-            height: 2.2rem;
-            border: 1px solid #cbd8d1;
-            border-radius: 2rem;
-            background: #e0e7e3;
-
-            &:after {
-                position: absolute;
-                top: 0.2rem;
-                left: 0.2rem;
-                width: 1.6rem;
-                height: 1.6rem;
-                border-radius: 50%;
-                background: #fff;
-                box-shadow: 0 1px 3px #0003;
-                content: '';
-                transition: transform 0.16s ease;
-            }
-        }
-
-        &.is-fast > span {
-            background: #e2f4ed;
-        }
-        &.is-fast > span:after {
-            transform: translateX(2.5rem);
-            background: #45b9ad;
-        }
-    }
 }
 
 @media (max-width: 1500px) {
@@ -355,9 +264,6 @@
     }
     .free-bots-page__title-row h2 {
         font-size: 1.55rem;
-    }
-    .free-bots-page__runbar {
-        bottom: env(safe-area-inset-bottom, 0px);
     }
 }
 

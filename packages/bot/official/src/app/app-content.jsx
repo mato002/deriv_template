@@ -225,6 +225,8 @@ const AppContent = observer(() => {
                 client.setLoginId(activity.account_id);
             }
             const txs = Array.isArray(activity.transactions) ? activity.transactions : [];
+            store.run_panel?.setIsRunning(!!activity.is_running);
+            store.run_panel?.setHasOpenContract(txs.some(tx => tx.status === 'open'));
             transactions.elements = {
                 ...transactions.elements,
                 [loginid]: txs.map(tx => ({

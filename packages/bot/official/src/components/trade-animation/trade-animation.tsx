@@ -27,6 +27,7 @@ const TradeAnimation = observer(({ className, should_show_overlay }: TTradeAnima
     const { client } = useStore();
     const { active_tab } = dashboard;
     const location = useLocation();
+    const is_embedded_panel = new URLSearchParams(location.search).get('embed') === 'panel';
     const { has_active_bot, has_saved_bots } = blockly_store;
     const { isMobile } = useDevice();
 
@@ -40,13 +41,22 @@ const TradeAnimation = observer(({ className, should_show_overlay }: TTradeAnima
         performSelfExclusionCheck,
     } = run_panel;
 
+    const requestRun = React.useCallback(() => {
+        if (is_embedded_panel && window.parent !== window) {
+            window.parent.postMessage({ type: 'deriv-bot-command', command: 'run' }, window.location.origin);
+            return;
+        }
+        onRunButtonClick();
+    }, [is_embedded_panel, onRunButtonClick]);
+    const requestStop = React.useCallback(() => {
+        if (is_embedded_panel && window.parent !== window) {
+            window.parent.postMessage({ type: 'deriv-bot-command', command: 'stop' }, window.location.origin);
+            return;
+        }
+        onStopBotClick();
+    }, [is_embedded_panel, onStopBotClick]);
+
     React.useEffect(() => {
-        const runBot = () => {
-            if (!is_stop_button_visible) onRunButtonClick();
-        };
-        const stopBot = () => {
-            if (is_stop_button_visible) onStopBotClick();
-        };
         const handleCommand = (event: Event) => {
             const command =
                 event.type === 'message'
@@ -58,8 +68,8 @@ const TradeAnimation = observer(({ className, should_show_overlay }: TTradeAnima
                 const message_event = event as MessageEvent;
                 if (message_event.origin !== window.location.origin || message_event.source !== window.parent) return;
             }
-            if (command === 'run') runBot();
-            if (command === 'stop') stopBot();
+            if (command === 'run' && !is_stop_button_visible) requestRun();
+            if (command === 'stop' && is_stop_button_visible) requestStop();
             if (command === 'reset') run_panel.clearStat();
         };
         window.addEventListener('deriv-bot-command', handleCommand);
@@ -69,7 +79,7 @@ const TradeAnimation = observer(({ className, should_show_overlay }: TTradeAnima
             window.removeEventListener('deriv-bot-command', handleCommand);
             window.removeEventListener('message', handleCommand);
         };
-    }, [is_stop_button_visible, onRunButtonClick, onStopBotClick]);
+    }, [is_stop_button_visible, requestRun, requestStop, run_panel]);
 
     React.useEffect(() => {
         if (window.parent === window) return;
@@ -222,7 +232,8 @@ const TradeAnimation = observer(({ className, should_show_overlay }: TTradeAnima
 
     // Check if there are no active or saved bots
     const has_no_bots = !has_active_bot && !has_saved_bots;
-    const is_bot_builder_tab = active_tab === DBOT_TABS.BOT_BUILDER || location.pathname === '/bot';
+    const is_bot_builder_tab =
+        active_tab === DBOT_TABS.BOT_BUILDER || location.pathname === '/bot' || is_embedded_panel;
 
     // Disable the RUN button if:
     // 1. There are no active or saved bots AND the user is not in the bot builder tab
@@ -322,10 +333,10 @@ const TradeAnimation = observer(({ className, should_show_overlay }: TTradeAnima
                     onClick={() => {
                         setShouldDisable(true);
                         if (is_stop_button_visible) {
-                            onStopBotClick();
+                            requestStop();
                             return;
                         }
-                        onRunButtonClick();
+                        requestRun();
                         // Cast to any to avoid TypeScript error with subpage_name
                         rudderStackSendRunBotEvent({ subpage_name: safeActiveTab } as any);
                     }}
