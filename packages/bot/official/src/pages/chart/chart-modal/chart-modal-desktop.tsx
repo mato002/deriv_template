@@ -4,6 +4,7 @@ import DraggableResizeWrapper from '@/components/draggable/draggable-resize-wrap
 import { useStore } from '@/hooks/useStore';
 import { localize } from '@deriv-com/translations';
 import ChartWrapper from '../chart-wrapper';
+import DigitDistribution from '../digit-distribution';
 
 const ChartModalDesktop = observer(() => {
     const { dashboard } = useStore();
@@ -37,14 +38,14 @@ const ChartModalDesktop = observer(() => {
                     boundary='.main'
                     header={localize('Digit Distribution')}
                     onClose={setDigitDistributionModalVisibility}
-                    modalWidth={660}
-                    modalHeight={650}
-                    minWidth={526}
-                    minHeight={524}
+                    modalWidth={700}
+                    modalHeight={560}
+                    minWidth={560}
+                    minHeight={500}
                     enableResizing
                 >
                     <div className='chart-modal-dialog' data-testid='digit-distribution-modal-dialog'>
-                        <ChartWrapper show_digits_stats />
+                        <DigitDistribution />
                     </div>
                 </DraggableResizeWrapper>
             )}
