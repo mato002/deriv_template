@@ -45,6 +45,8 @@ export const BotRuntime = ({ is_visible }: { is_visible: boolean }) => {
     const iframe_ref = React.useRef<HTMLIFrameElement>(null);
     const pending_strategy = React.useRef<TPendingStrategy | null>(null);
     const builder_ready = React.useRef(false);
+    const is_bot_route = /^\/bot(?:\/|$)/.test(window.location.pathname);
+    const should_show_builder = is_visible || is_bot_route;
 
     const sendPendingStrategy = React.useCallback(() => {
         if (!pending_strategy.current || !builder_ready.current || !iframe_ref.current?.contentWindow) return;
@@ -188,8 +190,26 @@ export const BotRuntime = ({ is_visible }: { is_visible: boolean }) => {
 
     return (
         <div
-            className={`deriv-bot-runtime${is_visible ? ' deriv-bot-runtime--visible' : ''}`}
-            aria-hidden={!is_visible}
+            className={`deriv-bot-runtime${should_show_builder ? ' deriv-bot-runtime--visible' : ''}`}
+            aria-hidden={!should_show_builder}
+            style={
+                should_show_builder
+                    ? {
+                          position: 'fixed',
+                          zIndex: 50,
+                          top: 'var(--platform-nav-header-height, 10rem)',
+                          right: 0,
+                          bottom: window.innerWidth <= 768 ? '5.6rem' : 'var(--platform-statusbar-height, 4.4rem)',
+                          left: 0,
+                          display: 'block',
+                          width: '100vw',
+                          height: 'auto',
+                          overflow: 'visible',
+                          opacity: 1,
+                          pointerEvents: 'auto',
+                      }
+                    : undefined
+            }
         >
             <iframe
                 ref={iframe_ref}
