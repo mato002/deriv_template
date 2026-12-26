@@ -25,11 +25,6 @@ export default function ChunkLoader({ message, compact = false }: { message: str
         );
     }
 
-    // The platform hosts the Builder in an iframe. A fixed, opaque fallback
-    // can sit over the workspace during nested lazy loads and leave the frame
-    // looking blank, so let the embed render without a full-screen loader.
-    if (is_embedded_builder) return null;
-
     if (compact) {
         return (
             <div className='app-root app-root--compact-loader' role='status' aria-live='polite'>
@@ -38,6 +33,10 @@ export default function ChunkLoader({ message, compact = false }: { message: str
             </div>
         );
     }
+
+    // Keep the main embedded app's loading state visible, but avoid covering
+    // an initialized workspace with full-screen fallbacks for nested chunks.
+    if (is_embedded_builder) return null;
 
     return (
         <div className='app-root app-root--branded' role='status' aria-live='polite'>
