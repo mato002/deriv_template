@@ -1,6 +1,7 @@
 import React from 'react';
 import classNames from 'classnames';
 import { observer } from 'mobx-react-lite';
+import { useLocation } from 'react-router-dom';
 import ContractResultOverlay from '@/components/contract-result-overlay';
 import { DBOT_TABS } from '@/constants/bot-contents';
 import { contract_stages } from '@/constants/contract-stage';
@@ -25,6 +26,7 @@ const TradeAnimation = observer(({ className, should_show_overlay }: TTradeAnima
     const { dashboard, run_panel, summary_card, blockly_store, transactions, journal } = useStore();
     const { client } = useStore();
     const { active_tab } = dashboard;
+    const location = useLocation();
     const { has_active_bot, has_saved_bots } = blockly_store;
     const { isMobile } = useDevice();
 
@@ -46,11 +48,12 @@ const TradeAnimation = observer(({ className, should_show_overlay }: TTradeAnima
             if (is_stop_button_visible) onStopBotClick();
         };
         const handleCommand = (event: Event) => {
-            const command = event.type === 'message'
-                ? (event as MessageEvent<{ type?: string; command?: string }>).data?.type === 'deriv-bot-command'
-                    ? (event as MessageEvent<{ command?: string }>).data?.command
-                    : undefined
-                : (event as CustomEvent<{ command?: string }>).detail?.command;
+            const command =
+                event.type === 'message'
+                    ? (event as MessageEvent<{ type?: string; command?: string }>).data?.type === 'deriv-bot-command'
+                        ? (event as MessageEvent<{ command?: string }>).data?.command
+                        : undefined
+                    : (event as CustomEvent<{ command?: string }>).detail?.command;
             if (event.type === 'message') {
                 const message_event = event as MessageEvent;
                 if (message_event.origin !== window.location.origin || message_event.source !== window.parent) return;
@@ -70,53 +73,56 @@ const TradeAnimation = observer(({ className, should_show_overlay }: TTradeAnima
 
     React.useEffect(() => {
         if (window.parent === window) return;
-        window.parent.postMessage({
-            type: 'deriv-bot-runtime-status',
-            account_id: client.loginid || 'guest',
-            is_running: is_stop_button_visible,
-            run_status: is_stop_button_visible ? localize('Running') : localize('Ready'),
-            stats: {
-                total_stake: Number(transactions.statistics.total_stake || 0),
-                total_payout: Number(transactions.statistics.total_payout || 0),
-                number_of_runs: Number(transactions.statistics.number_of_runs || 0),
-                contracts_lost: Number(transactions.statistics.lost_contracts || 0),
-                contracts_won: Number(transactions.statistics.won_contracts || 0),
-                profit: Number(transactions.statistics.total_profit || 0),
+        window.parent.postMessage(
+            {
+                type: 'deriv-bot-runtime-status',
+                account_id: client.loginid || 'guest',
+                is_running: is_stop_button_visible,
+                run_status: is_stop_button_visible ? localize('Running') : localize('Ready'),
+                stats: {
+                    total_stake: Number(transactions.statistics.total_stake || 0),
+                    total_payout: Number(transactions.statistics.total_payout || 0),
+                    number_of_runs: Number(transactions.statistics.number_of_runs || 0),
+                    contracts_lost: Number(transactions.statistics.lost_contracts || 0),
+                    contracts_won: Number(transactions.statistics.won_contracts || 0),
+                    profit: Number(transactions.statistics.total_profit || 0),
+                },
+                transactions: transactions.transactions
+                    .filter((item: any) => item.type === 'contract' && item.data && typeof item.data === 'object')
+                    .map((item: any, index: number) => {
+                        const contract = item.data;
+                        const profit = Number(contract.profit || 0);
+                        const timestamp = Date.parse(String(contract.date_start || ''));
+                        return {
+                            id: String(contract.contract_id || index),
+                            contract_id: Number(contract.contract_id || 0) || undefined,
+                            reference: String(contract.transaction_ids?.buy || contract.contract_id || ''),
+                            trade_type: String(contract.contract_type || localize('Trade')),
+                            contract_type: String(contract.contract_type || ''),
+                            symbol: String(contract.underlying_symbol || ''),
+                            entry_spot: contract.entry_tick,
+                            exit_spot: contract.exit_tick,
+                            buy_price: Number(contract.buy_price || 0),
+                            payout: Number(contract.payout || 0),
+                            profit,
+                            status: contract.is_completed ? (profit >= 0 ? 'won' : 'lost') : 'open',
+                            time: Number.isFinite(timestamp) ? timestamp : Date.now(),
+                            currency: String(client.currency || 'USD'),
+                            duration: Number(contract.duration || 0) || undefined,
+                            duration_unit: String(contract.duration_unit || ''),
+                            current_value: Number(contract.bid_price || 0),
+                            can_sell: !!contract.is_valid_to_sell,
+                        };
+                    }),
+                journal: journal.unfiltered_messages.map((message: any) => ({
+                    id: String(message.unique_id),
+                    time: Date.parse(`${message.date} ${message.time}`) || Date.now(),
+                    type: message.message_type === 'error' ? 'error' : 'info',
+                    message: String(message.message || ''),
+                })),
             },
-            transactions: transactions.transactions
-                .filter((item: any) => item.type === 'contract' && item.data && typeof item.data === 'object')
-                .map((item: any, index: number) => {
-                    const contract = item.data;
-                    const profit = Number(contract.profit || 0);
-                    const timestamp = Date.parse(String(contract.date_start || ''));
-                    return {
-                        id: String(contract.contract_id || index),
-                        contract_id: Number(contract.contract_id || 0) || undefined,
-                        reference: String(contract.transaction_ids?.buy || contract.contract_id || ''),
-                        trade_type: String(contract.contract_type || localize('Trade')),
-                        contract_type: String(contract.contract_type || ''),
-                        symbol: String(contract.underlying_symbol || ''),
-                        entry_spot: contract.entry_tick,
-                        exit_spot: contract.exit_tick,
-                        buy_price: Number(contract.buy_price || 0),
-                        payout: Number(contract.payout || 0),
-                        profit,
-                        status: contract.is_completed ? (profit >= 0 ? 'won' : 'lost') : 'open',
-                        time: Number.isFinite(timestamp) ? timestamp : Date.now(),
-                        currency: String(client.currency || 'USD'),
-                        duration: Number(contract.duration || 0) || undefined,
-                        duration_unit: String(contract.duration_unit || ''),
-                        current_value: Number(contract.bid_price || 0),
-                        can_sell: !!contract.is_valid_to_sell,
-                    };
-                }),
-            journal: journal.unfiltered_messages.map((message: any) => ({
-                id: String(message.unique_id),
-                time: Date.parse(`${message.date} ${message.time}`) || Date.now(),
-                type: message.message_type === 'error' ? 'error' : 'info',
-                message: String(message.message || ''),
-            })),
-        }, window.location.origin);
+            window.location.origin
+        );
     }, [
         client.loginid,
         client.currency,
@@ -128,10 +134,12 @@ const TradeAnimation = observer(({ className, should_show_overlay }: TTradeAnima
         transactions.statistics.lost_contracts,
         transactions.statistics.won_contracts,
         transactions.statistics.total_profit,
-        transactions.transactions.map((item: any) => {
-            const contract = item.data && typeof item.data === 'object' ? item.data : {};
-            return `${contract.contract_id || ''}:${contract.profit || ''}:${contract.bid_price || ''}:${contract.is_completed || ''}`;
-        }).join('|'),
+        transactions.transactions
+            .map((item: any) => {
+                const contract = item.data && typeof item.data === 'object' ? item.data : {};
+                return `${contract.contract_id || ''}:${contract.profit || ''}:${contract.bid_price || ''}:${contract.is_completed || ''}`;
+            })
+            .join('|'),
         journal.unfiltered_messages.length,
     ]);
     const { account_status } = client;
@@ -214,7 +222,7 @@ const TradeAnimation = observer(({ className, should_show_overlay }: TTradeAnima
 
     // Check if there are no active or saved bots
     const has_no_bots = !has_active_bot && !has_saved_bots;
-    const is_bot_builder_tab = active_tab === DBOT_TABS.BOT_BUILDER;
+    const is_bot_builder_tab = active_tab === DBOT_TABS.BOT_BUILDER || location.pathname === '/bot';
 
     // Disable the RUN button if:
     // 1. There are no active or saved bots AND the user is not in the bot builder tab
@@ -254,28 +262,27 @@ const TradeAnimation = observer(({ className, should_show_overlay }: TTradeAnima
         // Force tooltip to always appear on top for mobile devices
         if (isMobile) {
             return 'top';
-        } else {
-            // On desktop, determine based on run panel position
-            try {
-                const runPanelElement = document.querySelector('.run__button_wrapper');
-                if (runPanelElement) {
-                    const rect = runPanelElement.getBoundingClientRect();
-                    // Ensure we have valid numbers for the comparison
-                    const rectBottom = typeof rect.bottom === 'number' ? rect.bottom : 0;
-                    const windowHeight = typeof window.innerHeight === 'number' ? window.innerHeight : 0;
-                    const isNearBottom = rectBottom > windowHeight - 150; // 150px threshold from bottom
-
-                    // If the run panel is near the bottom of the screen, show tooltip on top
-                    // Otherwise, show it on the left
-                    return isNearBottom ? 'top' : 'left';
-                }
-            } catch (error) {
-                console.error('Error determining tooltip position:', error);
-            }
-
-            // Default to left if we can't determine position
-            return 'left';
         }
+        // On desktop, determine based on run panel position
+        try {
+            const runPanelElement = document.querySelector('.run__button_wrapper');
+            if (runPanelElement) {
+                const rect = runPanelElement.getBoundingClientRect();
+                // Ensure we have valid numbers for the comparison
+                const rectBottom = typeof rect.bottom === 'number' ? rect.bottom : 0;
+                const windowHeight = typeof window.innerHeight === 'number' ? window.innerHeight : 0;
+                const isNearBottom = rectBottom > windowHeight - 150; // 150px threshold from bottom
+
+                // If the run panel is near the bottom of the screen, show tooltip on top
+                // Otherwise, show it on the left
+                return isNearBottom ? 'top' : 'left';
+            }
+        } catch (error) {
+            // Fall back to the default tooltip alignment when layout is unavailable.
+        }
+
+        // Default to left if we can't determine position
+        return 'left';
     };
 
     return (
