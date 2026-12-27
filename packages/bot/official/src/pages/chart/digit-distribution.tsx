@@ -33,9 +33,7 @@ const DigitDistribution = observer(() => {
     const [is_loading, setIsLoading] = React.useState(true);
     const [is_api_ready, setIsApiReady] = React.useState(false);
     const [error, setError] = React.useState('');
-    const subscription_ref = React.useRef<{ id: string; listener: { unsubscribe: () => void } | undefined } | undefined>(
-        undefined
-    );
+    const subscription_ref = React.useRef<{ id: string; listener: (event: MessageEvent) => void } | undefined>(undefined);
     const market = markets.find(item => item.symbol === symbol);
 
     React.useEffect(() => {
@@ -82,7 +80,9 @@ const DigitDistribution = observer(() => {
 
     React.useEffect(() => {
         let cancelled = false;
-        subscription_ref.current?.listener?.unsubscribe();
+        if (subscription_ref.current?.listener) {
+            chart_api.api?.connection?.removeEventListener('message', subscription_ref.current.listener);
+        }
         if (subscription_ref.current?.id) void chart_api.api?.forget(subscription_ref.current.id);
         subscription_ref.current = undefined;
         setTicks([]);
@@ -108,10 +108,18 @@ const DigitDistribution = observer(() => {
                 setError('');
                 const subscription_id = response?.subscription?.id;
                 if (subscription_id) {
-                    const listener = chart_api.api.onMessage()?.subscribe(({ data }: { data: any }) => {
-                        if (data?.subscription?.id !== subscription_id || data?.tick?.quote === undefined) return;
-                        setTicks(current => [...current, { quote: data.tick.quote, epoch: data.tick.epoch }].slice(-tick_count));
-                    });
+                    const listener = (event: MessageEvent) => {
+                        try {
+                            const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+                            if (data?.subscription?.id !== subscription_id || data?.tick?.quote === undefined) return;
+                            setTicks(current =>
+                                [...current, { quote: data.tick.quote, epoch: data.tick.epoch }].slice(-tick_count)
+                            );
+                        } catch {
+                            // Ignore non-JSON frames from the shared WebSocket.
+                        }
+                    };
+                    chart_api.api.connection.addEventListener('message', listener);
                     subscription_ref.current = { id: subscription_id, listener };
                 }
             } catch (subscribe_error) {
@@ -121,7 +129,9 @@ const DigitDistribution = observer(() => {
         void subscribe();
         return () => {
             cancelled = true;
-            subscription_ref.current?.listener?.unsubscribe();
+            if (subscription_ref.current?.listener) {
+                chart_api.api?.connection?.removeEventListener('message', subscription_ref.current.listener);
+            }
             if (subscription_ref.current?.id) void chart_api.api?.forget(subscription_ref.current.id);
             subscription_ref.current = undefined;
         };
