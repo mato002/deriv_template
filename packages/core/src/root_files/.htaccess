@@ -1,5 +1,15 @@
 DirectoryIndex index.html
 
+# Hashed assets can be cached long-term, but each application entry document
+# must revalidate so it never points a returning tab at removed chunk hashes.
+<IfModule mod_headers.c>
+    <FilesMatch "^index\.html$">
+        Header set Cache-Control "no-cache, no-store, must-revalidate"
+        Header set Pragma "no-cache"
+        Header set Expires "0"
+    </FilesMatch>
+</IfModule>
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
     RewriteBase /

@@ -4,7 +4,8 @@ import DraggableResizeWrapper from '@/components/draggable/draggable-resize-wrap
 import { useStore } from '@/hooks/useStore';
 import { localize } from '@deriv-com/translations';
 import ChartWrapper from '../chart-wrapper';
-import DigitDistribution from '../digit-distribution';
+
+const DigitDistribution = React.lazy(() => import('../digit-distribution'));
 
 const ChartModalDesktop = observer(() => {
     const { dashboard } = useStore();
@@ -45,7 +46,11 @@ const ChartModalDesktop = observer(() => {
                     enableResizing
                 >
                     <div className='chart-modal-dialog' data-testid='digit-distribution-modal-dialog'>
-                        <DigitDistribution />
+                        <React.Suspense
+                            fallback={<div className='digit-distribution__message'>{localize('Loading…')}</div>}
+                        >
+                            <DigitDistribution />
+                        </React.Suspense>
                     </div>
                 </DraggableResizeWrapper>
             )}

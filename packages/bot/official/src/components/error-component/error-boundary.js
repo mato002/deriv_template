@@ -8,8 +8,22 @@ class ErrorBoundary extends React.Component {
         this.state = { hasError: false };
     }
 
+    componentDidMount = () => {
+        // Allow a later one-shot retry if this tab remains open across deploys.
+        window.setTimeout(() => window.sessionStorage.removeItem('deriv_bot_chunk_reload_attempted'), 15000);
+    };
+
     componentDidCatch = (error, info) => {
         if (window.TrackJS) window.TrackJS.console.log(this.props.root_store);
+
+        // An already-open tab can keep running an entry bundle after a deploy
+        // has replaced its hashed chunks. Reload once to fetch a matching set.
+        const isChunkLoadError = /Loading (?:CSS )?chunk|ChunkLoadError/i.test(error?.message || '');
+        const reloadKey = 'deriv_bot_chunk_reload_attempted';
+        if (isChunkLoadError && !window.sessionStorage.getItem(reloadKey)) {
+            window.sessionStorage.setItem(reloadKey, '1');
+            window.setTimeout(() => window.location.reload(), 1200);
+        }
 
         this.setState({
             hasError: true,
