@@ -253,6 +253,16 @@
     justify-content: center;
 }
 
+.bot-panel-embed--runbar .bot-panel-embed__run-strategy {
+    right: auto;
+    left: 50%;
+    width: min(50rem, calc(100vw - 1.6rem));
+    transform: translateX(-50%);
+    border: 1px solid var(--border-normal);
+    border-radius: 0.8rem 0.8rem 0 0;
+    box-shadow: 0 -0.3rem 1.2rem rgb(0 0 0 / 10%);
+}
+
 .bot-panel-embed-active .run-panel__container {
     bottom: 7.2rem !important;
     height: calc(100% - 7.2rem) !important;

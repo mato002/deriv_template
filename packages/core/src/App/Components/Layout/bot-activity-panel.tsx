@@ -5,12 +5,7 @@ import { useLocation } from 'react-router-dom';
 import { bot_store } from '@deriv/bot/src/Stores/bot-store';
 import { DataTable, IconTradeTypes, SymbolIconsMapper } from '@deriv/components';
 import { routes, useWS } from '@deriv/shared';
-import { observer, StoreProvider, useStore } from '@deriv/stores';
-import {
-    PositionsDrawerContent,
-    PositionsDrawerFooter,
-} from '@deriv/trader/src/AppV2/Components/Layout/Sidebar/PositionsDrawer';
-import TraderRootStore, { TraderStoreProvider } from '@deriv/trader/src/Stores';
+import { observer, useStore } from '@deriv/stores';
 import { Localize, localize } from '@deriv-com/translations';
 
 import { getStoredToken } from 'Services/oauth';
@@ -230,13 +225,11 @@ const BotActivityPanel = observer(({ is_mobile = false }: { is_mobile?: boolean 
     const { pathname } = useLocation();
     const core_store = useStore();
     const { client, common, portfolio } = core_store;
-    const trader_store = React.useMemo(() => new TraderRootStore(core_store), [core_store]);
     const { formatAmount } = useDisplayMoney();
     const account_id = client.loginid || 'guest';
     const [tab, setTab] = React.useState<'summary' | 'transactions' | 'journal'>(bot_store.active_tab);
     const [is_collapsed, setIsCollapsed] = React.useState(false);
     const [journal_filter, setJournalFilter] = React.useState('all');
-    const [runtime_ready, setRuntimeReady] = React.useState(false);
     const [activity, setActivity] = React.useState<TActivity>(() => empty_activity(account_id));
     const [settlement_flash, setSettlementFlash] = React.useState<TActivity['transactions'][number] | null>(null);
     const seen_transaction_statuses = React.useRef(new Map<string, string>());
@@ -244,12 +237,11 @@ const BotActivityPanel = observer(({ is_mobile = false }: { is_mobile?: boolean 
         transaction: TActivity['transactions'][number];
         row: HTMLElement;
     } | null>(null);
-    const [is_detail_open, setIsDetailOpen] = React.useState(false);
     const api = useWS();
     const api_instance = api?.get?.() || api;
     const auth_token = getStoredToken();
-    const panel_iframe_ref = React.useRef<HTMLIFrameElement>(null);
-    const [panel_ready, setPanelReady] = React.useState(false);
+    const runbar_iframe_ref = React.useRef<HTMLIFrameElement>(null);
+    const [runbar_ready, setRunbarReady] = React.useState(false);
     const [is_mobile_panel_open, setIsMobilePanelOpen] = React.useState(false);
     const closeSelectedDetail = React.useCallback(() => setSelectedDetail(null), []);
 
@@ -300,47 +292,31 @@ const BotActivityPanel = observer(({ is_mobile = false }: { is_mobile?: boolean 
     ]);
 
     React.useEffect(() => {
-        const on_panel_ready = (event: MessageEvent) => {
-            if (event.origin !== window.location.origin) return;
+        const on_runbar_message = (event: MessageEvent) => {
+            if (event.origin !== window.location.origin || event.source !== runbar_iframe_ref.current?.contentWindow)
+                return;
+            if (event.data?.type === 'deriv-bot-panel-ready') {
+                setRunbarReady(true);
+                return;
+            }
             if (
-                event.source === panel_iframe_ref.current?.contentWindow &&
                 event.data?.type === 'deriv-bot-command' &&
                 (event.data.command === 'run' || event.data.command === 'stop')
             ) {
                 window.dispatchEvent(new CustomEvent('deriv-bot-command', { detail: { command: event.data.command } }));
-                return;
-            }
-            if (event.data?.type === 'deriv-bot-panel-ready') {
-                setPanelReady(true);
-            }
-            if (
-                is_mobile &&
-                event.source === panel_iframe_ref.current?.contentWindow &&
-                event.data?.type === 'deriv-bot-panel-state'
-            ) {
-                setIsMobilePanelOpen(!!event.data.is_open);
             }
         };
-        window.addEventListener('message', on_panel_ready);
-        return () => window.removeEventListener('message', on_panel_ready);
-    }, [is_mobile]);
+        window.addEventListener('message', on_runbar_message);
+        return () => window.removeEventListener('message', on_runbar_message);
+    }, []);
 
     React.useEffect(() => {
-        if (!panel_ready) return;
-        panel_iframe_ref.current?.contentWindow?.postMessage(
+        if (!runbar_ready) return;
+        runbar_iframe_ref.current?.contentWindow?.postMessage(
             { type: 'deriv-bot-activity-sync', activity },
             window.location.origin
         );
-    }, [activity, panel_ready]);
-
-    React.useEffect(() => {
-        if (!is_detail_open) return;
-        const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') setIsDetailOpen(false);
-        };
-        document.addEventListener('keydown', onKeyDown);
-        return () => document.removeEventListener('keydown', onKeyDown);
-    }, [is_detail_open]);
+    }, [activity, runbar_ready]);
 
     React.useEffect(() => {
         const refresh = () => {
@@ -378,10 +354,9 @@ const BotActivityPanel = observer(({ is_mobile = false }: { is_mobile?: boolean 
         };
         const on_runtime_status = (event: MessageEvent) => {
             if (event.origin !== window.location.origin || event.data?.type !== 'deriv-bot-runtime-status') return;
-            const runtime = document.getElementById('deriv-bot-runtime-frame') as HTMLIFrameElement | null;
+            const runtime = document.getElementById('deriv-official-bot-frame') as HTMLIFrameElement | null;
             if (event.source !== runtime?.contentWindow) return;
             if (event.data.account_id !== account_id) return;
-            setRuntimeReady(true);
             try {
                 if (localStorage.getItem('deriv_bot_pending_run') === 'true') {
                     localStorage.removeItem('deriv_bot_pending_run');
@@ -414,18 +389,7 @@ const BotActivityPanel = observer(({ is_mobile = false }: { is_mobile?: boolean 
 
     const requestReset = () => {
         if (activity.is_running) return;
-        if (
-            pathname.startsWith(routes.bot) ||
-            pathname.startsWith(routes.speedbot) ||
-            pathname.startsWith(routes.quickbot) ||
-            pathname.startsWith(routes.double_double)
-        ) {
-            window.dispatchEvent(new CustomEvent('deriv-bot-command', { detail: { command: 'reset' } }));
-        }
-        const runtime = document.getElementById('deriv-bot-runtime-frame') as HTMLIFrameElement | null;
-        if (runtime && runtime_ready) {
-            runtime.contentWindow?.postMessage({ type: 'deriv-bot-command', command: 'reset' }, window.location.origin);
-        }
+        window.dispatchEvent(new CustomEvent('deriv-bot-command', { detail: { command: 'reset' } }));
         try {
             localStorage.removeItem(storage_key(account_id, 'stats'));
             localStorage.removeItem(storage_key(account_id, 'transactions'));
@@ -437,16 +401,7 @@ const BotActivityPanel = observer(({ is_mobile = false }: { is_mobile?: boolean 
         setActivity(empty_activity(account_id));
     };
     const toggleMobileActivity = () => {
-        if (is_mobile_panel_open) {
-            panel_iframe_ref.current?.contentWindow?.postMessage(
-                { type: 'deriv-bot-panel-command', command: 'close' },
-                window.location.origin
-            );
-            setIsMobilePanelOpen(false);
-            return;
-        }
-        setPanelReady(false);
-        setIsMobilePanelOpen(true);
+        setIsMobilePanelOpen(value => !value);
     };
     const money = (value: number, source_currency = client.currency || 'USD') =>
         formatAmount(Number(value || 0), source_currency);
@@ -596,6 +551,265 @@ const BotActivityPanel = observer(({ is_mobile = false }: { is_mobile?: boolean 
         if (journal_filter === 'errors') return entry.type === 'error';
         return true;
     });
+    const open_transactions = transactions.filter(transaction => transaction.status === 'open');
+    const recent_transactions = transactions.slice(0, 4);
+    const selectTab = (next_tab: 'summary' | 'transactions' | 'journal') => {
+        bot_store.setTab(next_tab);
+        setTab(next_tab);
+    };
+    const tabs = (
+        <nav className='bot-activity-panel__tabs' aria-label={localize('Bot activity sections')}>
+            {(['summary', 'transactions', 'journal'] as const).map((tab_name, index) => {
+                const labels = [localize('Summary'), localize('Transactions'), localize('Journal')];
+                return (
+                    <button
+                        key={tab_name}
+                        type='button'
+                        className={tab === tab_name ? 'is-active' : ''}
+                        aria-current={tab === tab_name ? 'page' : undefined}
+                        onClick={() => selectTab(tab_name)}
+                    >
+                        {labels[index]}
+                    </button>
+                );
+            })}
+        </nav>
+    );
+    const summary_body = (
+        <div className='bot-activity-panel__body' role='tabpanel' aria-label={localize('Summary')}>
+            {settlement_flash && (
+                <div
+                    className={`bot-activity-panel__settlement-flash ${
+                        settlement_flash.status === 'won' ? 'is-profit' : 'is-loss'
+                    }`}
+                    role='status'
+                >
+                    <strong>{contractName(settlement_flash)}</strong>
+                    <span>
+                        {formatProfit(
+                            Number(settlement_flash.profit || 0),
+                            settlement_flash.currency || client.currency || 'USD'
+                        )}
+                    </span>
+                </div>
+            )}
+            {open_transactions.length ? (
+                <section className='bot-activity-panel__executions'>
+                    <h3>{localize('Open trades')}</h3>
+                    {open_transactions.map(transaction => (
+                        <article className='bot-activity-panel__contract is-open' key={transaction.id}>
+                            <header>
+                                <strong>{contractName(transaction)}</strong>
+                                <span>{marketName(transaction.symbol)}</span>
+                            </header>
+                            <div className='bot-activity-panel__contract-metrics'>
+                                <span>
+                                    {localize('Stake')}
+                                    <strong>
+                                        {money(transaction.buy_price, transaction.currency || client.currency || 'USD')}
+                                    </strong>
+                                </span>
+                                <span>
+                                    {localize('Potential payout')}
+                                    <strong>
+                                        {money(
+                                            transaction.payout || 0,
+                                            transaction.currency || client.currency || 'USD'
+                                        )}
+                                    </strong>
+                                </span>
+                                <span>
+                                    {localize('Entry spot')}
+                                    <strong>{transaction.entry_spot ?? '—'}</strong>
+                                </span>
+                                <span>
+                                    {localize('Current value')}
+                                    <strong>
+                                        {money(
+                                            transaction.current_value || 0,
+                                            transaction.currency || client.currency || 'USD'
+                                        )}
+                                    </strong>
+                                </span>
+                            </div>
+                        </article>
+                    ))}
+                </section>
+            ) : recent_transactions.length ? (
+                <section className='bot-activity-panel__executions'>
+                    <h3>{localize('Recent trades')}</h3>
+                    {recent_transactions.map(transaction => (
+                        <article
+                            className={`bot-activity-panel__contract ${transaction.status === 'won' ? 'is-win' : 'is-loss'}`}
+                            key={transaction.id}
+                        >
+                            <header>
+                                <strong>{contractName(transaction)}</strong>
+                                <span>{marketName(transaction.symbol)}</span>
+                            </header>
+                            <div className='bot-activity-panel__contract-metrics'>
+                                <span>
+                                    {localize('Stake')}
+                                    <strong>
+                                        {money(transaction.buy_price, transaction.currency || client.currency || 'USD')}
+                                    </strong>
+                                </span>
+                                <span>
+                                    {localize('Profit/loss')}
+                                    <strong className={Number(transaction.profit || 0) >= 0 ? 'is-profit' : 'is-loss'}>
+                                        {formatProfit(
+                                            Number(transaction.profit || 0),
+                                            transaction.currency || client.currency || 'USD'
+                                        )}
+                                    </strong>
+                                </span>
+                            </div>
+                        </article>
+                    ))}
+                </section>
+            ) : (
+                <div className='bot-activity-panel__empty-copy'>
+                    {activity.is_running
+                        ? activity.run_error || activity.run_status
+                        : localize(
+                              'Your bot trades and performance will appear here when you run a bot from the bottom control bar.'
+                          )}
+                </div>
+            )}
+        </div>
+    );
+    const transactions_body = (
+        <div className='bot-activity-panel__body' role='tabpanel' aria-label={localize('Transactions')}>
+            <div className='bot-activity-panel__table-actions'>
+                <button
+                    type='button'
+                    disabled={!transactions.length}
+                    onClick={() =>
+                        downloadCsv('bot-trades.csv', [
+                            [
+                                'Time',
+                                'Reference',
+                                'Market',
+                                'Trade type',
+                                'Entry',
+                                'Exit',
+                                'Buy price',
+                                'Payout',
+                                'Profit',
+                                'Status',
+                            ],
+                            ...transactions.map(transaction => [
+                                new Date(transaction.time).toISOString(),
+                                transaction.reference || transaction.id,
+                                transaction.symbol,
+                                contractName(transaction),
+                                transaction.entry_spot,
+                                transaction.exit_spot,
+                                transaction.buy_price,
+                                transaction.payout,
+                                transaction.profit,
+                                transaction.status,
+                            ]),
+                        ])
+                    }
+                >
+                    {localize('Download')}
+                </button>
+            </div>
+            {transactions.length ? (
+                <DataTable
+                    className='bot-activity-panel__transactions-table'
+                    columns={transaction_columns}
+                    content_loader={EmptyTableLoader}
+                    data_source={transactions}
+                    getRowSize={() => 62}
+                    keyMapper={row => (row as TActivity['transactions'][number]).id}
+                />
+            ) : (
+                <div className='bot-activity-panel__empty-copy'>
+                    {localize('No transactions yet. Run a bot to see purchased contracts here.')}
+                </div>
+            )}
+        </div>
+    );
+    const journal_body = (
+        <div className='bot-activity-panel__body' role='tabpanel' aria-label={localize('Journal')}>
+            <div className='bot-activity-panel__table-actions'>
+                <label>
+                    <span>{localize('Filter')}</span>
+                    <select value={journal_filter} onChange={event => setJournalFilter(event.target.value)}>
+                        <option value='all'>{localize('All activity')}</option>
+                        <option value='bought'>{localize('Bought')}</option>
+                        <option value='wins'>{localize('Wins')}</option>
+                        <option value='losses'>{localize('Losses')}</option>
+                        <option value='errors'>{localize('Errors')}</option>
+                    </select>
+                </label>
+            </div>
+            {filtered_journal.length ? (
+                <ul className='bot-activity-panel__list'>
+                    {filtered_journal.map(entry => (
+                        <li key={entry.id}>
+                            <div>
+                                <strong>{entry.message}</strong>
+                                <small>{formatUtcDateTime(entry.time)}</small>
+                            </div>
+                            <span>{entry.type}</span>
+                        </li>
+                    ))}
+                </ul>
+            ) : (
+                <div className='bot-activity-panel__empty-copy'>{localize('No journal entries yet.')}</div>
+            )}
+        </div>
+    );
+    const summary_footer = (
+        <>
+            <div className='bot-activity-panel__footer'>
+                <span>
+                    {localize('Total stake')}
+                    <strong>{money(activity.stats.total_stake)}</strong>
+                </span>
+                <span>
+                    {localize('Total payout')}
+                    <strong>{money(activity.stats.total_payout)}</strong>
+                </span>
+                <span>
+                    {localize('No. of runs')}
+                    <strong>{activity.stats.number_of_runs}</strong>
+                </span>
+                <span>
+                    {localize('Contracts lost')}
+                    <strong>{activity.stats.contracts_lost}</strong>
+                </span>
+                <span>
+                    {localize('Contracts won')}
+                    <strong>{activity.stats.contracts_won}</strong>
+                </span>
+                <span>
+                    {localize('Total profit/loss')}
+                    <strong className={activity.stats.profit >= 0 ? 'is-profit' : 'is-loss'}>
+                        {formatProfit(activity.stats.profit)}
+                    </strong>
+                </span>
+            </div>
+            <button
+                type='button'
+                className='bot-activity-panel__reset'
+                disabled={activity.is_running}
+                onClick={requestReset}
+            >
+                {localize('Reset')}
+            </button>
+        </>
+    );
+    const panel_content = (
+        <div className='bot-activity-panel__content'>
+            {tabs}
+            {tab === 'summary' ? summary_body : tab === 'transactions' ? transactions_body : journal_body}
+            {summary_footer}
+        </div>
+    );
 
     if (is_mobile) {
         return (
@@ -612,73 +826,66 @@ const BotActivityPanel = observer(({ is_mobile = false }: { is_mobile?: boolean 
                 </div>
                 {is_mobile_panel_open && (
                     <div className='mobile-activity-panel' role='dialog' aria-label={localize('Bot activity')}>
-                        <button
-                            type='button'
-                            className='mobile-activity-panel__close'
-                            aria-label={localize('Close activity panel')}
-                            onClick={toggleMobileActivity}
-                        >
-                            ×
-                        </button>
-                        <iframe
-                            ref={panel_iframe_ref}
-                            className='mobile-activity-panel__frame'
-                            title={localize('Deriv Run Panel')}
-                            src='/bot/official/?embed=panel&host=mobile#bot_builder'
-                            allow='clipboard-read; clipboard-write'
-                            onLoad={() => {
-                                const frame = panel_iframe_ref.current?.contentWindow;
-                                frame?.postMessage(
-                                    { type: 'deriv-bot-activity-sync', activity },
-                                    window.location.origin
-                                );
-                                frame?.postMessage(
-                                    { type: 'deriv-bot-panel-command', command: 'open' },
-                                    window.location.origin
-                                );
-                            }}
-                        />
+                        <header className='mobile-activity-panel__header'>
+                            <strong>{localize('Bot activity')}</strong>
+                            <button
+                                type='button'
+                                className='mobile-activity-panel__close'
+                                aria-label={localize('Close activity panel')}
+                                onClick={toggleMobileActivity}
+                            >
+                                ×
+                            </button>
+                        </header>
+                        {panel_content}
                     </div>
+                )}
+                {!pathname.startsWith(routes.bot) && (
+                    <iframe
+                        ref={runbar_iframe_ref}
+                        className='bot-activity-runbar'
+                        title={localize('Bot run controls')}
+                        src='/bot/official/?embed=panel&host=runbar#bot_builder'
+                        allow='clipboard-read; clipboard-write'
+                    />
                 )}
             </>
         );
     }
 
     return (
-        <aside
-            className={`bot-activity-panel${is_collapsed ? ' bot-activity-panel--collapsed' : ''}`}
-            aria-label={localize('Bot activity')}
-        >
-            <div className='bot-activity-panel__divider'>
-                <button
-                    type='button'
-                    className='bot-activity-panel__toggle bot-activity-panel__toggle--floating'
-                    aria-label={localize(is_collapsed ? 'Show activity panel' : 'Hide activity panel')}
-                    onClick={() => setIsCollapsed(value => !value)}
-                >
-                    <svg viewBox='0 0 16 24' aria-hidden='true' focusable='false'>
-                        {is_collapsed ? <path d='m2 3 5 5-5 5m6-10 5 5-5 5' /> : <path d='m14 3-5 5 5 5M8 3 3 8l5 5' />}
-                    </svg>
-                </button>
-            </div>
-            {!is_collapsed && (
-                <div className='bot-activity-panel__content'>
-                    <iframe
-                        ref={panel_iframe_ref}
-                        className='bot-activity-panel__deriv-frame'
-                        title={localize('Deriv Run Panel')}
-                        src='/bot/official/?embed=panel&host=desktop#bot_builder'
-                        allow='clipboard-read; clipboard-write'
-                        onLoad={() => {
-                            panel_iframe_ref.current?.contentWindow?.postMessage(
-                                { type: 'deriv-bot-activity-sync', activity },
-                                window.location.origin
-                            );
-                        }}
-                    />
+        <>
+            <aside
+                className={`bot-activity-panel${is_collapsed ? ' bot-activity-panel--collapsed' : ''}`}
+                aria-label={localize('Bot activity')}
+            >
+                <div className='bot-activity-panel__divider'>
+                    <button
+                        type='button'
+                        className='bot-activity-panel__toggle bot-activity-panel__toggle--floating'
+                        aria-label={localize(is_collapsed ? 'Show activity panel' : 'Hide activity panel')}
+                        onClick={() => setIsCollapsed(value => !value)}
+                    >
+                        <svg viewBox='0 0 16 24' aria-hidden='true' focusable='false'>
+                            {is_collapsed ? (
+                                <path d='m2 3 5 5-5 5m6-10 5 5-5 5' />
+                            ) : (
+                                <path d='m14 3-5 5 5 5M8 3 3 8l5 5' />
+                            )}
+                        </svg>
+                    </button>
                 </div>
-            )}
-        </aside>
+                {!is_collapsed && panel_content}
+                {selected_detail && <TransactionDetailPopover {...selected_detail} onClose={closeSelectedDetail} />}
+            </aside>
+            <iframe
+                ref={runbar_iframe_ref}
+                className='bot-activity-runbar'
+                title={localize('Bot run controls')}
+                src='/bot/official/?embed=panel&host=runbar#bot_builder'
+                allow='clipboard-read; clipboard-write'
+            />
+        </>
     );
 });
 

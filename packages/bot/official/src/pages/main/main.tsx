@@ -1,7 +1,18 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import classNames from 'classnames';
 import { observer } from 'mobx-react-lite';
-import { useLocation, useNavigate } from 'react-router-dom';
+
+import {
+    LabelPairedChartLineCaptionRegularIcon,
+    LabelPairedObjectsColumnCaptionRegularIcon,
+    LabelPairedPuzzlePieceTwoCaptionBoldIcon,
+} from '@deriv/quill-icons/LabelPaired';
+import { LegacyGuide1pxIcon } from '@deriv/quill-icons/Legacy';
+import { requestOidcAuthentication } from '@deriv-com/auth-client';
+import { Localize, localize } from '@deriv-com/translations';
+import { useDevice } from '@deriv-com/ui';
+
 import ChunkLoader from '@/components/loader/chunk-loader';
 import { generateOAuthURL } from '@/components/shared';
 import Dialog from '@/components/shared_ui/dialog';
@@ -16,19 +27,12 @@ import { useApiBase } from '@/hooks/useApiBase';
 import { useStore } from '@/hooks/useStore';
 import useTMB from '@/hooks/useTMB';
 import { handleOidcAuthFailure } from '@/utils/auth-utils';
-import {
-    LabelPairedChartLineCaptionRegularIcon,
-    LabelPairedObjectsColumnCaptionRegularIcon,
-    LabelPairedPuzzlePieceTwoCaptionBoldIcon,
-} from '@deriv/quill-icons/LabelPaired';
-import { LegacyGuide1pxIcon } from '@deriv/quill-icons/Legacy';
-import { requestOidcAuthentication } from '@deriv-com/auth-client';
-import { Localize, localize } from '@deriv-com/translations';
-import { useDevice } from '@deriv-com/ui';
+
 import RunPanel from '../../components/run-panel';
 import ChartModal from '../chart/chart-modal';
 import Dashboard from '../dashboard';
 import RunStrategy from '../dashboard/run-strategy';
+
 import './main.scss';
 
 const ChartWrapper = lazy(() => import('../chart/chart-wrapper'));
@@ -71,6 +75,7 @@ const AppWrapper = observer(() => {
     const embed_mode = new URLSearchParams(location.search).get('embed');
     const is_embedded_builder = embed_mode === 'builder';
     const is_embedded_panel = embed_mode === 'panel';
+    const is_runbar_panel = is_embedded_panel && new URLSearchParams(location.search).get('host') === 'runbar';
     const is_desktop_panel = is_embedded_panel && new URLSearchParams(location.search).get('host') === 'desktop';
     const isDesktop = is_device_desktop || is_desktop_panel;
     const navigate = useNavigate();
@@ -445,6 +450,15 @@ const AppWrapper = observer(() => {
         }
     };
     if (is_embedded_panel) {
+        if (is_runbar_panel) {
+            return (
+                <div className='bot-panel-embed bot-panel-embed--runbar'>
+                    <div className='bot-panel-embed__run-strategy'>
+                        <RunStrategy />
+                    </div>
+                </div>
+            );
+        }
         return isDesktop ? (
             <div className='bot-panel-embed'>
                 <RunPanel />
