@@ -85,6 +85,19 @@
             min-height: 100%;
         }
 
+        .app-contents__main {
+            display: flex;
+            flex: 1 1 auto;
+            min-width: 0;
+            min-height: 0;
+        }
+
+        .app-contents__main > .dc-themed-scrollbars {
+            flex: 1 1 auto;
+            min-width: 0;
+            min-height: 0;
+        }
+
         /* One shell nav only — hide leftover page headers from trader/bot bundles. */
         .trade__header,
         .bot-header,

@@ -72,20 +72,20 @@
 
 .bot-activity-runbar {
     position: fixed;
-    right: 0;
-    bottom: var(--platform-statusbar-height, 4.4rem);
-    left: 0;
+    bottom: 0;
+    left: 50%;
     z-index: 45;
-    width: 100%;
-    height: 7.2rem;
+    width: min(50rem, calc(100vw - 1.6rem));
+    height: var(--platform-statusbar-height, 4.4rem);
     border: 0;
     background: transparent;
+    transform: translateX(-50%);
 }
 
 .mobile-activity-bar {
     position: fixed;
     right: 0;
-    bottom: calc(var(--platform-statusbar-height, 4.4rem) + 7.2rem);
+    bottom: var(--platform-statusbar-height, 4.4rem);
     left: 0;
     z-index: 44;
     display: flex;
@@ -120,7 +120,7 @@
     }
 
     .bot-activity-runbar {
-        bottom: var(--platform-statusbar-height, 4.4rem);
-        height: 7.2rem;
+        bottom: 0;
+        height: var(--platform-statusbar-height, 4.4rem);
     }
 }

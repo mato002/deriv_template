@@ -576,9 +576,11 @@ const AppWrapper = observer(() => {
             </div>
             {isDesktop ? (
                 <>
-                    <div className='main__run-strategy-wrapper'>
-                        <RunStrategy />
-                    </div>
+                    {!is_embedded_builder && (
+                        <div className='main__run-strategy-wrapper'>
+                            <RunStrategy />
+                        </div>
+                    )}
                     <RunPanel />
                     <ChartModal />
                     <TradingViewModal />

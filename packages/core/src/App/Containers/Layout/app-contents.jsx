@@ -178,7 +178,7 @@ const AppContents = observer(({ children }) => {
                     >
                         {page_content}
                     </ThemedScrollbars>
-                    {show_shared_bot_activity && <BotActivityPanel />}
+                    {show_platform_header && <BotActivityPanel hide_panel={is_bot_builder} />}
                 </div>
             )}
             {!isMobile && show_platform_header && <RiskDisclaimer />}
