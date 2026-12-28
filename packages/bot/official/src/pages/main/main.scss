@@ -177,12 +177,24 @@
     }
 
     &__run-strategy-wrapper {
-        inset-inline-end: 1.6rem;
-        top: 1.6rem;
-        z-index: 2;
+        position: fixed;
+        z-index: 45;
+        inset-inline-end: auto;
+        bottom: var(--platform-statusbar-height, 4.4rem);
+        left: 50%;
+        display: flex;
+        width: min(50rem, calc(100vw - 1.6rem));
+        height: 7.2rem;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--border-normal);
+        border-radius: 0.8rem 0.8rem 0 0;
+        background: var(--general-main-1);
+        box-shadow: 0 -0.3rem 1.2rem rgb(0 0 0 / 10%);
+        transform: translateX(-50%);
 
-        @include desktop-screen {
-            position: absolute;
+        .toolbar__section {
+            justify-content: center;
         }
 
         .animation {
