@@ -213,6 +213,22 @@
     }
 }
 
+.bot-panel-embed--activity .run-panel__container {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    transform: none !important;
+}
+
+.bot-panel-embed--activity .dc-drawer__toggle {
+    display: none !important;
+}
+
+.bot-panel-embed--activity .dc-drawer__container--right {
+    padding-inline-start: 0;
+}
+
 // The hosted platform shell imports this component after the layout stylesheet.
 // Keep the desktop drawer sizing here as well so the panel reaches the bottom
 // of the page even when the component styles are injected later.

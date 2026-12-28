@@ -132,7 +132,8 @@ const DrawerHeader = ({ is_clear_stat_disabled, is_mobile, is_drawer_open, onCle
 const DrawerContent = ({ active_index, is_drawer_open, active_tour, setActiveTabIndex, ...props }: TDrawerContent) => {
     const { isDesktop: is_device_desktop } = useDevice();
     const search_params = new URLSearchParams(window.location.search);
-    const is_desktop_panel = search_params.get('embed') === 'panel' && search_params.get('host') === 'desktop';
+    const is_desktop_panel =
+        search_params.get('embed') === 'panel' && ['desktop', 'activity'].includes(search_params.get('host') || '');
     const isDesktop = is_device_desktop || is_desktop_panel;
     // Use the useBlockScroll hook to prevent body scrolling when drawer is open on mobile
 
@@ -254,7 +255,10 @@ const StatisticsInfoModal = ({
 const RunPanel = observer(() => {
     const { run_panel, dashboard, transactions } = useStore();
     const { client } = useStore();
-    const { isDesktop } = useDevice();
+    const { isDesktop: is_device_desktop } = useDevice();
+    const search_params = new URLSearchParams(window.location.search);
+    const is_activity_panel = search_params.get('embed') === 'panel' && search_params.get('host') === 'activity';
+    const isDesktop = is_device_desktop || is_activity_panel;
     const { currency } = client;
     const {
         active_index,
@@ -340,7 +344,7 @@ const RunPanel = observer(() => {
                 >
                     {content}
                 </Drawer>
-                {!isDesktop && <MobileDrawerFooter />}
+                {!isDesktop && !is_activity_panel && <MobileDrawerFooter />}
             </div>
             <SelfExclusion onRunButtonClick={onRunButtonClick} />
             <StatisticsInfoModal

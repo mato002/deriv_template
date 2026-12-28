@@ -75,17 +75,19 @@ const AppWrapper = observer(() => {
     const embed_mode = new URLSearchParams(location.search).get('embed');
     const is_embedded_builder = embed_mode === 'builder';
     const is_embedded_panel = embed_mode === 'panel';
-    const is_runbar_panel = is_embedded_panel && new URLSearchParams(location.search).get('host') === 'runbar';
-    const is_desktop_panel = is_embedded_panel && new URLSearchParams(location.search).get('host') === 'desktop';
+    const panel_host = new URLSearchParams(location.search).get('host');
+    const is_runbar_panel = is_embedded_panel && panel_host === 'runbar';
+    const is_activity_panel = is_embedded_panel && panel_host === 'activity';
+    const is_desktop_panel = is_embedded_panel && (panel_host === 'desktop' || is_activity_panel);
     const isDesktop = is_device_desktop || is_desktop_panel;
     const navigate = useNavigate();
 
     useEffect(() => {
-        if (!is_desktop_panel) return undefined;
+        if (!is_desktop_panel || is_activity_panel) return undefined;
 
         document.body.classList.add('bot-panel-embed-active');
         return () => document.body.classList.remove('bot-panel-embed-active');
-    }, [is_desktop_panel]);
+    }, [is_activity_panel, is_desktop_panel]);
 
     const [left_tab_shadow, setLeftTabShadow] = useState<boolean>(false);
     const [right_tab_shadow, setRightTabShadow] = useState<boolean>(false);
@@ -456,6 +458,13 @@ const AppWrapper = observer(() => {
                     <div className='bot-panel-embed__run-strategy'>
                         <RunStrategy />
                     </div>
+                </div>
+            );
+        }
+        if (is_activity_panel) {
+            return (
+                <div className='bot-panel-embed bot-panel-embed--activity'>
+                    <RunPanel />
                 </div>
             );
         }

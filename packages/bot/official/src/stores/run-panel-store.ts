@@ -1,8 +1,7 @@
 import { action, computed, makeObservable, observable, reaction, runInAction } from 'mobx';
 import { botNotification } from '@/components/bot-notification/bot-notification';
 import { notification_message } from '@/components/bot-notification/bot-notification-utils';
-import { isSafari, mobileOSDetect, standalone_routes } from '@/components/shared';
-import { redirectToSignUp } from '@/components/shared';
+import { isSafari, mobileOSDetect, standalone_routes, redirectToSignUp } from '@/components/shared';
 import { contract_stages, TContractStage } from '@/constants/contract-stage';
 import { run_panel } from '@/constants/run-panel';
 import { ErrorTypes, MessageTypes, observer, unrecoverable_errors } from '@/external/bot-skeleton';
@@ -308,6 +307,10 @@ export default class RunPanelStore {
         summary_card.clear();
         transactions.clear();
         this.setContractStage(contract_stages.NOT_RUNNING);
+        const search_params = new URLSearchParams(window.location.search);
+        if (search_params.get('embed') === 'panel' && search_params.get('host') === 'activity') {
+            window.parent.postMessage({ type: 'deriv-bot-activity-cleared' }, window.location.origin);
+        }
     };
 
     toggleStatisticsInfoModal = () => {
