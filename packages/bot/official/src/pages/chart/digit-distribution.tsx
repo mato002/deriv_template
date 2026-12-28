@@ -1,8 +1,11 @@
 import React from 'react';
 import { observer } from 'mobx-react-lite';
+
+import { localize } from '@deriv-com/translations';
+
 import chart_api from '@/external/bot-skeleton/services/api/chart-api';
 import { useStore } from '@/hooks/useStore';
-import { localize } from '@deriv-com/translations';
+
 import './digit-distribution.scss';
 
 type TMarket = {
@@ -33,7 +36,9 @@ const DigitDistribution = observer(() => {
     const [is_loading, setIsLoading] = React.useState(true);
     const [is_api_ready, setIsApiReady] = React.useState(false);
     const [error, setError] = React.useState('');
-    const subscription_ref = React.useRef<{ id: string; listener: (event: MessageEvent) => void } | undefined>(undefined);
+    const subscription_ref = React.useRef<{ id: string; listener: (event: MessageEvent) => void } | undefined>(
+        undefined
+    );
     const market = markets.find(item => item.symbol === symbol);
 
     React.useEffect(() => {
@@ -43,14 +48,36 @@ const DigitDistribution = observer(() => {
             setError('');
             try {
                 await chart_api.init();
-                if (chart_api.api?.connection?.readyState === 1) await chart_api.authorizeChartConnection();
-                const authorization_deadline = Date.now() + 12000;
-                while (!chart_api.is_authorized && Date.now() < authorization_deadline) {
-                    await new Promise(resolve => window.setTimeout(resolve, 100));
+                const api = chart_api.api;
+                const connection = api?.connection;
+                if (!api || !connection) throw new Error(localize('Could not connect to the market data service.'));
+                if (connection.readyState !== WebSocket.OPEN) {
+                    await new Promise<void>((resolve, reject) => {
+                        const timeout = window.setTimeout(
+                            () => reject(new Error(localize('Market data connection timed out.'))),
+                            10000
+                        );
+                        const cleanup = () => {
+                            window.clearTimeout(timeout);
+                            connection.removeEventListener('open', on_open);
+                            connection.removeEventListener('error', on_error);
+                        };
+                        const on_open = () => {
+                            cleanup();
+                            resolve();
+                        };
+                        const on_error = () => {
+                            cleanup();
+                            reject(new Error(localize('Could not connect to the market data service.')));
+                        };
+                        connection.addEventListener('open', on_open, { once: true });
+                        connection.addEventListener('error', on_error, { once: true });
+                        if (connection.readyState === WebSocket.OPEN) on_open();
+                    });
                 }
-                if (!chart_api.is_authorized) throw new Error(localize('Could not connect to the market data service.'));
                 if (!cancelled) setIsApiReady(true);
-                const response = await chart_api.api.send({ active_symbols: 'brief' });
+                // Public tick and symbol data does not require a logged-in trading account.
+                const response = await api.send({ active_symbols: 'brief' });
                 if (response?.error) throw new Error(response.error.message || localize('Could not load markets.'));
                 const available_markets = (response?.active_symbols || [])
                     .filter((item: TMarket) => item.symbol && item.display_name && item.market === 'synthetic_index')
@@ -67,12 +94,13 @@ const DigitDistribution = observer(() => {
                     if (!available_markets.length) setError(localize('No synthetic markets are available.'));
                 }
             } catch (load_error) {
-                if (!cancelled) setError(load_error instanceof Error ? load_error.message : localize('Could not load markets.'));
+                if (!cancelled)
+                    setError(load_error instanceof Error ? load_error.message : localize('Could not load markets.'));
             } finally {
                 if (!cancelled) setIsLoading(false);
             }
         };
-        void load_markets();
+        load_markets();
         return () => {
             cancelled = true;
         };
@@ -83,7 +111,7 @@ const DigitDistribution = observer(() => {
         if (subscription_ref.current?.listener) {
             chart_api.api?.connection?.removeEventListener('message', subscription_ref.current.listener);
         }
-        if (subscription_ref.current?.id) void chart_api.api?.forget(subscription_ref.current.id);
+        if (subscription_ref.current?.id) chart_api.api?.forget(subscription_ref.current.id).catch(() => undefined);
         subscription_ref.current = undefined;
         setTicks([]);
         if (!is_api_ready || !symbol || !chart_api.api) return undefined;
@@ -98,10 +126,12 @@ const DigitDistribution = observer(() => {
                     subscribe: 1,
                 });
                 if (cancelled) {
-                    if (response?.subscription?.id) void chart_api.api.forget(response.subscription.id);
+                    if (response?.subscription?.id)
+                        chart_api.api.forget(response.subscription.id).catch(() => undefined);
                     return;
                 }
-                if (response?.error) throw new Error(response.error.message || localize('Could not load tick history.'));
+                if (response?.error)
+                    throw new Error(response.error.message || localize('Could not load tick history.'));
                 const prices = response?.history?.prices || [];
                 const times = response?.history?.times || [];
                 setTicks(prices.map((quote: number | string, index: number) => ({ quote, epoch: times[index] })));
@@ -123,16 +153,21 @@ const DigitDistribution = observer(() => {
                     subscription_ref.current = { id: subscription_id, listener };
                 }
             } catch (subscribe_error) {
-                if (!cancelled) setError(subscribe_error instanceof Error ? subscribe_error.message : localize('Could not load tick history.'));
+                if (!cancelled)
+                    setError(
+                        subscribe_error instanceof Error
+                            ? subscribe_error.message
+                            : localize('Could not load tick history.')
+                    );
             }
         };
-        void subscribe();
+        subscribe();
         return () => {
             cancelled = true;
             if (subscription_ref.current?.listener) {
                 chart_api.api?.connection?.removeEventListener('message', subscription_ref.current.listener);
             }
-            if (subscription_ref.current?.id) void chart_api.api?.forget(subscription_ref.current.id);
+            if (subscription_ref.current?.id) chart_api.api?.forget(subscription_ref.current.id).catch(() => undefined);
             subscription_ref.current = undefined;
         };
     }, [is_api_ready, symbol, tick_count]);
@@ -141,8 +176,12 @@ const DigitDistribution = observer(() => {
     const digit_counts = Array.from({ length: 10 }, (_, digit) => digit_history.filter(item => item === digit).length);
     const even_count = digit_history.filter(digit => digit % 2 === 0).length;
     const odd_count = digit_history.length - even_count;
-    const rises = ticks.slice(1).reduce((count, tick, index) => count + (Number(tick.quote) > Number(ticks[index].quote) ? 1 : 0), 0);
-    const falls = ticks.slice(1).reduce((count, tick, index) => count + (Number(tick.quote) < Number(ticks[index].quote) ? 1 : 0), 0);
+    const rises = ticks
+        .slice(1)
+        .reduce((count, tick, index) => count + (Number(tick.quote) > Number(ticks[index].quote) ? 1 : 0), 0);
+    const falls = ticks
+        .slice(1)
+        .reduce((count, tick, index) => count + (Number(tick.quote) < Number(ticks[index].quote) ? 1 : 0), 0);
     const over = digit_history.filter(digit => digit > 4).length;
     const under = digit_history.length - over;
     const latest_price = ticks[ticks.length - 1]?.quote;
@@ -153,8 +192,12 @@ const DigitDistribution = observer(() => {
         return (
             <div className='digit-distribution__bar-card'>
                 <div className='digit-distribution__bar-labels'>
-                    <span>{left_label} {left_percentage.toFixed(1)}%</span>
-                    <span>{right_label} {(100 - left_percentage).toFixed(1)}%</span>
+                    <span>
+                        {left_label} {left_percentage.toFixed(1)}%
+                    </span>
+                    <span>
+                        {right_label} {(100 - left_percentage).toFixed(1)}%
+                    </span>
                 </div>
                 <div className='digit-distribution__bar-track'>
                     <span style={{ width: `${left_percentage}%` }} />
@@ -168,14 +211,26 @@ const DigitDistribution = observer(() => {
             <div className='digit-distribution__controls'>
                 <label>
                     <span>{localize('Selected market')}</span>
-                    <select value={symbol} onChange={event => setSymbol(event.target.value)} disabled={is_loading || !markets.length}>
-                        {markets.map(item => <option key={item.symbol} value={item.symbol}>{item.display_name}</option>)}
+                    <select
+                        value={symbol}
+                        onChange={event => setSymbol(event.target.value)}
+                        disabled={is_loading || !markets.length}
+                    >
+                        {markets.map(item => (
+                            <option key={item.symbol} value={item.symbol}>
+                                {item.display_name}
+                            </option>
+                        ))}
                     </select>
                 </label>
                 <label className='digit-distribution__tick-select'>
                     <span>{localize('Ticks')}</span>
                     <select value={tick_count} onChange={event => setTickCount(Number(event.target.value))}>
-                        {TICK_OPTIONS.map(count => <option key={count} value={count}>{count}</option>)}
+                        {TICK_OPTIONS.map(count => (
+                            <option key={count} value={count}>
+                                {count}
+                            </option>
+                        ))}
                     </select>
                 </label>
                 <div className='digit-distribution__price'>
@@ -183,8 +238,16 @@ const DigitDistribution = observer(() => {
                     <strong>{latest_price === undefined ? '—' : Number(latest_price).toFixed(price_precision)}</strong>
                 </div>
             </div>
-            {error ? <div className='digit-distribution__message' role='status'>{error}</div> : null}
-            {!error && is_loading ? <div className='digit-distribution__message' role='status'>{localize('Retrieving market data…')}</div> : null}
+            {error ? (
+                <div className='digit-distribution__message' role='status'>
+                    {error}
+                </div>
+            ) : null}
+            {!error && is_loading ? (
+                <div className='digit-distribution__message' role='status'>
+                    {localize('Retrieving market data…')}
+                </div>
+            ) : null}
             {!error && !is_loading && (
                 <React.Fragment>
                     <div className='digit-distribution__digits'>
@@ -205,7 +268,10 @@ const DigitDistribution = observer(() => {
                     </div>
                     <div className='digit-distribution__recent' aria-label={localize('Most recent digits')}>
                         {digit_history.slice(-10).map((digit, index) => (
-                            <span className={`digit-distribution__recent-digit${digit % 2 === 0 ? ' is-even' : ' is-odd'}`} key={`${index}-${digit}`}>
+                            <span
+                                className={`digit-distribution__recent-digit${digit % 2 === 0 ? ' is-even' : ' is-odd'}`}
+                                key={`${index}-${digit}`}
+                            >
                                 {digit}
                             </span>
                         ))}

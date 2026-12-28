@@ -1,8 +1,11 @@
 import React from 'react';
 import { observer } from 'mobx-react-lite';
+
+import { localize } from '@deriv-com/translations';
+
 import DraggableResizeWrapper from '@/components/draggable/draggable-resize-wrapper';
 import { useStore } from '@/hooks/useStore';
-import { localize } from '@deriv-com/translations';
+
 import ChartWrapper from '../chart-wrapper';
 
 const DigitDistribution = React.lazy(() => import('../digit-distribution'));
@@ -39,11 +42,10 @@ const ChartModalDesktop = observer(() => {
                     boundary='.main'
                     header={localize('Digit Distribution')}
                     onClose={setDigitDistributionModalVisibility}
-                    modalWidth={700}
-                    modalHeight={560}
-                    minWidth={560}
-                    minHeight={500}
-                    enableResizing
+                    modalWidth={680}
+                    modalHeight={520}
+                    minWidth={520}
+                    minHeight={420}
                 >
                     <div className='chart-modal-dialog' data-testid='digit-distribution-modal-dialog'>
                         <React.Suspense
