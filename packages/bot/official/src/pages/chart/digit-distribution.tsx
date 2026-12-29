@@ -3,6 +3,7 @@ import { observer } from 'mobx-react-lite';
 
 import { localize } from '@deriv-com/translations';
 
+import { api_base } from '@/external/bot-skeleton/services/api/api-base';
 import chart_api from '@/external/bot-skeleton/services/api/chart-api';
 import { useStore } from '@/hooks/useStore';
 
@@ -18,6 +19,19 @@ type TMarket = {
 type TTick = { quote: number | string; epoch?: number };
 
 const TICK_OPTIONS = [100, 250, 500, 1000];
+const MARKET_REQUEST_TIMEOUT = 10000;
+
+const withTimeout = <T,>(request: Promise<T>, message: string) => {
+    let timeout: number | undefined;
+    return Promise.race([
+        request,
+        new Promise<T>((_, reject) => {
+            timeout = window.setTimeout(() => reject(new Error(message)), MARKET_REQUEST_TIMEOUT);
+        }),
+    ]).finally(() => {
+        if (timeout !== undefined) window.clearTimeout(timeout);
+    });
+};
 
 const getLastDigit = (quote: number | string, pip?: number) => {
     const numeric_quote = Number(quote);
@@ -76,10 +90,27 @@ const DigitDistribution = observer(() => {
                     });
                 }
                 if (!cancelled) setIsApiReady(true);
-                // Public tick and symbol data does not require a logged-in trading account.
-                const response = await api.send({ active_symbols: 'brief' });
-                if (response?.error) throw new Error(response.error.message || localize('Could not load markets.'));
-                const available_markets = (response?.active_symbols || [])
+                // Prefer the app's shared catalogue so this modal uses the same markets
+                // as the bot blocks and other trading pages.
+                let active_symbols = api_base.active_symbols as TMarket[];
+                if (!active_symbols.length && api_base.active_symbols_promise) {
+                    await withTimeout(
+                        api_base.active_symbols_promise,
+                        localize('Market list is taking too long to load. Please try again.')
+                    );
+                    active_symbols = api_base.active_symbols as TMarket[];
+                }
+                if (!active_symbols.length) {
+                    // Public symbol data is available while logged out too. Bound this
+                    // fallback request so the dialog can always leave its loading state.
+                    const response = await withTimeout(
+                        api.send({ active_symbols: 'brief' }),
+                        localize('Market list is taking too long to load. Please try again.')
+                    );
+                    if (response?.error) throw new Error(response.error.message || localize('Could not load markets.'));
+                    active_symbols = response?.active_symbols || [];
+                }
+                const available_markets = active_symbols
                     .filter((item: TMarket) => item.symbol && item.display_name && item.market === 'synthetic_index')
                     .sort((a: TMarket, b: TMarket) => a.display_name.localeCompare(b.display_name));
                 if (!cancelled) {
