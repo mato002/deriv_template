@@ -321,9 +321,7 @@ const RunPanel = observer(() => {
         />
     );
 
-    const embed_params = new URLSearchParams(window.location.search);
-    const embed_mode = embed_params.get('embed');
-    const is_activity_panel = embed_mode === 'panel' && embed_params.get('host') === 'activity';
+    const embed_mode = search_params.get('embed');
     const is_embedded_builder = embed_mode === 'builder' || embed_mode === 'panel';
     if (active_tour === 'bot_builder' && !is_embedded_builder) return null;
 
