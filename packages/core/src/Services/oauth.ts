@@ -1,4 +1,10 @@
-import { getAuthBaseUrl, getOAuthClientId, getOAuthRedirectUri, getOAuthScopes } from '@deriv/shared';
+import {
+    getAuthBaseUrl,
+    getLegacyOAuthAuthorizeUrl,
+    getOAuthClientId,
+    getOAuthRedirectUri,
+    getOAuthScopes,
+} from '@deriv/shared';
 
 // ---------------------------------------------------------------------------
 // PKCE helpers
@@ -90,6 +96,9 @@ export const captureLegacyOAuthCallback = (): boolean => {
 };
 
 export const generateOAuthURL = async (): Promise<string> => {
+    const is_local = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
+    if (!is_local) return getLegacyOAuthAuthorizeUrl();
+
     const verifier = generateCodeVerifier();
     const challenge = await generateCodeChallenge(verifier);
     storePKCEVerifier(verifier);
