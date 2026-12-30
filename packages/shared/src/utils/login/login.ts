@@ -1,11 +1,4 @@
-import {
-    getAuthBaseUrl,
-    getLegacyOAuthAuthorizeUrl,
-    getOAuthClientId,
-    getOAuthRedirectUri,
-    getOAuthScopes,
-    getSignupUrl,
-} from '../brand';
+import { getAuthBaseUrl, getOAuthClientId, getOAuthRedirectUri, getOAuthScopes, getSignupUrl } from '../brand';
 
 // ---------------------------------------------------------------------------
 // PKCE helpers (duplicated here to avoid circular dependency with core)
@@ -53,14 +46,6 @@ export const redirectToLogin = async (_language?: string): Promise<void> => {
         const https_url = `https://${window.location.host}${window.location.pathname}${window.location.search}`;
         sessionStorage.setItem('oauth_start_login', '1');
         window.location.replace(https_url);
-        return;
-    }
-
-    // Hosted sites use Deriv's registered app URL. The custom PKCE flow is
-    // reserved for local development because hosted auth.deriv.com requests
-    // have been rejected before the account login screen is reached.
-    if (!is_local) {
-        window.location.replace(getLegacyOAuthAuthorizeUrl());
         return;
     }
 
