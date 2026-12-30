@@ -337,6 +337,7 @@ const RunPanel = observer(() => {
                     contentClassName='run-panel__content'
                     header={header}
                     footer={isDesktop && footer}
+                    forceDesktop={is_activity_panel}
                     is_open={is_activity_panel || is_drawer_open}
                     toggleDrawer={is_activity_panel ? () => undefined : toggleDrawer}
                     width={366}

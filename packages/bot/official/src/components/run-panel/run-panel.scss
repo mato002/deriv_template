@@ -229,6 +229,10 @@
     padding-inline-start: 0;
 }
 
+.bot-panel-embed--activity .dc-drawer__container {
+    height: 100% !important;
+}
+
 // The hosted platform shell imports this component after the layout stylesheet.
 // Keep the desktop drawer sizing here as well so the panel reaches the bottom
 // of the page even when the component styles are injected later.

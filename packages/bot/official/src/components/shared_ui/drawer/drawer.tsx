@@ -11,6 +11,7 @@ type TDrawer = {
     header?: React.ReactElement;
     width?: number;
     zIndex?: number;
+    forceDesktop?: boolean;
     is_open: boolean;
     toggleDrawer?: (prop: boolean) => void;
 };
@@ -24,10 +25,12 @@ const Drawer = ({
     header,
     width = 250,
     zIndex = 4,
+    forceDesktop = false,
     ...props
 }: React.PropsWithChildren<TDrawer>) => {
     const [is_open, setIsOpen] = React.useState(props.is_open);
-    const { isDesktop } = useDevice();
+    const { isDesktop: is_device_desktop } = useDevice();
+    const isDesktop = forceDesktop || is_device_desktop;
 
     React.useEffect(() => {
         setIsOpen(props.is_open);
