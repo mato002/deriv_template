@@ -213,24 +213,140 @@
     }
 }
 
-.bot-panel-embed--activity .run-panel__container {
-    position: fixed !important;
-    inset: 0 !important;
-    width: 100% !important;
-    height: 100% !important;
-    transform: none !important;
-}
+.bot-panel-embed--activity {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
 
-.bot-panel-embed--activity .dc-drawer__toggle {
-    display: none !important;
-}
+    .run-panel {
+        width: 100%;
+        height: 100%;
+    }
 
-.bot-panel-embed--activity .dc-drawer__container--right {
-    padding-inline-start: 0;
-}
+    .run-panel__container {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        max-height: 100% !important;
+        transform: none !important;
+        display: flex !important;
+        flex-direction: row !important;
+    }
 
-.bot-panel-embed--activity .dc-drawer__container {
-    height: 100% !important;
+    .dc-drawer__toggle {
+        display: none !important;
+    }
+
+    .dc-drawer__container,
+    .dc-drawer__container--right {
+        display: flex !important;
+        flex: 1 1 auto !important;
+        flex-direction: column !important;
+        width: 100% !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        padding-inline-start: 0 !important;
+    }
+
+    .dc-drawer__content,
+    .run-panel__content {
+        display: flex !important;
+        flex: 1 1 auto !important;
+        flex-direction: column !important;
+        justify-content: flex-start !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+    }
+
+    .dc-tabs {
+        display: flex !important;
+        flex: 1 1 auto !important;
+        flex-direction: column !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+
+        > div:first-child {
+            flex: 0 0 auto !important;
+        }
+
+        &__list {
+            display: flex !important;
+            width: 100% !important;
+            justify-content: center !important;
+        }
+
+        &__item {
+            flex: 1 1 0 !important;
+            width: auto !important;
+            padding: 0 0.8rem !important;
+        }
+
+        &__content {
+            display: flex !important;
+            flex: 1 1 auto !important;
+            flex-direction: column !important;
+            min-height: 0 !important;
+            overflow: hidden !important;
+        }
+    }
+
+    .run-panel-tab__content,
+    .run-panel-tab__content--mobile,
+    .run-panel-tab__content--no-stat {
+        position: static !important;
+        inset: auto !important;
+        width: 100% !important;
+        height: 100% !important;
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+    }
+
+    .run-panel-tab__content--summary-tab {
+        padding: 0.8rem 1.6rem !important;
+    }
+
+    .summary,
+    .db-summary-card {
+        width: 100% !important;
+    }
+
+    .summary {
+        height: 100% !important;
+    }
+
+    .transactions__content {
+        height: calc(100% - 11rem) !important;
+    }
+
+    .run-panel__stat {
+        position: relative !important;
+        inset: auto !important;
+        width: 100% !important;
+        flex: 0 0 auto !important;
+        margin: auto 0 0 !important;
+    }
+
+    .dc-drawer__footer {
+        flex: 0 0 auto !important;
+        margin-top: 0 !important;
+        height: max-content !important;
+        min-height: 0 !important;
+        padding: 0 !important;
+    }
+
+    .run-panel__footer {
+        width: 100% !important;
+    }
+
+    .run-panel__footer-button {
+        width: calc(100% - 3.2rem) !important;
+        margin: 12px 16px !important;
+    }
 }
 
 // The hosted platform shell imports this component after the layout stylesheet.

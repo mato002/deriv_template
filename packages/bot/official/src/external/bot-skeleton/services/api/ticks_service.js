@@ -482,16 +482,6 @@ export default class TicksService {
         this.source_subscriptions = new Map();
         this.ticks_history_promise = null;
         this.candles_promise = null;
-        return new Promise((resolve, reject) => {
-            this.forget()
-                .then(() => {
-                    this.forgetCandleSubscription()
-                        .then(() => {
-                            resolve();
-                        })
-                        .catch(reject);
-                })
-                .catch(reject);
-        });
+        return Promise.allSettled([this.forget(), this.forgetCandleSubscription()]).then(() => undefined);
     }
 }

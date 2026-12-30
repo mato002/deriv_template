@@ -69,19 +69,31 @@ class DBot {
                                 });
                             }
                         });
-                        that.symbol = symbol;
-                        if (
-                            !that.is_bot_running &&
-                            that.interpreter &&
-                            !this.workspace.options.readOnly &&
-                            symbol !== that.interpreter.bot.tradeEngine.symbol
-                        ) {
-                            const run_button = document.querySelector('#db-animation__run-button');
-                            if (run_button) run_button.disabled = true;
+                        if (symbol && symbol !== 'na') {
+                            that.symbol = symbol;
+                            if (
+                                !that.is_bot_running &&
+                                that.interpreter &&
+                                !this.workspace.options.readOnly &&
+                                symbol !== that.interpreter.bot.tradeEngine.symbol
+                            ) {
+                                api_base.toggleRunButton(true);
 
-                            that.interpreter.unsubscribeFromTicksService().then(async () => {
-                                await that.interpreter?.bot.tradeEngine.watchTicks(symbol);
-                            });
+                                that.interpreter
+                                    .unsubscribeFromTicksService()
+                                    .catch(() => undefined)
+                                    .then(async () => {
+                                        await that.interpreter?.bot.tradeEngine.watchTicks(symbol);
+                                    })
+                                    .catch(error => {
+                                        globalObserver.emit('Error', error);
+                                    })
+                                    .finally(() => {
+                                        if (that.symbol === symbol) {
+                                            api_base.toggleRunButton(false);
+                                        }
+                                    });
+                            }
                         }
                     } else if (is_trade_type_cat_list_change && event.blockId === this.id) {
                         contracts_for?.getTradeTypes?.(market, submarket, symbol, category).then(trade_types => {

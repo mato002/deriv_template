@@ -12,6 +12,7 @@ import { useStore } from '@/hooks/useStore';
 import { DerivLightEmptyCardboardBoxIcon } from '@deriv/quill-icons/Illustration';
 import { Localize } from '@deriv-com/translations';
 import { useDevice } from '@deriv-com/ui';
+import { isEmbeddedActivityPanel } from '../shared/utils/screen';
 import ThemedScrollbars from '../shared_ui/themed-scrollbars';
 import Transaction from './transaction';
 
@@ -58,7 +59,8 @@ const Transactions = observer(({ is_drawer_open }: TTransactions) => {
     const { run_panel, transactions } = useStore();
     const { contract_stage } = run_panel;
     const { transactions: transaction_list, toggleTransactionDetailsModal, recoverPendingContracts } = transactions;
-    const { isDesktop } = useDevice();
+    const { isDesktop: is_device_desktop } = useDevice();
+    const isDesktop = is_device_desktop || isEmbeddedActivityPanel();
 
     React.useEffect(() => {
         window.addEventListener('click', onClickOutsideTransaction);

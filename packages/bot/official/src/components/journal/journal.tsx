@@ -6,6 +6,7 @@ import { useStore } from '@/hooks/useStore';
 import { DerivLightEmptyCardboardBoxIcon } from '@deriv/quill-icons/Illustration';
 import { Localize } from '@deriv-com/translations';
 import { useDevice } from '@deriv-com/ui';
+import { isEmbeddedActivityPanel } from '../shared/utils/screen';
 import DataList from '../data-list';
 import { TCheckedFilters, TFilterMessageValues, TJournalDataListArgs } from './journal.types';
 import { JournalItem, JournalLoader, JournalTools } from './journal-components';
@@ -25,7 +26,8 @@ const Journal = observer(() => {
 
     const filtered_messages_length = Array.isArray(filtered_messages) && filtered_messages.length;
     const unfiltered_messages_length = Array.isArray(unfiltered_messages) && unfiltered_messages.length;
-    const { isDesktop } = useDevice();
+    const { isDesktop: is_device_desktop } = useDevice();
+    const isDesktop = is_device_desktop || isEmbeddedActivityPanel();
 
     return (
         <div

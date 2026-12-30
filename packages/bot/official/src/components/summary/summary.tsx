@@ -2,6 +2,7 @@ import classnames from 'classnames';
 import { observer } from 'mobx-react-lite';
 import { useStore } from '@/hooks/useStore';
 import { useDevice } from '@deriv-com/ui';
+import { isEmbeddedActivityPanel } from '../shared/utils/screen';
 import ThemedScrollbars from '../shared_ui/themed-scrollbars';
 import SummaryCard from './summary-card';
 
@@ -13,7 +14,8 @@ const Summary = observer(({ is_drawer_open }: TSummary) => {
     const { dashboard, summary_card } = useStore();
     const { is_contract_loading, contract_info, is_bot_running } = summary_card;
     const { active_tour } = dashboard;
-    const { isDesktop } = useDevice();
+    const { isDesktop: is_device_desktop } = useDevice();
+    const isDesktop = is_device_desktop || isEmbeddedActivityPanel();
     return (
         <div
             className={classnames({

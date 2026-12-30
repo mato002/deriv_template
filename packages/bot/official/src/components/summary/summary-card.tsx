@@ -8,6 +8,7 @@ import { localize } from '@deriv-com/translations';
 import { useDevice } from '@deriv-com/ui';
 import ContractCardLoader from '../contract-card-loading';
 import { getCardLabels } from '../shared';
+import { isEmbeddedActivityPanel } from '../shared/utils/screen';
 import ContractCard from '../shared_ui/contract-card';
 import { TSummaryCardProps } from './summary-card.types';
 
@@ -19,7 +20,8 @@ const SummaryCard = observer(({ contract_info, is_contract_loading, is_bot_runni
     const { addToast, current_focus, removeToast, setCurrentFocus } = ui;
     const { server_time } = common;
 
-    const { isDesktop } = useDevice();
+    const { isDesktop: is_device_desktop } = useDevice();
+    const isDesktop = is_device_desktop || isEmbeddedActivityPanel();
 
     React.useEffect(() => {
         const cleanup = setIsBotRunning();
