@@ -178,15 +178,19 @@ window.Blockly.JavaScript.javascriptGenerator.forBlock.trade_definition = block 
     const symbol = market_block.getFieldValue('SYMBOL_LIST');
     const trade_type = trade_type_block.getFieldValue('TRADETYPE_LIST');
     const contract_type = contract_type_block.getFieldValue('TYPE_LIST');
-    const candle_interval = candle_interval_block.getFieldValue('CANDLEINTERVAL_LIST');
-    const should_restart_on_error = restart_on_error_block.getFieldValue('RESTARTONERROR') !== 'FALSE';
-    const should_restart_on_buy_sell = restart_on_buy_sell_block.getFieldValue('TIME_MACHINE_ENABLED') !== 'FALSE';
+    const candle_interval = candle_interval_block?.getFieldValue('CANDLEINTERVAL_LIST') || '60';
+    const should_restart_on_error = restart_on_error_block
+        ? restart_on_error_block.getFieldValue('RESTARTONERROR') !== 'FALSE'
+        : true;
+    const should_restart_on_buy_sell = restart_on_buy_sell_block
+        ? restart_on_buy_sell_block.getFieldValue('TIME_MACHINE_ENABLED') !== 'FALSE'
+        : false;
 
     const { opposites } = config();
-    const contract_type_list =
-        contract_type === 'both'
-            ? opposites[trade_type.toUpperCase()].map(opposite => Object.keys(opposite)[0])
-            : [contract_type];
+    const is_both_contract_types = String(contract_type || '').toLowerCase() === 'both';
+    const contract_type_list = is_both_contract_types
+        ? opposites[trade_type.toUpperCase()].map(opposite => Object.keys(opposite)[0])
+        : [contract_type];
 
     const initialization = window.Blockly.JavaScript.javascriptGenerator.statementToCode(block, 'INITIALIZATION');
     const trade_options_statement = window.Blockly.JavaScript.javascriptGenerator.statementToCode(block, 'SUBMARKET');

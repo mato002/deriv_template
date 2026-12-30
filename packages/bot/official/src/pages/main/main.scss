@@ -276,7 +276,7 @@
     transform: translateX(-50%);
 }
 
-.bot-panel-embed-active .run-panel__container {
+.bot-panel-embed-active .bot-panel-embed:not(.bot-panel-embed--activity) .run-panel__container {
     bottom: 7.2rem !important;
     height: calc(100% - 7.2rem) !important;
 }

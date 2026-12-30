@@ -220,7 +220,7 @@ const AppWrapper = observer(() => {
                     trade_type.setFieldValue('digits', 'TRADETYPECAT_LIST');
                     await wait_for_blockly();
                     trade_type.setFieldValue(selected_trade_type, 'TRADETYPE_LIST');
-                    contract_type.setFieldValue('BOTH', 'TYPE_LIST');
+                    contract_type.setFieldValue('both', 'TYPE_LIST');
                     purchase.setFieldValue(purchase_type, 'PURCHASE_LIST');
 
                     const set_number = (input_name: string, value: number | undefined) => {

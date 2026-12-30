@@ -14,6 +14,7 @@ import {
 } from 'react-virtualized';
 import { MeasuredCellParent } from 'react-virtualized/dist/es/CellMeasurer';
 import { isDesktop, isForwardStartingBuyTransaction, isMobile } from '@/components/shared';
+import { isEmbeddedActivityPanel } from '@/components/shared/utils/screen';
 import ThemedScrollbars from '../themed-scrollbars';
 import { TPassThrough, TRow, TTableRowItem } from '../types/common.types';
 import DataListCell from './data-list-cell';
@@ -168,6 +169,8 @@ const DataList = React.memo(
             setListRef?.(ref);
         };
 
+        const is_embedded_activity_panel = isEmbeddedActivityPanel();
+        const is_desktop_view = isDesktop() || is_embedded_activity_panel;
         if (is_loading) {
             return <div />;
         }
@@ -184,7 +187,11 @@ const DataList = React.memo(
                             {({ width, height }) => (
                                 // Don't remove `TransitionGroup`. When `TransitionGroup` is removed, transition life cycle events like `onEntered` won't be fired sometimes on it's `CSSTransition` children
                                 <TransitionGroup style={{ height, width }}>
-                                    <ThemedScrollbars onScroll={handleScroll} autohide is_bypassed={isMobile()}>
+                                    <ThemedScrollbars
+                                        onScroll={handleScroll}
+                                        autohide
+                                        is_bypassed={isMobile() && !is_embedded_activity_panel}
+                                    >
                                         <List
                                             className={className}
                                             deferredMeasurementCache={cache?.current}
@@ -201,7 +208,7 @@ const DataList = React.memo(
                                             rowRenderer={rowRenderer}
                                             scrollingResetTimeInterval={0}
                                             width={width}
-                                            {...(isDesktop()
+                                            {...(is_desktop_view
                                                 ? { scrollTop: scroll_top, autoHeight: true }
                                                 : {
                                                       onScroll: target =>

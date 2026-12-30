@@ -307,6 +307,7 @@
     }
 
     .run-panel-tab__content--summary-tab {
+        box-sizing: border-box !important;
         padding: 0.8rem 1.6rem !important;
     }
 
@@ -319,8 +320,47 @@
         height: 100% !important;
     }
 
-    .transactions__content {
-        height: calc(100% - 11rem) !important;
+    .transactions {
+        display: flex !important;
+        flex-direction: column !important;
+        height: 100% !important;
+        min-height: 0 !important;
+
+        .download__container,
+        &__header {
+            flex: 0 0 auto !important;
+        }
+
+        &__header-column {
+            padding: 0 !important;
+            display: block !important;
+            text-align: start !important;
+            margin-right: 0 !important;
+            word-break: normal !important;
+        }
+
+        &__content {
+            flex: 1 1 auto !important;
+            min-height: 0 !important;
+            height: auto !important;
+        }
+    }
+
+    .journal {
+        display: flex !important;
+        flex-direction: column !important;
+        height: 100% !important;
+        min-height: 0 !important;
+
+        &-tools__container {
+            flex: 0 0 auto !important;
+        }
+
+        &__item-list {
+            flex: 1 1 auto !important;
+            min-height: 0 !important;
+            height: auto !important;
+        }
     }
 
     .run-panel__stat {

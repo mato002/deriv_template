@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { ToastContainer } from 'react-toastify';
-import { reaction } from 'mobx';
+import { reaction, runInAction } from 'mobx';
 import { observer } from 'mobx-react-lite';
 
 import { setSmartChartsPublicPath } from '@deriv/deriv-charts';
@@ -225,13 +225,19 @@ const AppContent = observer(() => {
                 client.setLoginId(activity.account_id);
             }
             const txs = Array.isArray(activity.transactions) ? activity.transactions : [];
-            store.run_panel?.setIsRunning(!!activity.is_running);
-            store.run_panel?.setHasOpenContract(txs.some(tx => tx.status === 'open'));
-            transactions.elements = {
-                ...transactions.elements,
-                [loginid]: txs.map(tx => ({
+            const journal_entries = Array.isArray(activity.journal) ? activity.journal : [];
+            const mapped_txs = txs.map(tx => {
+                const is_completed = tx.status === 'won' || tx.status === 'lost' || tx.status === 'sold';
+                const contract_status =
+                    tx.status === 'won' || tx.status === 'lost' ? tx.status : is_completed ? 'sold' : 'open';
+                const buy_price = Number(tx.buy_price) || 0;
+                const payout = Number(tx.payout) || 0;
+                const profit = Number(tx.profit) || 0;
+                const bid_price = Number(tx.current_value ?? tx.sell_price ?? tx.payout) || 0;
+                return {
                     type: 'contract',
                     data: {
+                        id: tx.contract_id || tx.id,
                         contract_id: tx.contract_id || tx.id,
                         reference_id: tx.reference || tx.contract_id || tx.id,
                         transaction_ids: {
@@ -242,29 +248,55 @@ const AppContent = observer(() => {
                         underlying: tx.symbol,
                         underlying_symbol: tx.symbol,
                         barrier: tx.barrier,
+                        entry_tick: tx.entry_spot,
+                        exit_tick: tx.exit_spot,
                         entry_tick_display_value: tx.entry_spot,
                         exit_tick_display_value: tx.exit_spot,
-                        buy_price: Number(tx.buy_price) || 0,
-                        payout: Number(tx.payout) || 0,
-                        profit: Number(tx.profit) || 0,
-                        bid_price: Number(tx.current_value ?? tx.payout) || 0,
+                        buy_price,
+                        payout,
+                        profit,
+                        bid_price,
+                        sell_price: is_completed ? bid_price : undefined,
                         currency: tx.currency || client.currency || 'USD',
-                        status: tx.status === 'won' || tx.status === 'lost' ? tx.status : 'open',
-                        is_completed: tx.status === 'won' || tx.status === 'lost' || tx.status === 'sold',
+                        status: contract_status,
+                        is_completed,
+                        is_sold: is_completed ? 1 : 0,
+                        is_valid_to_sell: !is_completed && tx.status === 'open' ? 1 : 0,
                         date_start: tx.started_at || tx.time,
                         date_expiry: tx.expires_at,
+                        display_name: tx.display_name,
+                        longcode: tx.longcode,
+                        shortcode: tx.shortcode,
+                        current_spot_display_value: tx.current_spot,
                     },
-                })),
-            };
-            const journal_entries = Array.isArray(activity.journal) ? activity.journal : [];
-            store.journal.unfiltered_messages = journal_entries.map(entry => ({
-                unique_id: entry.id,
-                message: entry.message,
-                message_type: entry.type === 'error' ? 'error' : entry.type === 'success' ? 'success' : 'notify',
-                date: entry.time ? new Date(entry.time).toISOString().slice(0, 10) : '',
-                time: entry.time ? new Date(entry.time).toISOString().slice(11, 19) : '',
-                extra: {},
-            }));
+                };
+            });
+            const latest_contract =
+                mapped_txs.find(tx => tx.data && !tx.data.is_completed)?.data || mapped_txs[0]?.data || null;
+            runInAction(() => {
+                store.run_panel?.setIsRunning(!!activity.is_running);
+                store.run_panel?.setHasOpenContract(mapped_txs.some(tx => tx.data && !tx.data.is_completed));
+                transactions.elements = {
+                    ...transactions.elements,
+                    [loginid]: mapped_txs,
+                };
+                if (latest_contract) {
+                    store.summary_card?.onBotContractEvent(latest_contract);
+                } else {
+                    store.summary_card?.clear(true);
+                }
+                if (store.summary_card) {
+                    store.summary_card.is_bot_running = !!activity.is_running && !latest_contract;
+                }
+                store.journal.unfiltered_messages = journal_entries.map(entry => ({
+                    unique_id: entry.id,
+                    message: entry.message,
+                    message_type: entry.type === 'error' ? 'error' : entry.type === 'success' ? 'success' : 'notify',
+                    date: entry.time ? new Date(entry.time).toISOString().slice(0, 10) : '',
+                    time: entry.time ? new Date(entry.time).toISOString().slice(11, 19) : '',
+                    extra: {},
+                }));
+            });
             setIsLoading(false);
         };
         window.addEventListener('message', on_message);

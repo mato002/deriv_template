@@ -184,9 +184,15 @@ export const createFreeBotXml = (config: TTemplateConfig) => {
                         <field name="TRADETYPECAT_LIST">${config.category}</field>
                         <field name="TRADETYPE_LIST">${config.tradeType}</field>
                         <next><block type="trade_definition_contracttype" deletable="false" movable="false">
-                            <field name="TYPE_LIST">BOTH</field>
+                            <field name="TYPE_LIST">both</field>
                             <next><block type="trade_definition_candleinterval" deletable="false" movable="false">
                                 <field name="CANDLEINTERVAL_LIST">60</field>
+                                <next><block type="trade_definition_restartbuysell" deletable="false" movable="false">
+                                    <field name="TIME_MACHINE_ENABLED">FALSE</field>
+                                    <next><block type="trade_definition_restartonerror" deletable="false" movable="false">
+                                        <field name="RESTARTONERROR">TRUE</field>
+                                    </block></next>
+                                </block></next>
                             </block></next>
                         </block></next>
                     </block></next>
