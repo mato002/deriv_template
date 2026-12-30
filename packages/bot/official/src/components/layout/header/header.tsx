@@ -42,8 +42,10 @@ const AppHeader = observer(({ isAuthenticating }: TAppHeaderProps) => {
     const { isSingleLoggingIn } = useOauth2();
 
     const { hubEnabledCountryList } = useFirebaseCountriesConfig();
-    const { onRenderTMBCheck, isTmbEnabled } = useTMB();
+    const { isOAuth2Enabled, onRenderTMBCheck, isTmbEnabled } = useTMB();
     const is_tmb_enabled = isTmbEnabled() || window.is_tmb_enabled === true;
+    const is_deriv_bot_domain = /^(www\.)?(staging-dbot|dbot)\.deriv\.(com|be|me)$/i.test(window.location.hostname);
+    const use_oidc_login = isOAuth2Enabled && is_deriv_bot_domain;
     // No need for additional state management here since we're handling it in the layout component
 
     const renderAccountSection = useCallback(() => {
@@ -142,6 +144,11 @@ const AppHeader = observer(({ isAuthenticating }: TAppHeaderProps) => {
                         const currency = getQueryParams.get('account') ?? '';
                         const query_param_currency =
                             currency || sessionStorage.getItem('query_param_currency') || 'USD';
+
+                        if (!use_oidc_login) {
+                            window.location.replace(generateOAuthURL());
+                            return;
+                        }
 
                         try {
                             // First, explicitly wait for TMB status to be determined
