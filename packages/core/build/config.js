@@ -155,6 +155,10 @@ const copyConfig = base => {
                         seo_title: brandConfig.seo.default_title,
                         seo_description: brandConfig.seo.description,
                         oauth_scopes: brandConfig.auth.oauth_scopes || ['trade'],
+                        launch_tagline: brandConfig.launch_screen?.tagline || brandConfig.platform.name,
+                        launch_welcome: brandConfig.launch_screen?.welcome || `Welcome to ${brandConfig.brand_name}`,
+                        launch_subtitle: brandConfig.launch_screen?.subtitle || brandConfig.platform.description,
+                        launch_footer: brandConfig.launch_screen?.footer || '',
                     },
                     null,
                     2

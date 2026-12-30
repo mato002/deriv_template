@@ -96,6 +96,10 @@ $brand_primary_color = strtoupper(trim((string) ($input['brand_primary_color'] ?
 $brand_accent_color = strtoupper(trim((string) ($input['brand_accent_color'] ?? '')));
 $seo_title = trim((string) ($input['seo_title'] ?? ''));
 $seo_description = trim((string) ($input['seo_description'] ?? ''));
+$launch_tagline = trim((string) ($input['launch_tagline'] ?? ''));
+$launch_welcome = trim((string) ($input['launch_welcome'] ?? ''));
+$launch_subtitle = trim((string) ($input['launch_subtitle'] ?? ''));
+$launch_footer = trim((string) ($input['launch_footer'] ?? ''));
 if (!preg_match('/^[A-Za-z0-9_-]{5,80}$/', $app_id)) respond(400, ['error' => 'Enter a valid Deriv OAuth app ID.']);
 if (!preg_match('/^[A-Z]{2,4}[0-9]{5,12}$/', $admin_login_id)) respond(400, ['error' => 'Enter a valid Deriv login ID.']);
 foreach (['brand name' => $brand_name, 'platform name' => $platform_name] as $label => $value) {
@@ -103,6 +107,9 @@ foreach (['brand name' => $brand_name, 'platform name' => $platform_name] as $la
 }
 if (strlen($platform_description) > 500) respond(400, ['error' => 'Platform description must be 500 characters or fewer.']);
 if (strlen($seo_title) > 160 || strlen($seo_description) > 500) respond(400, ['error' => 'Search title or description is too long.']);
+if (strlen($launch_tagline) > 100 || strlen($launch_welcome) > 150 || strlen($launch_subtitle) > 300 || strlen($launch_footer) > 150) {
+    respond(400, ['error' => 'Loading screen text exceeds its allowed length.']);
+}
 foreach (['brand logo' => $brand_logo, 'dark logo' => $brand_logo_dark, 'platform logo' => $platform_logo] as $label => $value) {
     if ($value === '' || strlen($value) > 500 || preg_match('/[<>"\']/', $value) || (!preg_match('/^https:\/\//i', $value) && preg_match('/(^|\/)\.\.($|\/)/', $value))) {
         respond(400, ['error' => 'Enter a safe relative path or HTTPS URL for the ' . $label . '.']);
@@ -133,6 +140,10 @@ $saved = [
     'brand_accent_color' => $brand_accent_color,
     'seo_title' => $seo_title,
     'seo_description' => $seo_description,
+    'launch_tagline' => $launch_tagline,
+    'launch_welcome' => $launch_welcome,
+    'launch_subtitle' => $launch_subtitle,
+    'launch_footer' => $launch_footer,
 ];
 if (file_put_contents($saved_path, json_encode($saved, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), LOCK_EX) === false) respond(500, ['error' => 'Unable to save settings on the server. Check folder permissions.']);
 @chmod($saved_path, 0640);

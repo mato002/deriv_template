@@ -20,6 +20,10 @@ type DeploymentSettings = {
     brand_accent_color: string;
     seo_title: string;
     seo_description: string;
+    launch_tagline: string;
+    launch_welcome: string;
+    launch_subtitle: string;
+    launch_footer: string;
 };
 type LogoField = 'brand_logo' | 'brand_logo_dark' | 'platform_logo';
 
@@ -41,6 +45,10 @@ const ApiSettings = () => {
         brand_accent_color: '#FF4757',
         seo_title: '',
         seo_description: '',
+        launch_tagline: '',
+        launch_welcome: '',
+        launch_subtitle: '',
+        launch_footer: '',
     });
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -73,6 +81,10 @@ const ApiSettings = () => {
                     brand_accent_color: data.brand_accent_color || '#FF4757',
                     seo_title: data.seo_title || '',
                     seo_description: data.seo_description || '',
+                    launch_tagline: data.launch_tagline || data.platform_name || '',
+                    launch_welcome: data.launch_welcome || (data.brand_name ? `Welcome to ${data.brand_name}` : ''),
+                    launch_subtitle: data.launch_subtitle || data.platform_description || '',
+                    launch_footer: data.launch_footer || '',
                 });
                 setIsOwner(localStorage.getItem('active_loginid') === data.admin_login_id);
             })
@@ -168,6 +180,9 @@ const ApiSettings = () => {
         <section className='api-settings'>
             <h2 className='api-settings__title'>Deployment settings</h2>
             <p className='api-settings__intro'>Update this site’s branding, domain, and Deriv OAuth settings.</p>
+            <p className='api-settings__intro'>
+                Settings are saved for this domain only and apply after reload. Each client domain has its own branding.
+            </p>
             <form className='admin-card api-settings__form' onSubmit={saveSettings}>
                 <h3 className='api-settings__section-title'>Brand identity</h3>
                 <label className='api-settings__field'>
@@ -200,6 +215,46 @@ const ApiSettings = () => {
                             setSettings(current => ({ ...current, platform_description: event.target.value }))
                         }
                         placeholder='Short description shown by the platform'
+                    />
+                </label>
+                <h3 className='api-settings__section-title'>Loading screen</h3>
+                <label className='api-settings__field'>
+                    <span>Tagline</span>
+                    <input
+                        maxLength={100}
+                        value={settings.launch_tagline}
+                        onChange={event => setSettings(current => ({ ...current, launch_tagline: event.target.value }))}
+                        placeholder='TRADING HUB'
+                    />
+                </label>
+                <label className='api-settings__field'>
+                    <span>Welcome message</span>
+                    <input
+                        maxLength={150}
+                        value={settings.launch_welcome}
+                        onChange={event => setSettings(current => ({ ...current, launch_welcome: event.target.value }))}
+                        placeholder={`Welcome to ${settings.brand_name || 'your platform'}`}
+                    />
+                </label>
+                <label className='api-settings__field api-settings__field--wide'>
+                    <span>Loading screen subtitle</span>
+                    <textarea
+                        maxLength={300}
+                        rows={2}
+                        value={settings.launch_subtitle}
+                        onChange={event =>
+                            setSettings(current => ({ ...current, launch_subtitle: event.target.value }))
+                        }
+                        placeholder='A short description of your platform'
+                    />
+                </label>
+                <label className='api-settings__field api-settings__field--wide'>
+                    <span>Loading screen footer</span>
+                    <input
+                        maxLength={150}
+                        value={settings.launch_footer}
+                        onChange={event => setSettings(current => ({ ...current, launch_footer: event.target.value }))}
+                        placeholder='Preparing your trading experience'
                     />
                 </label>
                 <label className='api-settings__field'>
