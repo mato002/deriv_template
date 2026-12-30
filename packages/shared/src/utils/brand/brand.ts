@@ -292,14 +292,41 @@ export const getOAuthScopes = (): string => {
  */
 export const getOAuthRedirectUri = (): string => {
     const auth = config_data.auth as Record<string, unknown>;
+    const runtime = getRuntimeSettings();
+    const runtime_uri = (runtime.oauth_redirect_uri || '').trim();
+    const runtime_host = (runtime.production_hostname || '').replace(/^www\./, '').toLowerCase();
     const configured_uri = isProduction()
         ? ((auth.oauth_redirect_uri_production as string) ?? '')
         : ((auth.oauth_redirect_uri_staging as string) ?? '');
-    return (
-        getRuntimeSettings().oauth_redirect_uri ||
-        configured_uri ||
-        (isProduction() && typeof window !== 'undefined' ? `https://${window.location.hostname}/` : '')
-    );
+    const page_origin_uri =
+        isProduction() && typeof window !== 'undefined' ? `https://${window.location.hostname}/` : '';
+
+    // Older builds wrote /bot/official/callback into server-side settings.json,
+    // which is not registered on the Matech OAuth client (causes invalid_request).
+    // Note: brand.ts statically imports brand.config.json (Arrow Trader), so do
+    // NOT fall back to configured_uri for a different runtime host — normalize the
+    // stale runtime URI to its own origin root (e.g. https://matechtraders.site/).
+    if (runtime_uri && /\/bot\/official\/callback\/?$/i.test(runtime_uri)) {
+        try {
+            return `${new URL(runtime_uri).origin}/`;
+        } catch {
+            if (runtime_host) return `https://${runtime_host}/`;
+        }
+    }
+
+    if (runtime_uri) return runtime_uri;
+
+    if (runtime_host && configured_uri) {
+        try {
+            const configured_host = new URL(configured_uri).hostname.replace(/^www\./, '').toLowerCase();
+            if (configured_host === runtime_host) return configured_uri;
+        } catch {
+            // Fall through to page origin below.
+        }
+        return page_origin_uri || `https://${runtime_host}/`;
+    }
+
+    return configured_uri || page_origin_uri;
 };
 
 /**
