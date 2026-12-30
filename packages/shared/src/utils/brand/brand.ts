@@ -253,13 +253,25 @@ export const getAuthBaseUrl = (): string => {
     return isProduction() ? config_data.auth.production : config_data.auth.staging;
 };
 
+const getNonNumericOAuthId = (value: unknown): string => {
+    const trimmed = typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '';
+    // Legacy numeric Deriv app IDs (e.g. 16929) are not valid OAuth2 client IDs.
+    return trimmed && !/^\d+$/.test(trimmed) ? trimmed : '';
+};
+
 export const getOAuthAppId = (): string => {
-    return ((config_data.auth as Record<string, unknown>).oauth_app_id as string) ?? '';
+    return (
+        getNonNumericOAuthId(getRuntimeSettings().app_id) ||
+        (((config_data.auth as Record<string, unknown>).oauth_app_id as string) ?? '')
+    );
 };
 
 export const getOAuthClientId = (): string => {
-    const from_env = process.env.OAUTH_CLIENT_ID;
-    const runtime_client_id = getRuntimeSettings().oauth_client_id;
+    const from_env = getNonNumericOAuthId(process.env.OAUTH_CLIENT_ID);
+    // deployment-defaults.json and deployment-settings.php expose the OAuth2
+    // client ID as `app_id`; prefer explicit `oauth_client_id` if present.
+    const runtime_client_id =
+        getNonNumericOAuthId(getRuntimeSettings().oauth_client_id) || getNonNumericOAuthId(getRuntimeSettings().app_id);
     const client_id = runtime_client_id || from_env || getOAuthAppId();
     if (!client_id)
         throw new Error(
