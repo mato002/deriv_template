@@ -100,6 +100,8 @@ const AppWrapper = observer(() => {
     const active_hash_tab = GetHashedValue(active_tab);
 
     const { isOAuth2Enabled, onRenderTMBCheck, isTmbEnabled } = useTMB();
+    const is_deriv_bot_domain = /^(www\.)?(staging-dbot|dbot)\.deriv\.(com|be|me)$/i.test(window.location.hostname);
+    const use_oidc_login = isOAuth2Enabled && is_deriv_bot_domain;
 
     React.useEffect(() => {
         if (is_embedded_builder) return;
@@ -414,7 +416,7 @@ const AppWrapper = observer(() => {
     );
 
     const handleLoginGeneration = async () => {
-        if (!isOAuth2Enabled) {
+        if (!use_oidc_login) {
             window.location.replace(generateOAuthURL());
         } else {
             const getQueryParams = new URLSearchParams(window.location.search);
