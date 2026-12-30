@@ -4,6 +4,7 @@ import { appendLangParam } from '../url/helpers';
 
 type RuntimeDeploymentSettings = {
     app_id?: string;
+    oauth_client_id?: string;
     production_hostname?: string;
     oauth_redirect_uri?: string;
     brand_name?: string;
@@ -253,15 +254,13 @@ export const getAuthBaseUrl = (): string => {
 };
 
 export const getOAuthAppId = (): string => {
-    return (
-        getRuntimeSettings().app_id || (((config_data.auth as Record<string, unknown>).oauth_app_id as string) ?? '')
-    );
+    return ((config_data.auth as Record<string, unknown>).oauth_app_id as string) ?? '';
 };
 
 export const getOAuthClientId = (): string => {
     const from_env = process.env.OAUTH_CLIENT_ID;
-    const runtime_app_id = getRuntimeSettings().app_id;
-    const client_id = runtime_app_id || from_env || getOAuthAppId();
+    const runtime_client_id = getRuntimeSettings().oauth_client_id;
+    const client_id = runtime_client_id || from_env || getOAuthAppId();
     if (!client_id)
         throw new Error(
             'OAUTH_CLIENT_ID is not set. Add auth.oauth_app_id in brand.config.json, or OAUTH_CLIENT_ID in your .env / GitHub secrets.'
