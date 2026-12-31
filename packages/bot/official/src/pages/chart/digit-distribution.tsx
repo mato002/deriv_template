@@ -17,6 +17,17 @@ type TMarket = {
 };
 
 type TTick = { quote: number | string; epoch?: number };
+type TMarketResponse = {
+    error?: { message?: string };
+    active_symbols?: TMarket[];
+    history?: { prices?: Array<number | string>; times?: number[] };
+    subscription?: { id?: string };
+};
+type TMarketApi = {
+    connection: WebSocket;
+    send: (request: Record<string, unknown>) => Promise<TMarketResponse>;
+    forget: (subscription_id: string) => Promise<unknown>;
+};
 
 const TICK_OPTIONS = [100, 250, 500, 1000];
 const MARKET_REQUEST_TIMEOUT = 10000;
@@ -48,7 +59,7 @@ const DigitDistribution = observer(() => {
     const [tick_count, setTickCount] = React.useState(1000);
     const [ticks, setTicks] = React.useState<TTick[]>([]);
     const [is_loading, setIsLoading] = React.useState(true);
-    const [is_api_ready, setIsApiReady] = React.useState(false);
+    const [market_api, setMarketApi] = React.useState<TMarketApi | null>(null);
     const [error, setError] = React.useState('');
     const subscription_ref = React.useRef<{ id: string; listener: (event: MessageEvent) => void } | undefined>(
         undefined
@@ -61,8 +72,14 @@ const DigitDistribution = observer(() => {
             setIsLoading(true);
             setError('');
             try {
-                await chart_api.init();
-                const api = chart_api.api;
+                // Embedded Bot pages already receive the platform's live API through
+                // the host bridge. Reuse it so this modal follows the same connection
+                // and market catalogue as the workspace and other trading pages.
+                let api = api_base.api as unknown as TMarketApi | null;
+                if (!api) {
+                    await chart_api.init();
+                    api = chart_api.api as TMarketApi | null;
+                }
                 const connection = api?.connection;
                 if (!api || !connection) throw new Error(localize('Could not connect to the market data service.'));
                 if (connection.readyState !== WebSocket.OPEN) {
@@ -89,7 +106,7 @@ const DigitDistribution = observer(() => {
                         if (connection.readyState === WebSocket.OPEN) on_open();
                     });
                 }
-                if (!cancelled) setIsApiReady(true);
+                if (!cancelled) setMarketApi(api);
                 // Prefer the app's shared catalogue so this modal uses the same markets
                 // as the bot blocks and other trading pages.
                 let active_symbols = api_base.active_symbols as TMarket[];
@@ -140,16 +157,16 @@ const DigitDistribution = observer(() => {
     React.useEffect(() => {
         let cancelled = false;
         if (subscription_ref.current?.listener) {
-            chart_api.api?.connection?.removeEventListener('message', subscription_ref.current.listener);
+            market_api?.connection?.removeEventListener('message', subscription_ref.current.listener);
         }
-        if (subscription_ref.current?.id) chart_api.api?.forget(subscription_ref.current.id).catch(() => undefined);
+        if (subscription_ref.current?.id) market_api?.forget(subscription_ref.current.id).catch(() => undefined);
         subscription_ref.current = undefined;
         setTicks([]);
-        if (!is_api_ready || !symbol || !chart_api.api) return undefined;
+        if (!market_api || !symbol) return undefined;
 
         const subscribe = async () => {
             try {
-                const response = await chart_api.api.send({
+                const response = await market_api.send({
                     ticks_history: symbol,
                     count: tick_count,
                     end: 'latest',
@@ -157,8 +174,7 @@ const DigitDistribution = observer(() => {
                     subscribe: 1,
                 });
                 if (cancelled) {
-                    if (response?.subscription?.id)
-                        chart_api.api.forget(response.subscription.id).catch(() => undefined);
+                    if (response?.subscription?.id) market_api.forget(response.subscription.id).catch(() => undefined);
                     return;
                 }
                 if (response?.error)
@@ -180,7 +196,7 @@ const DigitDistribution = observer(() => {
                             // Ignore non-JSON frames from the shared WebSocket.
                         }
                     };
-                    chart_api.api.connection.addEventListener('message', listener);
+                    market_api.connection.addEventListener('message', listener);
                     subscription_ref.current = { id: subscription_id, listener };
                 }
             } catch (subscribe_error) {
@@ -196,12 +212,12 @@ const DigitDistribution = observer(() => {
         return () => {
             cancelled = true;
             if (subscription_ref.current?.listener) {
-                chart_api.api?.connection?.removeEventListener('message', subscription_ref.current.listener);
+                market_api.connection.removeEventListener('message', subscription_ref.current.listener);
             }
-            if (subscription_ref.current?.id) chart_api.api?.forget(subscription_ref.current.id).catch(() => undefined);
+            if (subscription_ref.current?.id) market_api.forget(subscription_ref.current.id).catch(() => undefined);
             subscription_ref.current = undefined;
         };
-    }, [is_api_ready, symbol, tick_count]);
+    }, [market_api, symbol, tick_count]);
 
     const digit_history = ticks.map(tick => getLastDigit(tick.quote, market?.pip));
     const digit_counts = Array.from({ length: 10 }, (_, digit) => digit_history.filter(item => item === digit).length);
