@@ -216,20 +216,25 @@
 .bot-panel-embed--activity {
     position: relative;
     width: 100%;
-    height: 100%;
+    height: 100vh;
+    height: 100dvh;
     min-height: 0;
     overflow: hidden;
 
     .run-panel {
+        display: flex;
         width: 100%;
-        height: 100%;
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
     }
 
     .run-panel__container {
         position: fixed !important;
         inset: 0 !important;
         width: 100% !important;
-        height: 100% !important;
+        height: 100vh !important;
+        height: 100dvh !important;
         max-height: 100% !important;
         transform: none !important;
         display: flex !important;
@@ -246,7 +251,8 @@
         flex: 1 1 auto !important;
         flex-direction: column !important;
         width: 100% !important;
-        height: 100% !important;
+        height: 100vh !important;
+        height: 100dvh !important;
         min-height: 0 !important;
         padding-inline-start: 0 !important;
     }
@@ -373,7 +379,7 @@
 
     .dc-drawer__footer {
         flex: 0 0 auto !important;
-        margin-top: 0 !important;
+        margin-top: auto !important;
         height: max-content !important;
         min-height: 0 !important;
         padding: 0 !important;
