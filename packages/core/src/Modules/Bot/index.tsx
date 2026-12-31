@@ -89,6 +89,13 @@ export const BotRuntime = ({ is_visible }: { is_visible: boolean }) => {
                 return;
             builder_ready.current = true;
             sendPendingStrategy();
+            if (is_bot_route) {
+                (
+                    window as Window & {
+                        ArrowTraderLaunchScreen?: { complete?: () => void };
+                    }
+                ).ArrowTraderLaunchScreen?.complete?.();
+            }
         };
         take_queued_strategy();
         window.addEventListener('deriv-bot-workspace-queued', on_queued);
@@ -97,7 +104,7 @@ export const BotRuntime = ({ is_visible }: { is_visible: boolean }) => {
             window.removeEventListener('deriv-bot-workspace-queued', on_queued);
             window.removeEventListener('message', on_builder_ready);
         };
-    }, [sendPendingStrategy]);
+    }, [is_bot_route, sendPendingStrategy]);
 
     React.useEffect(() => {
         if (!is_visible) return;

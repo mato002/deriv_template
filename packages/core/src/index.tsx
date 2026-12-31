@@ -104,6 +104,8 @@ const initApp = async () => {
         }
     } catch {
         // Local development and older deployments continue using their build-time brand settings.
+    } finally {
+        document.documentElement.classList.remove('deployment-settings-pending');
     }
 
     // For simplified authentication, we don't need to pass accounts to initStore
@@ -117,7 +119,8 @@ const initApp = async () => {
         root.render(<App root_store={root_store} />);
     }
 
-    if (window.ArrowTraderLaunchScreen?.complete) {
+    const is_bot_route = /^\/bot(?:\/|$)/.test(window.location.pathname);
+    if (!is_bot_route && window.ArrowTraderLaunchScreen?.complete) {
         window.ArrowTraderLaunchScreen.complete();
     }
 };

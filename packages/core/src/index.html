@@ -2,6 +2,14 @@
 <html lang="en" dir="ltr">
     <head>
         <meta charset="UTF-8" />
+        <script>
+            (function () {
+                document.documentElement.classList.add('deployment-settings-pending');
+                if (new URLSearchParams(window.location.search).has('embed')) {
+                    document.documentElement.classList.add('embedded-trader-app');
+                }
+            })();
+        </script>
         <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0" />
         <title><%= page_title %></title>
         <meta name="description" content="<%= seo_description %>" />
@@ -104,6 +112,17 @@
                 transition:
                     opacity 0.5s ease,
                     visibility 0.5s ease;
+            }
+
+            html.embedded-trader-app #arrow-trader-launch-screen {
+                display: none !important;
+            }
+
+            html.deployment-settings-pending .arrow-trader-launch-screen__logo-arrow-trader,
+            html.deployment-settings-pending .arrow-trader-launch-screen__tagline,
+            html.deployment-settings-pending .arrow-trader-launch-screen__welcome,
+            html.deployment-settings-pending .arrow-trader-launch-screen__subtitle {
+                visibility: hidden;
             }
 
             .arrow-trader-launch-screen--hidden {

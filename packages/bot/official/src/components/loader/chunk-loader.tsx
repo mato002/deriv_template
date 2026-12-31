@@ -5,25 +5,7 @@ export default function ChunkLoader({ message, compact = false }: { message: str
     const is_embedded_panel = embed_mode === 'panel';
     const is_embedded_builder = embed_mode === 'builder';
 
-    if (is_embedded_panel) {
-        return (
-            <div
-                className='app-root'
-                role='status'
-                aria-live='polite'
-                style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    height: '100vh',
-                    width: '100%',
-                    background: 'var(--general-main-1, #fff)',
-                }}
-            >
-                <Loader />
-            </div>
-        );
-    }
+    if (is_embedded_panel || is_embedded_builder) return null;
 
     if (compact) {
         return (
@@ -33,10 +15,6 @@ export default function ChunkLoader({ message, compact = false }: { message: str
             </div>
         );
     }
-
-    // Keep the main embedded app's loading state visible, but avoid covering
-    // an initialized workspace with full-screen fallbacks for nested chunks.
-    if (is_embedded_builder) return null;
 
     return (
         <div className='app-root app-root--branded' role='status' aria-live='polite'>
