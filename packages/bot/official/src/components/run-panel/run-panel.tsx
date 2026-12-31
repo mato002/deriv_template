@@ -134,6 +134,7 @@ const DrawerContent = ({ active_index, is_drawer_open, active_tour, setActiveTab
     const search_params = new URLSearchParams(window.location.search);
     const is_desktop_panel =
         search_params.get('embed') === 'panel' && ['desktop', 'activity'].includes(search_params.get('host') || '');
+    const is_activity_panel = search_params.get('embed') === 'panel' && search_params.get('host') === 'activity';
     const isDesktop = is_device_desktop || is_desktop_panel;
     // Use the useBlockScroll hook to prevent body scrolling when drawer is open on mobile
 
@@ -162,7 +163,9 @@ const DrawerContent = ({ active_index, is_drawer_open, active_tour, setActiveTab
                     <Journal />
                 </div>
             </Tabs>
-            {((is_drawer_open && active_index !== 2) || active_tour) && <StatisticsSummary {...props} />}
+            {!is_activity_panel && ((is_drawer_open && active_index !== 2) || active_tour) && (
+                <StatisticsSummary {...props} />
+            )}
         </>
     );
 };
